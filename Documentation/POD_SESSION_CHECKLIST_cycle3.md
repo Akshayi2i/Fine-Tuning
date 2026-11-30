@@ -49,6 +49,30 @@ insured sits in one split (cycle‑3 rehearsal needed 5 such moves).
 
 ---
 
+## 1a. Confirm the train/serve parity spikes (correctness — before training)
+
+A 2026-11-30 deep review found no bug in the training pipeline, but two things the
+accuracy of the whole cycle rests on are proven only by Phase-0 spikes, not by a
+runtime guard. If the pinned **ms-swift** version changed since the spikes last ran,
+the model could train on a slightly different prompt or image than it is served —
+a systematic accuracy ceiling no amount of training removes. Re-run both spikes
+against the **current** ms-swift pin before cycle 3 trains.
+
+- [ ] **Prompt-row parity** (`check_swift_row_format`) — the corpus→ms-swift row
+      conversion (`training/stage_data.py`) renders the same prompt the model is
+      served. Must pass on the current ms-swift.
+- [ ] **Image-budget parity** (`swift_image_budget`) — ms-swift resizes page images
+      to the same raster vLLM serves (`training/train.py` `_pixel_budget`, 1.25 MP).
+      Must pass on the current ms-swift.
+- [ ] **Scoring spot-check (low risk):** the scorer's `common.normalize.values_match`
+      normalizes case (casefold) and numbers (float) — so the cycle-3 title-case and
+      whole-amount label rules do not cause misses — EXCEPT a numeric value stored as a
+      string on a plain-`text` field (`"1250"` vs `"1250.0"`). On the real cycle-3
+      targets, confirm no whole-amount/number field is typed `text` with a string value;
+      if one is, either type it (currency/number) or the scorer undercounts it.
+
+---
+
 ## 2. Prove the built speed/parallel work on the pod
 
 All of this is code‑complete and pushed but **never run on real hardware.** Verify
