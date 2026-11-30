@@ -139,18 +139,18 @@ def test_main_runs_a_fresh_cycle_under_the_next_version(client, monkeypatch):
         backend=LocalBackend(), volume_id="vol-test", git_commit="abc1234"))
     ran: list[tuple] = []
 
-    def run_command(command, ctx, *, from_stage=None):
-        ran.append((command, ctx.out_version, ctx.release_id, ctx.corpus, from_stage))
+    def run_command(command, ctx, *, from_stage=None, to_stage=None):
+        ran.append((command, ctx.out_version, ctx.release_id, ctx.corpus, from_stage, to_stage))
         return RunReport(command=command, version=ctx.out_version)
 
     monkeypatch.setattr(cli, "run_command", run_command)
     assert cli.main(["all", "--input", "./intake", "--commit", "abc1234"]) == 0
-    assert ran == [("all", "v4", "v4", "v4", None)]
+    assert ran == [("all", "v4", "v4", "v4", None, None)]
 
     # A resume keeps the number it names, even with later ones taken.
     assert cli.main(["finetune", "--version", "v2", "--from-stage", "checkpoint_eval",
                      "--commit", "abc1234"]) == 0
-    assert ran[-1] == ("finetune", "v2", "v2", "v2", "checkpoint_eval")
+    assert ran[-1] == ("finetune", "v2", "v2", "v2", "checkpoint_eval", None)
 
 
 # --------------------------------------------------------------------------
