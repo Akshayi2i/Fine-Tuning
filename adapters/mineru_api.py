@@ -34,15 +34,19 @@ and a redirect is refused (``common.transport.open_url``).
 from __future__ import annotations
 
 import http.client
+import io
 import json
 import logging
+import re
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from collections.abc import Callable
 from concurrent.futures import Future
+from pathlib import Path
 from typing import Any
 
 from adapters.ocr_pages import _PAGE_FOOT, _PAGE_HEAD
@@ -144,8 +148,11 @@ def _shown(value: Any) -> str:
 
 
 def _call(url: str, token: str | None, *, data: bytes | None = None, timeout: float = 120,
-          content_type: str = "application/json") -> Any:
-    """The JSON answer to ``url`` - a POST of ``data``, else a GET.
+          content_type: str = "application/json", method: str | None = None,
+          extra_headers: dict[str, str] | None = None, raw: bool = False) -> Any:
+    """The JSON answer to ``url`` - a POST of ``data``, else a GET; ``method``
+    another verb (MinerU 4.1's upload is a PUT). ``raw``: the answer's bytes,
+    not read as JSON (a result ZIP; an upload's answer, whatever it is).
 
     Raises :class:`MinerUApiError` with the server's reason; a failure that
     another try may not meet (a 5xx, no connection, a timeout, an answer that
@@ -156,7 +163,9 @@ def _call(url: str, token: str | None, *, data: bytes | None = None, timeout: fl
         headers["Authorization"] = f"Bearer {token}"
     if data is not None:
         headers["Content-Type"] = content_type
-    request = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
+    headers.update(extra_headers or {})
+    verb = method or ("POST" if data is not None else "GET")
+    request = urllib.request.Request(url, data=data, headers=headers, method=verb)
     path = urllib.parse.urlparse(url).path
     try:
         with open_url(request, timeout=timeout) as response:
@@ -175,6 +184,8 @@ def _call(url: str, token: str | None, *, data: bytes | None = None, timeout: fl
     except (OSError, http.client.HTTPException) as exc:
         # The answer broke off while it was read: a timeout, a dropped connection.
         raise _TransientError(f"the answer from {path} broke off: {type(exc).__name__}: {exc}") from exc
+    if raw:
+        return body
     try:
         return json.loads(body.decode("utf-8"))
     except ValueError as exc:
@@ -182,14 +193,14 @@ def _call(url: str, token: str | None, *, data: bytes | None = None, timeout: fl
 
 
 def _get(url: str, token: str | None, *, what: str, timeout: float = 120,
-         stop: threading.Event | None = None) -> Any:
+         stop: threading.Event | None = None, raw: bool = False) -> Any:
     """:func:`_call`'s GET of ``url``, tried again after a transient failure
     (:data:`RETRY_WAITS_S`) - a status poll or a result fetch, which asks again
     what it asked - and abandoned when ``stop`` is set while it waits."""
     attempt = 0
     while True:
         try:
-            return _call(url, token, timeout=timeout)
+            return _call(url, token, timeout=timeout, raw=raw)
         except _TransientError as exc:
             if attempt >= len(RETRY_WAITS_S):
                 raise MinerUApiError(f"{exc} (tried {attempt + 1} times)") from exc
@@ -264,7 +275,8 @@ def ocr_via_api(
     pdf: bytes, base_url: str, token: str | None = None, *, filename: str = "document.pdf",
     tier: str = "basic", ocr_mode: str = "auto", poll_s: float = 2.0, timeout_s: float = 3600,
     parts: int = 1, uploaded: threading.Event | None = None, gate: Callable[[], None] | None = None,
-    run_pages: int | None = None, stop: threading.Event | None = None,
+    run_pages: int | None = None, stop: threading.Event | None = None, protocol: str | None = None,
+    result_dir: str | Path | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
     """``(one markdown string per page, what the server reports)`` for ``pdf``.
 
@@ -306,8 +318,20 @@ def ocr_via_api(
     one that restricts printing or copying is re-saved without it - its runs
     already were (:func:`split_pdf`), a PDF sent whole was not - and one that
     needs a password to open is refused here, before any upload.
+
+    ``protocol``: how the server is spoken to (:func:`protocol_for`) - by
+    default the one the pinned version speaks (``configs/shared/ocr.yaml``), so
+    a pin moved to 4.1 or later moves every reader with it. ``result_dir``:
+    each task's answer is also saved there as it came (``_finish``).
     """
     from common.pdf_access import UNLOCK_HINT, PdfLocked, unlocked_pdf
+
+    if protocol is None:
+        from common.config import served_mineru
+
+        protocol = protocol_for(served_mineru()["version"])
+    if protocol not in ("4.0", "4.1"):
+        raise MinerUApiError(f"unknown MinerU Tasks API {protocol!r}: 4.0 or 4.1")
 
     try:
         pdf = unlocked_pdf(pdf)
@@ -322,7 +346,7 @@ def ocr_via_api(
             gate()
         return _ocr_task(pdf, base_url, token, filename=filename, tier=tier, ocr_mode=ocr_mode,
                          poll_s=poll_s, timeout_s=timeout_s, uploaded=uploaded, stop=stop,
-                         page_count=pieces[0][0] if pieces else None)
+                         page_count=pieces[0][0] if pieces else None, protocol=protocol, result_dir=result_dir)
     stem = filename.rsplit(".", 1)[0]
     if gate is not None:
         done = []
@@ -330,9 +354,10 @@ def ocr_via_api(
             gate()
             name = f"{stem}.part{index + 1}.pdf"
             _check_stop(stop, name)
-            task_id = _submit(piece, base_url, token, filename=name, tier=tier, ocr_mode=ocr_mode)
+            task_id = _submit(piece, base_url, token, filename=name, tier=tier, ocr_mode=ocr_mode,
+                              protocol=protocol)
             done.append(_finish(task_id, base_url, token, poll_s=poll_s, timeout_s=timeout_s, page_count=count,
-                                stop=stop))
+                                stop=stop, protocol=protocol, result_dir=result_dir))
         if uploaded is not None:
             uploaded.set()
         return _joined(done, overlapped=False)
@@ -347,9 +372,11 @@ def ocr_via_api(
                 name = f"{stem}.part{index + 1}.pdf"
                 _check_stop(stop, name)
                 # Here, one at a time: each run's upload has the whole connection.
-                task_id = _submit(piece, base_url, token, filename=name, tier=tier, ocr_mode=ocr_mode)
+                task_id = _submit(piece, base_url, token, filename=name, tier=tier, ocr_mode=ocr_mode,
+                                  protocol=protocol)
                 futures.append(pool.submit(_finish, task_id, base_url, token, poll_s=poll_s,
-                                           timeout_s=timeout_s, page_count=count, stop=stop))
+                                           timeout_s=timeout_s, page_count=count, stop=stop, protocol=protocol,
+                                           result_dir=result_dir))
             if uploaded is not None:
                 uploaded.set()
             # In the order they end, not in page order: a last run failing at
@@ -401,18 +428,21 @@ def _joined(done: list[tuple[list[str], dict[str, Any]]], *, overlapped: bool) -
 def _ocr_task(
     pdf: bytes, base_url: str, token: str | None, *, filename: str, tier: str, ocr_mode: str,
     poll_s: float, timeout_s: float, page_count: int | None = None, uploaded: threading.Event | None = None,
-    stop: threading.Event | None = None,
+    stop: threading.Event | None = None, protocol: str = "4.0", result_dir: str | Path | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
     """One MinerU task: ``pdf`` posted, polled to its end, and its pages read."""
-    task_id = _submit(pdf, base_url, token, filename=filename, tier=tier, ocr_mode=ocr_mode)
+    task_id = _submit(pdf, base_url, token, filename=filename, tier=tier, ocr_mode=ocr_mode, protocol=protocol)
     if uploaded is not None:
         uploaded.set()
     return _finish(task_id, base_url, token, poll_s=poll_s, timeout_s=timeout_s, page_count=page_count,
-                   stop=stop)
+                   stop=stop, protocol=protocol, result_dir=result_dir)
 
 
-def _submit(pdf: bytes, base_url: str, token: str | None, *, filename: str, tier: str, ocr_mode: str) -> str:
+def _submit(pdf: bytes, base_url: str, token: str | None, *, filename: str, tier: str, ocr_mode: str,
+            protocol: str = "4.0") -> str:
     """``pdf`` posted as a task; its id once the server has the whole file. Sent once, never again."""
+    if protocol == "4.1":
+        return _submit_41(pdf, base_url, token, filename=filename, tier=tier, ocr_mode=ocr_mode)
     query = urllib.parse.urlencode({"tier": tier, "ocr_mode": ocr_mode, "filename": filename,
                                     "output_formats": "structured_content"})
     task = _call(f"{base_url.rstrip('/')}/v1/tasks?{query}", token, data=pdf, timeout=900,
@@ -435,10 +465,16 @@ def _reason(task: Any) -> str:
 
 def _finish(
     task_id: str, base_url: str, token: str | None, *, poll_s: float, timeout_s: float,
-    page_count: int | None = None, stop: threading.Event | None = None,
+    page_count: int | None = None, stop: threading.Event | None = None, protocol: str = "4.0",
+    result_dir: str | Path | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
     """Task ``task_id`` polled to its end, and its pages read: every one of the
-    ``page_count`` it was sent, or it is refused."""
+    ``page_count`` it was sent, or it is refused. ``result_dir``: the server's
+    answer is also saved there as it came (``<task_id>.json`` or ``.zip``), to
+    read by hand what this client made of it."""
+    if protocol == "4.1":
+        return _finish_41(task_id, base_url, token, poll_s=poll_s, timeout_s=timeout_s, page_count=page_count,
+                          stop=stop, result_dir=result_dir)
     base = base_url.rstrip("/")
     what = f"task {task_id}"
     status = ""
@@ -457,12 +493,21 @@ def _finish(
         raise MinerUApiError(f"{what} {status}: {_reason(task)}")
     result = _get(f"{base}/v1/tasks/{task_id}/result?response_format=json", token, what=what, timeout=300,
                   stop=stop)
+    if result_dir is not None:
+        _save(result_dir, f"{task_id}.json", json.dumps(result).encode("utf-8"))
     files = result.get("files") if isinstance(result, dict) else None
     file = files[0] if isinstance(files, list) and files and isinstance(files[0], dict) else None
     if file is None:
         raise MinerUApiError(f"{what} completed, but its result holds no file: {_shown(result)}")
     content = file.get("content")
     content = content.get("structured_content") if isinstance(content, dict) else None
+    parse = file.get("parse") if isinstance(file.get("parse"), dict) else {}
+    return _read_content(content, what, task_id, page_count, parse, result.get("tier"))
+
+
+def _read_content(content: Any, what: str, task_id: str, page_count: int | None, parse: dict[str, Any],
+                  tier: Any) -> tuple[list[str], dict[str, Any]]:
+    """A finished task's ``structured_content`` as its pages, and what the server reported."""
     if not isinstance(content, dict):
         raise MinerUApiError(f"{what} returned no structured_content")
     try:
@@ -476,10 +521,136 @@ def _finish(
             f"{what} returned no page {', '.join(map(str, missing))} of the {len(pages)} it was sent: a page "
             "left out would be read as blank. Read the PDF again; if it recurs, MinerU drops that page."
         )
-    parse = file.get("parse") if isinstance(file.get("parse"), dict) else {}
     duration = parse.get("duration_ms")
     return pages, {
         "task_id": task_id, "pages": len(pages),
         "server_seconds": round(duration / 1000, 2) if isinstance(duration, int | float) else 0.0,
-        "version": parse.get("parser_version"), "tier": result.get("tier"),
+        "version": parse.get("parser_version"), "tier": tier,
     }
+
+
+# ---- MinerU 4.1 and later: the Tasks API of 4.1.0 -----------------------------------------------------------------
+#
+# From MinerU's docs (usage/tasks, reference/migration_4_1) and its own client example (tasks-curl.sh), read
+# 2026-11-30; not yet run against a real 4.1+ server - the OCR comparison on the pod is its first
+# (scripts/compare_ocr.py saves each answer as it came, to check this reading of it). A task is made with a JSON body
+# naming each file and its size; the server answers with where to PUT the file's bytes (no completion call follows);
+# the task is polled; a finished file names a result_url, which returns a ZIP holding structured_content.json (and
+# markdown.md, middle_json.json, images/). Gone in 4.1: the upload in the POST, /v1/tasks/{id}/result, the top-level
+# tier (now files[].parse.tier).
+
+#: Seconds a task may stay "waiting-file" after its upload before the upload is taken as lost.
+WAITING_FILE_LIMIT_S = 300.0
+
+
+def protocol_for(version: str) -> str:
+    """The Tasks API a MinerU ``version`` speaks: ``"4.0"`` (one POST carries the PDF) or ``"4.1"`` (and later)."""
+    match = re.match(r"\s*(\d+)\.(\d+)", str(version))
+    if match is None:
+        raise MinerUApiError(f"MinerU version {version!r} is not a version number")
+    return "4.0" if (int(match.group(1)), int(match.group(2))) < (4, 1) else "4.1"
+
+
+def _same_origin(url: str, base_url: str) -> bool:
+    """Whether ``url`` is on the server ``base_url`` names: only there is the token sent (a signed upload or
+    result URL on storage elsewhere carries its own permission)."""
+    a, b = urllib.parse.urlparse(url), urllib.parse.urlparse(base_url)
+    return (a.scheme, a.netloc) == (b.scheme, b.netloc)
+
+
+def _absolute(url: str, base_url: str) -> str:
+    return urllib.parse.urljoin(base_url.rstrip("/") + "/", url)
+
+
+def _first_file(task: Any) -> dict[str, Any]:
+    files = task.get("files") if isinstance(task, dict) else None
+    return files[0] if isinstance(files, list) and files and isinstance(files[0], dict) else {}
+
+
+def _submit_41(pdf: bytes, base_url: str, token: str | None, *, filename: str, tier: str, ocr_mode: str) -> str:
+    """A 4.1 task made for ``pdf`` and its bytes uploaded; its id. Each call is sent once, never again."""
+    base = base_url.rstrip("/")
+    body = {"files": [{"file_name": filename, "bytes": len(pdf)}], "tier": tier, "ocr_mode": ocr_mode,
+            "output_formats": ["default"]}
+    task = _call(f"{base}/v1/tasks", token, data=json.dumps(body).encode("utf-8"), timeout=120)
+    task_id = task.get("task_id") if isinstance(task, dict) else None
+    if task_id is None or task_id == "":
+        raise MinerUApiError(f"the server took the task for {filename} but named no task_id: {_shown(task)}")
+    upload = _first_file(task).get("upload")
+    if not isinstance(upload, dict) or not upload.get("url"):
+        raise MinerUApiError(f"task {task_id} for {filename} names nowhere to upload the file: {_shown(task)}")
+    url = _absolute(str(upload["url"]), base)
+    headers = {str(k): str(v) for k, v in (upload.get("headers") or {}).items()}
+    content_type = next((headers.pop(k) for k in list(headers) if k.lower() == "content-type"),
+                        "application/octet-stream")
+    _call(url, token if _same_origin(url, base) else None, data=pdf, timeout=900, content_type=content_type,
+          method=str(upload.get("method") or "PUT").upper(), extra_headers=headers, raw=True)
+    return str(task_id)
+
+
+def _structured_content_of(result: bytes, what: str) -> Any:
+    """``structured_content.json`` from a result: a ZIP (the default), or the JSON itself."""
+    if result[:2] == b"PK":
+        try:
+            with zipfile.ZipFile(io.BytesIO(result)) as archive:
+                names = sorted((n for n in archive.namelist() if n.rsplit("/", 1)[-1] == "structured_content.json"),
+                               key=len)
+                if not names:
+                    raise MinerUApiError(f"{what}: the result ZIP holds no structured_content.json "
+                                         f"(it holds {archive.namelist()[:10]})")
+                return json.loads(archive.read(names[0]).decode("utf-8"))
+        except (zipfile.BadZipFile, ValueError) as exc:
+            raise MinerUApiError(f"{what}: the result could not be read ({type(exc).__name__}: {exc})") from exc
+    try:
+        value = json.loads(result.decode("utf-8"))
+    except ValueError as exc:
+        raise MinerUApiError(f"{what}: the result is neither a ZIP nor JSON: {_shown(result)}") from exc
+    return value.get("structured_content", value) if isinstance(value, dict) else value
+
+
+def _finish_41(
+    task_id: str, base_url: str, token: str | None, *, poll_s: float, timeout_s: float,
+    page_count: int | None, stop: threading.Event | None, result_dir: str | Path | None,
+) -> tuple[list[str], dict[str, Any]]:
+    """:func:`_finish` for a 4.1 task: its file's status polled, then its result_url read."""
+    base = base_url.rstrip("/")
+    what = f"task {task_id}"
+    path = urllib.parse.quote(task_id, safe="")
+    status = ""
+    task: Any = {}
+    started = time.monotonic()
+    deadline = started + timeout_s
+    while status not in FINISHED and status not in FAILED_LIKE:
+        _check_stop(stop, what)
+        if time.monotonic() > deadline:
+            raise MinerUApiError(f"{what} not finished after {timeout_s:.0f} s (last status {status or 'none'})")
+        _pause(poll_s, stop, what)
+        task = _get(f"{base}/v1/tasks/{path}", token, what=what, stop=stop)
+        file_status = _first_file(task).get("status")
+        found = file_status if isinstance(file_status, str) else (task.get("status") if isinstance(task, dict) else None)
+        if not isinstance(found, str):
+            raise MinerUApiError(f"{what}: the server's answer names no status: {_shown(task)}")
+        status = found.strip().lower()
+        if status == "waiting-file" and time.monotonic() - started > WAITING_FILE_LIMIT_S:
+            raise MinerUApiError(f"{what} still waits for its file {WAITING_FILE_LIMIT_S:.0f} s after the upload: "
+                                 "the server did not take the upload")
+    if status != "completed":
+        error = task.get("error") if isinstance(task, dict) else None
+        reason = error.get("message") if isinstance(error, dict) else None
+        raise MinerUApiError(f"{what} {status}: {reason or _reason(task)}")
+    file = _first_file(task)
+    if not file.get("result_url"):
+        raise MinerUApiError(f"{what} completed, but names no result_url: {_shown(task)}")
+    url = _absolute(str(file["result_url"]), base)
+    result = _get(url, token if _same_origin(url, base) else None, what=what, timeout=600, stop=stop, raw=True)
+    if result_dir is not None:
+        _save(result_dir, f"{task_id}.{'zip' if result[:2] == b'PK' else 'json'}", result)
+    content = _structured_content_of(result, what)
+    parse = file.get("parse") if isinstance(file.get("parse"), dict) else {}
+    return _read_content(content, what, task_id, page_count, parse, parse.get("tier") or task.get("tier"))
+
+
+def _save(folder: str | Path, name: str, data: bytes) -> None:
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / re.sub(r"[^\w.-]", "_", name)).write_bytes(data)

@@ -129,6 +129,47 @@ OCR run (cycle 2: 4 servers gave ~4.7 pages/s with GPU and CPU mostly idle).
 - [ ] Measure pages/s with `MINERU_SERVERS=4` vs `MINERU_SERVERS=8`; keep the
       faster one only if it actually helps.
 
+### 3c. OCR — MinerU 4.2.3 "standard" vs 4.0.12 "basic" (decision 2026-11-30)
+
+Akshay agreed to move training and production to **MinerU 4.2.3 "standard"**
+if it is fast enough for production (a 200-page scan in 2 minutes on one H100,
+beside the model). This test decides it. Two GPUs, ~1–1.5 h with the install
+(the install is a first on a pod: unproven). Nothing in the pin changes.
+
+The set (laptop, 169 MB, gitignored): `data/ocr_compare_set.zip` — the 9 v4 test
+policies + 2 long scans (~170 pages each), each PDF with its newest answer key.
+Copy it to `/workspace/` (e.g. `runpodctl send` / `scp`), then:
+
+```bash
+cd /workspace && unzip -q ocr_compare_set.zip && cd /workspace/fine-tuning && git pull
+# The pinned 4.0.12 basic, one server on GPU 0, port 18001:
+MINERU_SERVERS=1 bash scripts/mineru_server.sh start
+# 4.2.3 standard in its own environment, GPU 1, port 18101:
+bash scripts/mineru_compare_server.sh install
+bash scripts/mineru_compare_server.sh start
+bash scripts/mineru_server.sh check --pdf /workspace/ocr_compare_set/policy_0081__hartford_wc_endo_4.pdf
+bash scripts/mineru_compare_server.sh check --pdf /workspace/ocr_compare_set/policy_0081__hartford_wc_endo_4.pdf
+# The comparison (detaches into tmux by itself):
+/workspace/venv/bin/python -m scripts.compare_ocr --set /workspace/ocr_compare_set --out /workspace/logs/ocr_compare \
+  --reader name=old,url=http://localhost:18001,version=4.0.12,tier=basic,gpu=0,token_file=/workspace/mineru-server/token.txt \
+  --reader name=new,url=http://localhost:18101,version=4.2.3,tier=standard,gpu=1,token_file=/workspace/mineru-423/token.txt
+# Afterwards, before training: both servers off.
+bash scripts/mineru_compare_server.sh stop && bash scripts/mineru_server.sh stop
+```
+
+Read from the table it prints (`/workspace/logs/ocr_compare/summary.json`):
+- [ ] **Quality:** "kept by the printed check" and "found on their page" — the
+      share of answer-key values each server's text holds on their pages. Higher wins.
+- [ ] **Speed:** "200-page scan, minutes" for `new`. Over ~2 min alone on the GPU
+      means it cannot fit production's target beside the model -> 4.2.3 **basic**
+      (the table fixes, today's speed).
+- [ ] **GPU memory peak** for `new`: what is left for the model on one H100 (80 GB).
+      MinerU's vLLM may reserve a share up front, so this can be its reservation,
+      not its need.
+- [ ] If `check` fails on the 4.2.3 server, read `/workspace/mineru-423/check-raw`
+      (its answer as it came): the 4.1 Tasks API client was built from the docs and
+      is run here for the first time.
+
 ---
 
 ## 4. Training corpus round trip — BUILT, just verify (optimization)
@@ -164,6 +205,7 @@ The upload to Blob stays — the corpus has to persist there. Nothing to build.
 2. Served check §3a — this tells you whether cycle 3 should change data, model,
    or both. Do it early.
 3. The parallel/speed verifications §2 as part of a small dry run.
-4. OCR measurement §3b before the real OCR pass.
+4. OCR measurement §3b before the real OCR pass; the 4.2.3 comparison §3c
+   before Akshay's team makes the cycle 3 page files.
 5. At split time: the split decision §1 — **stop and confirm with Akshay** before
    re‑freezing.
