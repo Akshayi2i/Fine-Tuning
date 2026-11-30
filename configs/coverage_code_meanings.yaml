@@ -14,8 +14,8 @@
 
 shared:
   X_COLLISION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Physical-damage coverage for the auto's collision with another object or overturn."
+    tell_apart: "Collision; other-than-collision is X_COMPREHENSIVE."
     shown_today: Collision
     printed_as:
     - Collision
@@ -28,8 +28,8 @@ shared:
     - recreational_vehicle
     - ocean_marine
   X_COMPREHENSIVE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Physical-damage coverage for loss other than collision (fire, theft, glass, weather)."
+    tell_apart: "Other-than-collision; collision is X_COLLISION; named-peril is AU_SPECIFIED_CAUSES_OF_LOSS."
     shown_today: Comprehensive / other than collision
     printed_as:
     - Comprehensive
@@ -46,8 +46,8 @@ shared:
     - recreational_vehicle
     - ocean_marine
   X_CYBER:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss, liability, or response costs arising from a cyber incident or data breach."
+    tell_apart: "The shared high-level cyber grant; the line-specific split (first-party vs liability) is `*_CYBER_FIRST_PARTY` / `*_CYBER_LIABILITY`."
     shown_today: Cyber / data breach
     printed_as:
     - Cyber
@@ -60,8 +60,8 @@ shared:
     - bopgl
     - boppr
   X_EQUIPMENT_BREAKDOWN:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for sudden mechanical or electrical breakdown of equipment (boiler & machinery)."
+    tell_apart: ""
     shown_today: Equipment breakdown
     printed_as:
     - Equipment Breakdown
@@ -88,8 +88,8 @@ shared:
     used_by:
     - homeowners
   X_LOSS_OF_USE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Pays additional living expense or lost rental value while the dwelling is uninhabitable after a covered loss."
+    tell_apart: ""
     shown_today: Loss of use / additional living expense / fair rental value
     printed_as:
     - Loss of Use
@@ -114,8 +114,8 @@ shared:
     - homeowners
     - dwelling_fire
   X_MED_PAY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Pays medical expenses for third parties injured on the insured's premises or by its operations, regardless of fault."
+    tell_apart: "No-fault med-pay to others; fault-based bodily-injury liability is the line's main liability code."
     shown_today: Medical payments
     printed_as:
     - Medical Payments
@@ -150,8 +150,8 @@ shared:
     - bopgl
     - boppr
   X_ORDINANCE_LAW:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added cost from enforcement of building codes after a covered loss (demolition, increased cost of construction)."
+    tell_apart: ""
     shown_today: Ordinance or law
     printed_as:
     - Ordinance or Law
@@ -182,8 +182,8 @@ shared:
     used_by:
     - homeowners
   X_PIP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Basic mandatory no-fault benefits for the insured's own injuries regardless of fault."
+    tell_apart: "Basic PIP; added PIP is AU_ADDITIONAL_PIP; optional basic economic loss is AU_OPTIONAL_BASIC_ECONOMIC_LOSS."
     shown_today: Personal injury protection / no-fault
     printed_as:
     - Personal Injury Protection
@@ -204,8 +204,8 @@ shared:
     - motorcycle
     - recreational_vehicle
   X_RENTAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimburses rental of a substitute auto while a covered auto is being repaired."
+    tell_apart: ""
     shown_today: Rental reimbursement / transportation expense
     printed_as:
     - Rental Reimbursement
@@ -220,8 +220,8 @@ shared:
     used_by:
     - personal_auto
   X_TOWING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for towing and labor (roadside assistance) after a disablement."
+    tell_apart: ""
     shown_today: Towing and roadside assistance
     printed_as:
     - Towing
@@ -241,8 +241,8 @@ shared:
     - recreational_vehicle
     - ocean_marine
   X_UIM:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Covers the insured's injuries caused by an at-fault driver whose limits are too low (underinsured / SUM)."
+    tell_apart: "Underinsured/SUM; no-insurance is X_UM."
     shown_today: Underinsured / supplementary uninsured motorist
     printed_as:
     - Underinsured Motorist
@@ -265,8 +265,8 @@ shared:
     - motorcycle
     - recreational_vehicle
   X_UM:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Covers the insured's injuries caused by an at-fault driver who has no insurance."
+    tell_apart: "Uninsured; underinsured/SUM is X_UIM."
     shown_today: Uninsured motorist / boater
     printed_as:
     - Uninsured Motorist
@@ -286,8 +286,8 @@ shared:
     - recreational_vehicle
     - ocean_marine
   X_VEHICLE_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability (bodily injury and property damage) the insured is legally obligated to pay from owning or using a covered auto."
+    tell_apart: "The auto liability grant; hired/non-owned is X_HIRED_NONOWNED_AUTO or the line's AU_ hired/non-owned codes."
     shown_today: Liability (bodily injury and property damage) for an auto, motorcycle, RV or boat
     printed_as:
     - Liability
@@ -310,8 +310,8 @@ shared:
     - recreational_vehicle
     - ocean_marine
   X_WATER_BACKUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for damage from backup of water through sewers or drains."
+    tell_apart: ""
     shown_today: Water or sewer backup
     printed_as:
     - Water Back-Up
@@ -324,8 +324,8 @@ shared:
     - homeowners
     - dwelling_fire
   X_HIRED_NONOWNED_AUTO:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for autos the insured hires or that others own but use for the insured's business."
+    tell_apart: "Hired/non-owned autos; the insured's own scheduled auto liability is the line's automobile-liability code."
     shown_today: Hired and non-owned auto liability
     printed_as:
     - Hired and Non-Owned Auto
@@ -342,8 +342,8 @@ shared:
     - bopgl
     - boppr
   X_ADDITIONAL_INSURED:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extends the policy to cover another party as an additional insured."
+    tell_apart: "The generic additional-insured grant; the specific ones (vendors, owner of leased land, blanket-by-contract) are the line's own `*_ADDITIONAL_INSURED_*` codes."
     shown_today: Additional insured
     printed_as:
     - Blanket Additional Insured
@@ -363,8 +363,8 @@ shared:
     - bopgl
     - boppr
   X_PRIMARY_NONCONTRIBUTORY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "States that this policy pays first and will not seek contribution from another party's insurance."
+    tell_apart: ""
     shown_today: Primary and noncontributory
     printed_as:
     - Primary and Noncontributory Endorsement
@@ -372,8 +372,8 @@ shared:
     used_by:
     - gl
   X_WAIVER_OF_SUBROGATION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The insurer gives up its right to recover from a third party the insured has agreed not to pursue."
+    tell_apart: ""
     shown_today: Waiver of subrogation
     printed_as:
     - Blanket Waiver of Subrogation
@@ -383,8 +383,8 @@ shared:
     - gl
     - bopgl
   X_TERRORISM:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss from certified acts of terrorism under the federal terrorism program (TRIA)."
+    tell_apart: ""
     shown_today: Terrorism (TRIA)
     printed_as:
     - Terrorism Coverage
@@ -663,8 +663,8 @@ homeowners:
     - Workers' Compensation Residence Employee
 dwelling_fire:
   DF_COV_A:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage A: the dwelling (residence) structure."
+    tell_apart: "The dwelling; other structures are DF_COV_B; contents are DF_COV_C."
     shown_today: Coverage A - Dwelling / Residence
     printed_as:
     - Cov A - Dwelling
@@ -672,16 +672,16 @@ dwelling_fire:
     - Coverage A RESIDENCE FIRE
     - Residence
   DF_COV_B:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage B: other private structures on the premises (detached garage, shed, fence)."
+    tell_apart: ""
     shown_today: Coverage B - Other / Related Private Structures
     printed_as:
     - Cov B - Related Private Structures
     - Coverage B - Related Private Structures
     - Other Structures
   DF_COV_C:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage C: the insured's personal property."
+    tell_apart: ""
     shown_today: Coverage C - Personal Property
     printed_as:
     - Cov C - Personal Property
@@ -689,8 +689,8 @@ dwelling_fire:
     - Coverage C PERSONAL PROPERTY FIRE
     - Personal Property
   DF_COV_L:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage L: liability for injury or damage arising from the insured premises."
+    tell_apart: "Premises liability specific to the dwelling, not broad personal liability."
     shown_today: Coverage L - Premises Liability
     printed_as:
     - Cov L - Premises Liability
@@ -698,63 +698,63 @@ dwelling_fire:
     - Premises Liability
     note: 'Not X_PERSONAL_LIABILITY: the dwelling fire seeds print premises liability, not personal liability.'
   DF_EC_LOSS_OF_USE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Additional living expense / loss of rent covered against the extended-coverage perils."
+    tell_apart: ""
     shown_today: Extended coverage - Additional Living Expense / Loss of Rent
     printed_as:
     - EC - Additional Living Expense / Loss of Rent
   DF_EC_OTHER_STRUCTURES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Related private structures covered against the extended-coverage perils."
+    tell_apart: ""
     shown_today: Extended coverage - Related Private Structures
     printed_as:
     - EC - Related Private Structures
   DF_EC_PERSONAL_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Personal property covered against the extended-coverage perils."
+    tell_apart: ""
     shown_today: Extended coverage - Personal Property
     printed_as:
     - EC - Personal Property
   DF_EC_RESIDENCE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The residence covered against the extended-coverage group of perils."
+    tell_apart: "The `DF_EC_*` family applies the extended-coverage perils to each property part (residence, other structures, personal property, loss of use)."
     shown_today: Extended coverage - Residence
     printed_as:
     - EC - Residence
   DF_INCIDENTAL_BUSINESS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Endorsement covering incidental business activities at the dwelling (form FL-16)."
+    tell_apart: ""
     shown_today: Incidental Business Activities
     printed_as:
     - FL-16 - Incidental Business Activities
   DF_TENANT_VANDALISM:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Endorsement covering vandalism by a tenant (form FL-VC)."
+    tell_apart: ""
     shown_today: Tenant Vandalism Endorsement
     printed_as:
     - FL-VC Tenant Vandalism Endorsement - Related Private Structures
     - FL-VC Tenant Vandalism Endorsement - Residence
   DF_VMM_LOSS_OF_USE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Additional living expense / loss of rent covered against vandalism and malicious mischief."
+    tell_apart: ""
     shown_today: Vandalism and malicious mischief - Additional Living Expense / Loss of Rent
     printed_as:
     - VMM - Additional Living Expense / Loss of Rent
   DF_VMM_OTHER_STRUCTURES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Related private structures covered against vandalism and malicious mischief."
+    tell_apart: ""
     shown_today: Vandalism and malicious mischief - Related Private Structures
     printed_as:
     - VMM - Related Private Structures
   DF_VMM_PERSONAL_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Personal property covered against vandalism and malicious mischief."
+    tell_apart: ""
     shown_today: Vandalism and malicious mischief - Personal Property
     printed_as:
     - VMM - Personal Property
   DF_VMM_RESIDENCE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The residence covered against vandalism and malicious mischief."
+    tell_apart: "The `DF_VMM_*` family applies the vandalism/malicious-mischief peril to each property part."
     shown_today: Vandalism and malicious mischief - Residence
     printed_as:
     - VMM - Residence
@@ -1231,8 +1231,8 @@ personal_umbrella:
 # shown_today is the code file's name (what the model sees now), printed_as its printed names.
 gl:
   GL_BI_PD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage A: pays damages the insured is legally liable to pay for third-party bodily injury or property damage caused by a covered occurrence."
+    tell_apart: "Coverage A (BI/PD); Coverage B personal & advertising injury is GL_PERSONAL_ADVERTISING_INJURY."
     shown_today: 'Coverage A - Bodily injury and property damage liability (its limits: Each Occurrence Limit, General Aggregate
       Limit)'
     printed_as:
@@ -1258,8 +1258,8 @@ gl:
     - GENERAL AGGREGATE LIMIT PER LOCATION
     - Each Occurrence Lim it
   GL_PRODUCTS_COMPLETED_OPS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The separate aggregate limit for BI/PD arising from the insured's products or completed work, away from its premises."
+    tell_apart: "A Coverage-A aggregate tracked apart from the General Aggregate."
     shown_today: Products-completed operations (Products-Completed Operations Aggregate Limit)
     printed_as:
     - Products-Completed Operations Aggregate Limit
@@ -1277,8 +1277,8 @@ gl:
     - Products/Completed Operations Aggregate
     - Pro d u c t s / Completed Operation s Aggregate Lim it
   GL_PERSONAL_ADVERTISING_INJURY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage B: liability for offenses such as libel, slander, false arrest, wrongful eviction, and advertising infringement."
+    tell_apart: "Coverage B; the BI/PD Coverage A is GL_BI_PD."
     shown_today: Coverage B - Personal and advertising injury liability (Personal and Advertising Injury Limit)
     printed_as:
     - Personal and Advertising Injury Limit
@@ -1295,8 +1295,8 @@ gl:
     - Personal and Advertising Injury Limit (Any One Person or Organization)
     - Person al an d Advertising Injury Limit
   GL_DAMAGE_TO_PREMISES_RENTED:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for fire (sometimes other perils) damage to premises the insured rents or temporarily occupies."
+    tell_apart: "Fire/rented-premises specific; a tenant's broader liability for the rented premises is GL_TENANTS_LEGAL_LIABILITY."
     shown_today: Damage to premises rented to you, or fire legal liability (Damage To Premises Rented To You Limit, Fire Damage
       Limit)
     printed_as:
@@ -1317,8 +1317,8 @@ gl:
     - Rented To You Limit (Any One Premises)
     - Damages To Premises Rented To You Lim it
   GL_LIQUOR_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability arising from selling, serving, or furnishing alcoholic beverages (dram-shop exposure)."
+    tell_apart: ""
     shown_today: Liquor liability (Each Common Cause Limit, Liquor Aggregate Limit)
     printed_as:
     - Liquor Liability Coverage Part
@@ -1327,8 +1327,8 @@ gl:
     - Each Common Cause Limit
     - Liquor Aggregate Limit
   GL_ABUSE_MOLESTATION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for actual or alleged abuse or molestation by the insured or its employees."
+    tell_apart: ""
     shown_today: Abuse or molestation liability
     printed_as:
     - Abuse or Molestation Coverage Form
@@ -1336,8 +1336,8 @@ gl:
     - Abusive Conduct Liability Coverage Form
     - Each Abusive Conduct Limit
   GL_PROFESSIONAL_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for injury or damage from rendering, or failing to render, professional services, written on the GL policy."
+    tell_apart: "Professional-services errors; general BI/PD is GL_BI_PD."
     shown_today: Professional liability written with the general liability
     printed_as:
     - Professional Liability
@@ -1347,30 +1347,30 @@ gl:
     - Each Professional Incident Limit
     - Each Claim Limit of Liability
   GL_CARE_CUSTODY_CONTROL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Limited coverage for damage to others' property in the insured's care, custody, or control, which the standard GL excludes."
+    tell_apart: ""
     shown_today: Care, custody or control (limited coverage)
     printed_as:
     - Care, Custody, Control Limited Coverage
     - Care, Custody or Control
   GL_EMPLOYEE_BENEFITS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for errors or omissions in administering the insured's employee benefit programs."
+    tell_apart: "Benefits-administration E&O; employment-practices claims are GL_EPL."
     shown_today: Employee benefits liability (Each Employee Limit, Aggregate Limit)
     printed_as:
     - Employee Benefits Liability
     - Employee Benefits Liability Coverage
   GL_POLLUTION_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for BI, PD, or cleanup from pollutants, written on the GL policy."
+    tell_apart: "General GL pollution; contractor operations pollution is GL_CONTRACTORS_POLLUTION_LIABILITY; first-party cleanup is GL_POLLUTANT_CLEANUP."
     shown_today: Pollution liability written with the general liability
     printed_as:
     - Pollution Liability Coverage Part
     - Limited Pollution Coverage
     - Pesticide or Herbicide Applicator - Limited Pollution Coverage
   GL_COVERAGE_EXTENSION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A broadening endorsement that adds or enhances several GL coverages at once."
+    tell_apart: "Liability broadening; the property broadening endorsement is GL_PROPERTY_ENHANCEMENT."
     shown_today: CGL coverage extension (broadening) endorsement
     printed_as:
     - Commercial General Liability Extension
@@ -1384,146 +1384,146 @@ gl:
     - Business General Liability - Extra Coverage
     - General Liability Coverage (Business General Liability Extra Coverage)
   GL_SNOW_PLOW_OPERATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability coverage for the insured's snow plowing or snow removal operations."
+    tell_apart: ""
     shown_today: Snow plow or snow removal operations coverage
     printed_as:
     - Snow Plow Operations Coverage
     - Snow Removal Coverage
     - Snow Removal Operations Coverage
   GL_SUPPLEMENTARY_PAYMENTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Amounts paid in addition to the limits — defense costs, bail bonds, the insured's lost earnings assisting the defense — under Coverages A and B."
+    tell_apart: ""
     shown_today: Supplementary payments - Coverages A and B (bail bonds, loss of earnings)
     printed_as:
     - Supplementary Payments - Coverages A and B
     - Supplementary Payments
     - Supplementary Payments Aggregate Limit
   GL_OWNERS_CONTRACTORS_PROTECTIVE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A separate coverage part protecting a project owner/contractor against liability from operations performed for them by others."
+    tell_apart: ""
     shown_today: Owners and contractors protective (OCP) liability coverage part
     printed_as:
     - Owners and Contractors Protective Liability Coverage Part
     - Owners and Contractors Protective Liability
     - Owners and Contractors Protective Liability Coverage Form
   GL_ACCOUNTS_RECEIVABLE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for sums owed to the insured when receivable records are damaged or destroyed."
+    tell_apart: ""
     shown_today: Accounts receivable
     printed_as:
     - Accounts receivable
     - Accounts Receivable Coverage
   GL_APPURTENANT_STRUCTURES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for garages, storage buildings, and other structures appurtenant to the premises."
+    tell_apart: ""
     shown_today: Garages, storage buildings and other appurtenant structures
     printed_as:
     - Garages, storage buildings and other appurtenant structures
   GL_ARSON_REWARD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimbursement of a reward paid for information leading to an arson or theft conviction."
+    tell_apart: ""
     shown_today: Arson and theft reward
     printed_as:
     - Arson and theft reward
   GL_AUTOMOBILE_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automobile liability written on a combined single limit."
+    tell_apart: "The insured's auto liability; liability for customers' autos in care is GL_GARAGEKEEPERS_LIABILITY."
     shown_today: Automobile liability (combined single limit)
     printed_as:
     - Automobile liability (combined single limit)
     - AUTOMOBILE LIABILITY COMBINED SINGLE LIMIT (Ea accident)
   GL_BI_DEPENDENT_PROPERTIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from damage to a dependent (contingent) property the insured relies on, such as a key supplier or customer."
+    tell_apart: "Loss at a dependent property; the insured's own off-premises operations is GL_BI_OFF_PREMISES_OPERATIONS."
     shown_today: Business income from dependent properties
     printed_as:
     - Business income from dependent properties
   GL_BI_OFF_PREMISES_OPERATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from the insured's operations conducted away from the described premises."
+    tell_apart: ""
     shown_today: Business income from off-premises operations
     printed_as:
     - Business income from off-premises operations
   GL_BI_UTILITY_SERVICES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption of off-premises utility services (power, water, communications)."
+    tell_apart: ""
     shown_today: Business income for off-premises utility services
     printed_as:
     - Business income for off-premises utility services
     - OFF-PREMISES UTILITY SERVICES
   GL_BI_WEBSITES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption affecting the insured's websites."
+    tell_apart: ""
     shown_today: Business income from websites
     printed_as:
     - Business income from websites
   GL_BRANDS_LABELS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to relabel or remove the insured's brand from salvaged goods after a loss."
+    tell_apart: ""
     shown_today: Brands and labels
     printed_as:
     - Brands and labels
   GL_BUILDING_PROPERTY_OF_OTHERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for building property owned by others but in the insured's care or custody."
+    tell_apart: ""
     shown_today: Building property of others
     printed_as:
     - Building property of others
   GL_BUSINESS_INCOME_EXTRA_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Lost earnings plus the extra costs to keep operating after a covered loss."
+    tell_apart: "Combined BI + extra expense at own premises; dependent-property BI is GL_BI_DEPENDENT_PROPERTIES."
     shown_today: Business income and extra expense
     printed_as:
     - Business income and extra expense
     - Business income and extra expense sub-limit (waiting period 24 hours)
     - Business Income & Extra Expense Including Rental Value
   GL_CIVIL_AUTHORITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost when a civil authority prohibits access to the premises because of damage to nearby property."
+    tell_apart: ""
     shown_today: Business income for civil authority orders
     printed_as:
     - Business income for civil authority orders
   GL_CLAIM_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expenses the insured incurs in preparing or handling a covered claim."
+    tell_apart: ""
     shown_today: Claim expense
     printed_as:
     - Claim expense
   GL_COLLAPSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for abrupt collapse of a building or part of it from specified causes."
+    tell_apart: ""
     shown_today: Collapse
     printed_as:
     - Collapse
   GL_COMPUTERS_WORLDWIDE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for the insured's computer equipment on a worldwide basis."
+    tell_apart: ""
     shown_today: Computers worldwide
     printed_as:
     - Computers worldwide
   GL_COMPUTER_COVERAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for the insured's computer equipment and media."
+    tell_apart: "Equipment/media; interruption of computer operations is GL_COMPUTER_INTERRUPTION."
     shown_today: Computer coverage
     printed_as:
     - Computer coverage
   GL_COMPUTER_INTERRUPTION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption of the insured's computer operations."
+    tell_apart: ""
     shown_today: Interruption of computer operations
     printed_as:
     - Interruption of computer operations
   GL_CONDO_COVERED_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for a condominium association's or unit owner's covered property."
+    tell_apart: ""
     shown_today: Condo covered property
     printed_as:
     - Condo covered property
     - Condo Covered Property limit
   GL_CONTRACTORS_EQUIPMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Scheduled coverage for the insured contractor's tools and equipment."
+    tell_apart: "Scheduled equipment; a broader contractors inland marine endorsement is GL_CONTRACTORS_INLAND_MARINE."
     shown_today: Scheduled contractor's equipment
     printed_as:
     - Scheduled contractor's equipment
@@ -1533,8 +1533,8 @@ gl:
     - Contractor's Tools
     - Blanket Contractor's Equipment
   GL_CONTRACTORS_POLLUTION_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for pollution conditions arising from the insured contractor's operations."
+    tell_apart: "Contractor operations; general GL pollution is GL_POLLUTION_LIABILITY."
     shown_today: Contractor's pollution liability
     printed_as:
     - Contractor's pollution liability
@@ -1542,238 +1542,238 @@ gl:
     - CONTRACTOR'S POLLUTION LIABILITY COVERAGE Each Pollution Incident Limit
     - CONTRACTOR'S POLLUTION LIABILITY COVERAGE Pollution Incident Aggregate Limit
   GL_CONTRACTOR_BROADENING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A broadening endorsement adding several coverages tailored to contractors."
+    tell_apart: ""
     shown_today: Contractor broadening endorsement
     printed_as:
     - Contractor broadening endorsement
   GL_CONTRACT_PENALTIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for contractual penalties the insured incurs for delay or non-performance after a covered loss."
+    tell_apart: ""
     shown_today: Contract penalties
     printed_as:
     - Contract penalties
   GL_CYBER_VIRUS_MALWARE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss caused by a computer virus or malware."
+    tell_apart: ""
     shown_today: Cyber virus and malware
     printed_as:
     - Cyber virus and malware
     - CYBER VIRUS AND MALWARE COVERAGE
   GL_DATA_BREACH_DEFENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Defense and liability coverage for third-party claims arising from a data breach."
+    tell_apart: "Third-party defense/liability; first-party response costs are GL_DATA_BREACH_RESPONSE."
     shown_today: Data breach defense and liability
     printed_as:
     - Data breach defense and liability
     - Data Breach Defense and Liability annual aggregate
     - Data Breach Defense and Liability each claim limit
   GL_DATA_BREACH_RESPONSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "First-party expenses to respond to a data breach (notification, credit monitoring, etc.)."
+    tell_apart: "Response expenses; defense/liability is GL_DATA_BREACH_DEFENSE."
     shown_today: Data breach response expenses
     printed_as:
     - Data breach response expenses
     - Data Breach Response Expenses limit of insurance
   GL_DEBRIS_REMOVAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to remove debris of covered property after a covered loss."
+    tell_apart: ""
     shown_today: Debris removal
     printed_as:
     - Debris removal
   GL_DETACHED_TRAILERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for non-owned trailers detached from a motor vehicle while in the insured's possession."
+    tell_apart: ""
     shown_today: Non-owned detached trailers
     printed_as:
     - Non-owned detached trailers
   GL_ELECTRONIC_DATA:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of or damage to the insured's electronic data."
+    tell_apart: ""
     shown_today: Electronic data
     printed_as:
     - Electronic data
   GL_EMPLOYEE_DISHONESTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of money, securities, or property from dishonest acts of employees."
+    tell_apart: ""
     shown_today: Employee dishonesty
     printed_as:
     - Employee dishonesty
     - EMPLOYEE DISHONESTY COVERAGE
   GL_EPL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Claims by employees for wrongful acts such as discrimination, harassment, or wrongful termination."
+    tell_apart: "Employment-practices claims; benefits-administration E&O is GL_EMPLOYEE_BENEFITS_LIABILITY."
     shown_today: Employment practices liability
     printed_as:
     - Employment practices liability
     - Employment Practices Liability Insurance EACH CLAIM LIMIT
     - Employment Practices Liability Insurance ANNUAL AGGREGATE LIMIT
   GL_EQUIPMENT_BREAKDOWN:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for sudden mechanical or electrical breakdown of equipment (boiler & machinery)."
+    tell_apart: ""
     shown_today: Equipment breakdown
     printed_as:
     - Equipment breakdown
   GL_EXTORTION_THREATS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss from threats of extortion against the insured."
+    tell_apart: ""
     shown_today: Extortion threats
     printed_as:
     - Extortion threats
     - Extortion threats sub-limit
   GL_FINE_ARTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for fine arts owned by or in the care of the insured."
+    tell_apart: ""
     shown_today: Fine arts
     printed_as:
     - Fine arts
     - FINE ARTS COVERAGE
   GL_FIRE_DEPARTMENT_SERVICE_CHARGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimbursement of fire department service charges incurred responding to a covered loss."
+    tell_apart: ""
     shown_today: Fire department service charge
     printed_as:
     - Fire department service charge
   GL_FIRE_EXTINGUISHER_RECHARGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to recharge or replace fire-extinguishing equipment after a covered loss."
+    tell_apart: ""
     shown_today: Fire extinguisher recharge
     printed_as:
     - Fire extinguisher recharge
   GL_FORGERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss from forgery or alteration of the insured's instruments, including credit cards, currency, and money orders."
+    tell_apart: ""
     shown_today: Forgery (including credit cards, currency and money orders)
     printed_as:
     - Forgery (including credit cards, currency and money orders)
     - FORGERY COVERAGE (INCLUDING CREDIT CARDS, CURRENCY AND MONEY ORDERS)
   GL_FRAUDULENT_TRANSFER:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss from being fraudulently induced to transfer money or property (e.g. social-engineering fraud)."
+    tell_apart: ""
     shown_today: Fraudulent transfer
     printed_as:
     - Fraudulent transfer
     - FRAUDULENT TRANSFER COVERAGE
   GL_GLASS_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for expenses to repair or replace covered glass."
+    tell_apart: ""
     shown_today: Glass expense
     printed_as:
     - Glass expense
   GL_IDENTITY_RECOVERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense coverage helping the insured (or employees) recover from identity theft."
+    tell_apart: ""
     shown_today: Identity recovery
     printed_as:
     - Identity recovery
     - IDENTITY RECOVERY FOR BUSNESSOWNERS AND EMPLOYEES
   GL_INSTALLATION_FLOATER:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Inland marine coverage for materials and equipment during installation at a job site."
+    tell_apart: ""
     shown_today: Installation floater
     printed_as:
     - Installation floater
   GL_LEASEHOLD_IMPROVEMENTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured tenant's improvements and betterments to leased premises."
+    tell_apart: ""
     shown_today: Leasehold improvements
     printed_as:
     - Leasehold improvements
   GL_LEASE_ASSESSMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for assessments charged to the insured under a lease after a covered loss."
+    tell_apart: ""
     shown_today: Lease assessment
     printed_as:
     - Lease assessment
   GL_LOCK_KEY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to replace locks and keys after a covered loss."
+    tell_apart: "Replacement after a loss; expense arising specifically from lost keys is GL_LOST_KEYS."
     shown_today: Lock and key replacement
     printed_as:
     - Lock and key replacement
   GL_LOST_KEYS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense arising from lost keys."
+    tell_apart: "Lost-key expense; post-loss lock/key replacement is GL_LOCK_KEY."
     shown_today: Lost keys
     printed_as:
     - Lost keys
   GL_MONEY_SECURITIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of money and securities by theft, disappearance, or destruction."
+    tell_apart: ""
     shown_today: Money and securities
     printed_as:
     - Money and securities
     - MONEY AND SECURITIES COVERAGE
   GL_NEWLY_ACQUIRED_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for property newly acquired or constructed, for a limited time and amount."
+    tell_apart: ""
     shown_today: Newly acquired or constructed property
     printed_as:
     - Newly acquired or constructed property
   GL_ORDINANCE_OR_LAW:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added cost to rebuild to current building codes after a covered loss (demolition, increased cost of construction)."
+    tell_apart: ""
     shown_today: Ordinance or law
     printed_as:
     - Ordinance or law
     - ORDINANCE OR LAW COVERAGE
   GL_OUTDOOR_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for outdoor property such as trees, shrubs, plants, and fences."
+    tell_apart: "Trees/shrubs/fences; signs are GL_OUTDOOR_SIGNS; paved surfaces are GL_PAVED_SURFACES."
     shown_today: Outdoor property
     printed_as:
     - Outdoor property
   GL_OUTDOOR_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for outdoor signs at the insured premises."
+    tell_apart: ""
     shown_today: Outdoor signs on premises
     printed_as:
     - Outdoor signs on premises
   GL_PAIRS_OR_SETS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The basis for valuing a loss to one article of a pair or set."
+    tell_apart: ""
     shown_today: Pairs or sets
     printed_as:
     - Pairs or sets
   GL_PAVED_SURFACES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Property coverage for paved surfaces such as parking lots and walkways."
+    tell_apart: ""
     shown_today: Paved surfaces
     printed_as:
     - Paved surfaces
   GL_PERSONAL_EFFECTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for personal effects of the insured or employees at the premises."
+    tell_apart: ""
     shown_today: Personal effects
     printed_as:
     - Personal effects
   GL_POLLUTANT_CLEANUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "First-party expense to clean up and remove pollutants from the insured's land or water after a covered loss."
+    tell_apart: "First-party cleanup of own site; third-party pollution liability is GL_POLLUTION_LIABILITY."
     shown_today: Pollutants and contaminants clean up and removal
     printed_as:
     - Pollutants and contaminants clean up and removal
   GL_PRESERVATION_OF_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for property while removed to preserve it from a covered loss."
+    tell_apart: ""
     shown_today: Preservation of property
     printed_as:
     - Preservation of property
   GL_PROPERTY_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property temporarily away from the described premises."
+    tell_apart: "General off-premises property; business personal property off premises is GL_BPP_OFF_PREMISES."
     shown_today: Property off-premises
     printed_as:
     - Property off-premises
   GL_SALESPERSONS_SAMPLES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for samples carried by the insured's salespersons."
+    tell_apart: ""
     shown_today: Salespersons samples
     printed_as:
     - Salespersons samples
   GL_SPOILAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for spoilage of perishable goods, including refrigeration breakdown or contamination."
+    tell_apart: ""
     shown_today: Spoilage (perishable goods and refrigeration contamination)
     printed_as:
     - Spoilage (perishable goods and refrigeration contamination)
@@ -1781,8 +1781,8 @@ gl:
     - Perishable Goods Spoilage limit
     - Refrigeration Contamination limit
   GL_SUMP_BACKUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for damage from sump overflow or sewer and drain back-up."
+    tell_apart: ""
     shown_today: Sump overflow, sewer and drain back-up
     printed_as:
     - Sump overflow, sewer and drain back-up
@@ -1790,33 +1790,33 @@ gl:
     - Discharge from Sewer, Drain, or Sump
     - BACK-UP OF SEWERS AND DRAINS COVERAGE
   GL_TENANTS_LEGAL_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The insured tenant's liability for damage to the rented premises."
+    tell_apart: "Broad tenant liability; fire-specific damage to rented premises is GL_DAMAGE_TO_PREMISES_RENTED."
     shown_today: Tenant's legal liability
     printed_as:
     - Tenant's legal liability
     - TENANT'S LEGAL LIABILITY COVERAGE
   GL_THEFT_DAMAGE_TO_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for damage to the building caused by theft or attempted theft."
+    tell_apart: ""
     shown_today: Theft damage to building
     printed_as:
     - Theft damage to building
   GL_TRANSIT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property while in transit."
+    tell_apart: "Property in transit; business income during transit is GL_TRANSIT_BUSINESS_INCOME."
     shown_today: Transit coverage
     printed_as:
     - Transit coverage
   GL_TRANSIT_BUSINESS_INCOME:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from a covered loss to property in transit."
+    tell_apart: ""
     shown_today: Transit business income
     printed_as:
     - Transit business income
   GL_UMBRELLA_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Excess liability sitting above the underlying GL (and other) limits, written with the package."
+    tell_apart: "Excess/umbrella; primary BI/PD is GL_BI_PD."
     shown_today: Umbrella liability
     printed_as:
     - Umbrella liability
@@ -1826,135 +1826,135 @@ gl:
     - Umbrella products-completed operations aggregate limit
     - Umbrella general aggregate limit (other than Products-Completed Operations, Bodily Injury By Disease and Automobile)
   GL_UNAUTHORIZED_CARD_USE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss from unauthorized use of the insured's business cards."
+    tell_apart: ""
     shown_today: Unauthorized business card use
     printed_as:
     - Unauthorized business card use
   GL_VALUABLE_PAPERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss to valuable papers and records."
+    tell_apart: ""
     shown_today: Valuable papers and records
     printed_as:
     - Valuable papers and records
     - Valuable Papers & Records Coverage
   GL_WATER_DAMAGE_OTHER_LIQUID:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for damage from water or another liquid, powder, or molten material escaping equipment or systems."
+    tell_apart: ""
     shown_today: Water damage, other liquid, powder or molten material damage
     printed_as:
     - Water damage, other liquid, powder or molten material damage
   GL_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The building (structure) property part of a package policy."
+    tell_apart: "The structure; contents are GL_BUSINESS_PERSONAL_PROPERTY."
     shown_today: Building (package property part)
     printed_as:
     - Building
   GL_BUSINESS_PERSONAL_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The business personal property (contents) part of a package policy."
+    tell_apart: "Contents at premises; the building is GL_BUILDING; off-premises contents are GL_BPP_OFF_PREMISES."
     shown_today: Business personal property (package property part)
     printed_as:
     - Business Personal Property
   GL_BPP_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property while away from the described premises."
+    tell_apart: "Contents off premises; at-premises contents are GL_BUSINESS_PERSONAL_PROPERTY."
     shown_today: Business personal property - off premises
     printed_as:
     - Business Personal Property - Off Premises
   GL_LOSS_OF_INCOME:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The loss-of-income (business income) property part of a package policy."
+    tell_apart: ""
     shown_today: Loss of income (package property part)
     printed_as:
     - Loss of Income
   GL_CONTRACTORS_INLAND_MARINE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "An enhanced inland marine endorsement for contractors (tools, equipment, installation)."
+    tell_apart: ""
     shown_today: Contractors inland marine endorsement
     printed_as:
     - Contractors Inland Marine Endorsement - Enhanced (per occurrence)
     - Contractors Inland Marine Endorsement - Enhanced
   GL_PROPERTY_ENHANCEMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A property broadening endorsement adding or increasing several property coverages."
+    tell_apart: "Property broadening; the liability broadening endorsement is GL_COVERAGE_EXTENSION."
     shown_today: Property enhancement endorsement
     printed_as:
     - Property Enhancement Endorsement
   GL_GARAGEKEEPERS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for damage to customers' vehicles left in the insured's care (garage/auto-service risks)."
+    tell_apart: "Customers' autos in care; the insured's own auto liability is GL_AUTOMOBILE_LIABILITY."
     shown_today: Garagekeepers liability
     printed_as:
     - Garagekeepers Liability
 bopgl:
   BOPGL_ACCOUNTS_RECEIVABLE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for sums owed to the insured when receivable records are damaged or destroyed."
+    tell_apart: ""
     shown_today: Accounts receivable (on premises / off premises)
     printed_as:
     - Accounts Receivable (on premises/off premises)
     - Accounts Receivable
   BOPGL_ADDITIONAL_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extra expense to keep operating after a covered loss."
+    tell_apart: "Extra expense; lost earnings is BOPGL_LOSS_OF_INCOME."
     shown_today: Additional expense
     printed_as:
     - Additional Expense
     - Extra Expense
   BOPGL_ADDITIONAL_INSURED_OWNER_LEASED_LAND:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Adds the owner of land the insured leases as an additional insured."
+    tell_apart: ""
     shown_today: Additional insured - owner of leased land
     printed_as:
     - Owner of Leased Land
   BOPGL_ADDITIONAL_INSURED_VENDORS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Adds a vendor of the insured's products as an additional insured."
+    tell_apart: ""
     shown_today: Additional insured - vendors
     printed_as:
     - Vendors
   BOPGL_ADDITIONAL_TENANT_IMPROVEMENTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added coverage for the tenant's improvements and betterments to leased premises."
+    tell_apart: "An increase on top of BOPGL_LEASEHOLD_IMPROVEMENTS."
     shown_today: Additional tenant's improvements and betterments
     printed_as:
     - Additional tenant's improvements and betterments
   BOPGL_AGGREGATE_PER_PROJECT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Makes the general aggregate limit apply separately to each project."
+    tell_apart: ""
     shown_today: Amendment - aggregate limits (per project)
     printed_as:
     - AMENDMENT - AGGREGATE LIMITS (PER PROJECT)
   BOPGL_ANTENNAS_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Outdoor-property coverage for antennas, fences, or signs."
+    tell_apart: ""
     shown_today: 'Outdoor property: antennas, fences or signs'
     printed_as:
     - Antennas, Fences, Or Signs
   BOPGL_APPURTENANT_STRUCTURES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for garages, storage buildings, and other structures appurtenant to the premises."
+    tell_apart: ""
     shown_today: Garages, storage buildings and other appurtenant structures
     printed_as:
     - Garages, storage buildings and other appurtenant structures
   BOPGL_ARSON_REWARD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimbursement of a reward for information leading to an arson or theft conviction."
+    tell_apart: ""
     shown_today: Arson and theft reward
     printed_as:
     - Arson and theft reward
   BOPGL_AUTOMOBILE_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automobile liability on a combined single limit."
+    tell_apart: "The insured's auto liability; customers' autos in care is BOPGL_GARAGEKEEPERS_LIABILITY."
     shown_today: Automobile liability (combined single limit)
     printed_as:
     - Automobile liability (combined single limit)
     - AUTOMOBILE LIABILITY
     - COMBINED SINGLE LIMIT (Ea accident)
   BOPGL_AUTO_INCREASE_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatically raises the building limit by a set percentage over the term."
+    tell_apart: ""
     shown_today: Automatic increase in the building limit
     printed_as:
     - BUILDING LIMIT - AUTOMATIC ANNUAL INCREASE (PERCENTAGE)
@@ -1969,8 +1969,8 @@ bopgl:
     - Automatic Increase - Building - 10 Percent
     - Inflation Guard
   BOPGL_BI_DEPENDENT_PROPERTIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from damage to a dependent property the insured relies on (key supplier/customer)."
+    tell_apart: ""
     shown_today: Business income from dependent properties
     printed_as:
     - Business Income from Dependent Properties
@@ -1979,41 +1979,41 @@ bopgl:
     - Dependent Properties
     - Business Income and Extra Expense - Dependent Properties
   BOPGL_BI_OFF_PREMISES_OPERATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from the insured's operations away from the premises."
+    tell_apart: ""
     shown_today: Business income from off-premises operations
     printed_as:
     - Business income from off-premises operations
     - Off-Premises Operations
   BOPGL_BI_ORDINARY_PAYROLL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extends the number of days ordinary payroll is covered within business income."
+    tell_apart: ""
     shown_today: Business income - extended number of days for ordinary payroll expenses
     printed_as:
     - Business Income - Extended Number of Days for Ordinary Payroll Expenses
   BOPGL_BI_UTILITY_SERVICES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption of off-premises utility services."
+    tell_apart: ""
     shown_today: Business income for off-premises utility services
     printed_as:
     - Business income for off-premises utility services
     - Off-Premises Utility Services (business income)
   BOPGL_BI_WEBSITES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption affecting the insured's websites."
+    tell_apart: ""
     shown_today: Business income from websites
     printed_as:
     - Business income from websites
     - Websites
   BOPGL_BLANKET_ADDITIONAL_INSURED:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Adds, as additional insureds, parties the insured agreed by written contract to cover."
+    tell_apart: ""
     shown_today: Blanket additional insured by contract
     printed_as:
     - BLANKET ADDITIONAL INSURED BY CONTRACT
   BOPGL_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property (contents) at the premises."
+    tell_apart: "Contents; the building is BOPGL_BUILDING."
     shown_today: Business personal property
     printed_as:
     - BUSINESS PERSONAL PROPERTY LIMIT OF INSURANCE
@@ -2025,54 +2025,54 @@ bopgl:
     - Business Personal Property Limit
     - Cov. B - Business Personal Property
   BOPGL_BPP_ENHANCEMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A packaged endorsement broadening several business-personal-property coverages."
+    tell_apart: ""
     shown_today: Businessowners personal property enhancement endorsement (tier as printed)
     printed_as:
     - Businessowners Personal Property Enhancement
   BOPGL_BPP_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property while away from the premises."
+    tell_apart: ""
     shown_today: Business personal property off premises
     printed_as:
     - Business Personal Property - Off Premises
     - Business Property - Off Premises
   BOPGL_BPP_OF_OTHERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property of others in the insured's care."
+    tell_apart: ""
     shown_today: Business personal property of others
     printed_as:
     - Business Property Of Others
   BOPGL_BPP_REPLACEMENT_COST:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Values business personal property at replacement cost rather than actual cash value."
+    tell_apart: ""
     shown_today: Business personal property replacement cost
     printed_as:
     - Business Personal Property Replacement Coverage
     - SF-27B Replacement Cost Provision
     - Enhanced Replacement Cost
   BOPGL_BPP_STORAGE_UNITS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property temporarily in portable storage units."
+    tell_apart: ""
     shown_today: Business personal property temporarily in storage units
     printed_as:
     - Business Personal Property Temporarily In Storage Units
     - Business Personal Property - Portable Storage Units
   BOPGL_BRANDS_LABELS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to relabel or remove the insured's brand from salvaged goods."
+    tell_apart: ""
     shown_today: Brands and labels
     printed_as:
     - Brands and labels
   BOPGL_BROADENED_WIND:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Broadens the policy's wind coverage."
+    tell_apart: ""
     shown_today: Broadened wind
     printed_as:
     - Broadened Wind
   BOPGL_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The building (structure) at the premises."
+    tell_apart: "The structure; contents are BOPGL_BPP."
     shown_today: Building
     printed_as:
     - BUILDING LIMIT OF INSURANCE
@@ -2082,143 +2082,143 @@ bopgl:
     - Coverage A -- Building
     - BUILDING COVERAGE
   BOPGL_BUILDING_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Building property while away from the premises."
+    tell_apart: ""
     shown_today: Building property off premises
     printed_as:
     - Building Property - Off Premises
   BOPGL_BUILDING_PROPERTY_OF_OTHERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Building property owned by others but in the insured's care."
+    tell_apart: ""
     shown_today: Building property of others
     printed_as:
     - Building property of others
   BOPGL_CIVIL_AUTHORITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost when a civil authority prohibits access to the premises due to nearby damage."
+    tell_apart: ""
     shown_today: Civil authority
     printed_as:
     - Civil Authority
     - BUSINESS INCOME FOR CIVIL AUTHORITY ORDERS
     - Civil Authority Orders
   BOPGL_CLAIM_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expenses the insured incurs handling a covered claim."
+    tell_apart: ""
     shown_today: Claim expense
     printed_as:
     - Claim expense
   BOPGL_COLLAPSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Abrupt collapse of a building or part of it from specified causes."
+    tell_apart: ""
     shown_today: Collapse
     printed_as:
     - Collapse
   BOPGL_COMPUTERS_WORLDWIDE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's computers worldwide."
+    tell_apart: ""
     shown_today: Computers worldwide
     printed_as:
     - Computers worldwide
   BOPGL_COMPUTER_COVERAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's computer equipment and media."
+    tell_apart: "Equipment; interruption is BOPGL_COMPUTER_OPERATIONS."
     shown_today: Computer coverage
     printed_as:
     - Computer Coverage
   BOPGL_COMPUTER_FRAUD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from computer fraud and fraudulent funds transfer."
+    tell_apart: ""
     shown_today: Computer fraud and funds transfer fraud
     printed_as:
     - Computer Fraud and Funds Transfer Fraud
   BOPGL_COMPUTER_OPERATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption of computer operations."
+    tell_apart: ""
     shown_today: Interruption of computer operations
     printed_as:
     - Interruption of Computer Operations
   BOPGL_CONTRACTORS_EQUIPMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Scheduled coverage for the contractor's equipment."
+    tell_apart: "Scheduled; unscheduled tools is BOPGL_CONTRACTORS_TOOLS_UNSCHEDULED."
     shown_today: Scheduled contractor's equipment
     printed_as:
     - Scheduled contractor's equipment
     - SCHEDULED CONTRACTOR'S EQUIPMENT COVERAGE
     - Scheduled Contractor's Equipment Coverage
   BOPGL_CONTRACTORS_INSTALLATION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for materials and equipment during installation at a job site."
+    tell_apart: ""
     shown_today: Contractors installation coverage
     printed_as:
     - Contractors Installation Coverage
   BOPGL_CONTRACTORS_POLLUTION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for pollution conditions arising from the contractor's operations."
+    tell_apart: ""
     shown_today: Contractor's pollution liability coverage
     printed_as:
     - CONTRACTOR'S POLLUTION LIABILITY COVERAGE
   BOPGL_CONTRACTORS_TOOLS_UNSCHEDULED:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Blanket (unscheduled) coverage for the contractor's tools and small equipment."
+    tell_apart: "Unscheduled; scheduled equipment is BOPGL_CONTRACTORS_EQUIPMENT."
     shown_today: Contractor's tools and equipment (unscheduled)
     printed_as:
     - Contractor's Tools and Equipment Coverage
     - Contractors Tools and Equipment Coverage - Unscheduled
   BOPGL_CONTRACTOR_BROADENING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A broadening endorsement adding several contractor coverages."
+    tell_apart: ""
     shown_today: Contractor broadening endorsement
     printed_as:
     - CONTRACTOR BROADENING ENDORSEMENT
   BOPGL_CONTRACT_PENALTIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Contractual penalties the insured incurs after a covered loss."
+    tell_apart: ""
     shown_today: Contract penalties
     printed_as:
     - Contract penalties
   BOPGL_COUNTERFEIT_MONEY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from accepting counterfeit money or money orders."
+    tell_apart: ""
     shown_today: Money orders and counterfeit money
     printed_as:
     - Money Orders and Counterfeit Money
     - Counterfeit Money Or Money Orders
   BOPGL_CREDIT_CARD_FORGERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from business credit card misuse, forgery, and counterfeit money."
+    tell_apart: ""
     shown_today: Business credit card, forgery and counterfeit money
     printed_as:
     - Business Credit Card, Forgery, And Counterfeit Money
   BOPGL_CREDIT_CARD_RECEIPTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of credit card receipts."
+    tell_apart: ""
     shown_today: Credit card receipts
     printed_as:
     - Credit Card Receipts Coverage
   BOPGL_CYBER_FIRST_PARTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The insured's own (first-party) costs after a breach event, under Section II of the cyber endorsement."
+    tell_apart: "First-party costs; third-party cyber liability is BOPGL_CYBER_LIABILITY."
     shown_today: First party breach event coverage (Section II of the cyber insurance endorsement)
     printed_as:
     - SECTION II - FIRST PARTY BREACH EVENT COVERAGE
     - First Party Breach Event Coverage
   BOPGL_CYBER_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability to others from a cyber/breach event, under Section I of the cyber endorsement."
+    tell_apart: "Third-party liability; first-party breach costs are BOPGL_CYBER_FIRST_PARTY."
     shown_today: Cyber liability coverage (Section I of the cyber insurance endorsement)
     printed_as:
     - SECTION I - CYBER LIABILITY COVERAGE
     - Cyber Liability Coverage
   BOPGL_CYBER_VIRUS_MALWARE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss caused by a computer virus or malware."
+    tell_apart: ""
     shown_today: Cyber virus and malware
     printed_as:
     - Cyber virus and malware
     - CYBER VIRUS AND MALWARE COVERAGE
   BOPGL_DAMAGE_TO_PREMISES_RENTED:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for fire (and sometimes other perils) damage to premises the insured rents."
+    tell_apart: ""
     shown_today: Damage to premises rented to you / fire legal liability
     printed_as:
     - Damage to Premises Rented To You (any one premises)
@@ -2229,32 +2229,32 @@ bopgl:
     - Fire Legal Liability - Enhanced
     - Fire Legal Liability Limit
   BOPGL_DATA_BREACH_DEFENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Defense and liability for third-party claims from a data breach."
+    tell_apart: "Third-party; first-party response is BOPGL_DATA_BREACH_RESPONSE."
     shown_today: Data breach defense and liability
     printed_as:
     - Data breach defense and liability
   BOPGL_DATA_BREACH_RESPONSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "First-party expenses to respond to a data breach."
+    tell_apart: ""
     shown_today: Data breach response expenses
     printed_as:
     - Data breach response expenses
   BOPGL_DATA_RECORDS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's electronic data records and programs."
+    tell_apart: ""
     shown_today: Electronic data records and programs
     printed_as:
     - Data Records And Programs
   BOPGL_DATA_RESTORATION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Cost to restore data after a covered cyber event."
+    tell_apart: ""
     shown_today: Data restoration (cyber insurance endorsement)
     printed_as:
     - Data Restoration
   BOPGL_DEBRIS_REMOVAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to remove debris of covered property after a loss."
+    tell_apart: ""
     shown_today: Debris removal
     printed_as:
     - Debris Removal (Refer to SF-311S)
@@ -2263,106 +2263,106 @@ bopgl:
     - Debris Removal (Refer to SF-311P)
     - Additional Debris Removal
   BOPGL_DEMOLITION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Cost to demolish undamaged parts of a building required by code after a covered loss."
+    tell_apart: "Part of ordinance-or-law; see BOPGL_ORDINANCE_OR_LAW and BOPGL_INCREASED_COST_CONSTRUCTION."
     shown_today: Demolition cost
     printed_as:
     - Demolition Coverage
   BOPGL_DESIGNATED_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Limits coverage to a designated premises or project only."
+    tell_apart: ""
     shown_today: Coverage applicable to designated premises or project only
     printed_as:
     - Coverage Applicable to Designated Premises or Project Only
   BOPGL_DETACHED_TRAILERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for non-owned trailers detached from a vehicle in the insured's possession."
+    tell_apart: ""
     shown_today: Non-owned detached trailers
     printed_as:
     - Non-owned detached trailers
   BOPGL_ELECTRONIC_DATA:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of or damage to electronic data."
+    tell_apart: ""
     shown_today: Electronic data
     printed_as:
     - Electronic Data
     - Electronic Data Processing
   BOPGL_EMPLOYEE_BENEFITS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for errors administering employee benefit programs."
+    tell_apart: ""
     shown_today: Employee benefits liability
     printed_as:
     - Employee Benefits Liability
   BOPGL_EMPLOYEE_DISHONESTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss of money, securities, or property from dishonest employees."
+    tell_apart: ""
     shown_today: Employee dishonesty
     printed_as:
     - Employee Dishonesty
     - EMPLOYEE DISHONESTY COVERAGE - EXCLUDES ERISA - NEW YORK
     - EMPLOYEE DISHONESTY COVERAGE
   BOPGL_EPL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Claims by employees for discrimination, harassment, or wrongful termination."
+    tell_apart: "EPL alone; the combined form is BOPGL_EPL_FIDUCIARY."
     shown_today: Employment practices liability
     printed_as:
     - Employment practices liability
   BOPGL_EPL_FIDUCIARY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Combined employment-practices and fiduciary (benefit-plan) liability."
+    tell_apart: ""
     shown_today: Employment practices / fiduciary liability
     printed_as:
     - Employment Practices/Fiduciary Liability
   BOPGL_ERISA_COMPLIANCE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's ERISA compliance for welfare and pension plans."
+    tell_apart: ""
     shown_today: Welfare and pension plan ERISA compliance
     printed_as:
     - Welfare and Pension Plan ERISA Compliance
   BOPGL_EXPEDITING_EXPENSES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extra cost to speed repair or replacement after a covered loss."
+    tell_apart: ""
     shown_today: Expediting expenses
     printed_as:
     - EXPEDITING EXPENSES
     - EXPEDITING EXPENSE
   BOPGL_EXTENDED_BUSINESS_INCOME:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extends business income for a number of days after operations resume."
+    tell_apart: ""
     shown_today: Extended business income - extended number of days
     printed_as:
     - Extended Business Income - Extended Number of Days
     - Business Income - Extended Period of Indemnity
   BOPGL_EXTORTION_THREATS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from threats of extortion against the insured."
+    tell_apart: ""
     shown_today: Extortion threats
     printed_as:
     - Extortion threats
     - EXTORTION THREATS SUB-LIMIT
   BOPGL_FAILSAFE_EO:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Technology errors-or-omissions liability (FailSafe form)."
+    tell_apart: ""
     shown_today: FailSafe technology errors or omissions liability
     printed_as:
     - FailSafe technology errors or omissions liability
   BOPGL_FINE_ARTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for fine arts owned by or in the care of the insured."
+    tell_apart: ""
     shown_today: Fine arts
     printed_as:
     - Fine arts
     - FINE ARTS COVERAGE
   BOPGL_FIRE_DEPT_SERVICE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimbursement of fire department service charges."
+    tell_apart: ""
     shown_today: Fire department service charge
     printed_as:
     - Fire Department Service Charge
     - Fire Department Service Charges
   BOPGL_FIRE_EXTINGUISHER_RECHARGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to recharge fire-extinguishing equipment after use."
+    tell_apart: ""
     shown_today: Fire extinguisher systems recharge expense
     printed_as:
     - Fire Extinguisher Systems Recharge Expense
@@ -2370,8 +2370,8 @@ bopgl:
     - Fire Protective Devices Recharge
     - FIRE EXTINGUISHER RECHARGE
   BOPGL_FORGERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from forgery or alteration of the insured's instruments."
+    tell_apart: ""
     shown_today: Forgery or alteration
     printed_as:
     - Forgery or Alteration
@@ -2379,43 +2379,43 @@ bopgl:
     - FORGERY COVERAGE (INCLUDING CREDIT CARDS, CURRENCY AND MONEY ORDERS)
     - Forgery and Alteration
   BOPGL_FRAUDULENT_TRANSFER:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from being fraudulently induced to transfer money or property."
+    tell_apart: ""
     shown_today: Fraudulent transfer
     printed_as:
     - Fraudulent transfer
     - FRAUDULENT TRANSFER COVERAGE
   BOPGL_GARAGEKEEPERS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for damage to customers' vehicles in the insured's care."
+    tell_apart: ""
     shown_today: Garagekeepers liability
     printed_as:
     - Garagekeepers Liability
   BOPGL_GLASS_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to repair or replace covered glass."
+    tell_apart: ""
     shown_today: Glass expense
     printed_as:
     - Glass Expense
     - Glass Expenses
     - Glass Coverage
   BOPGL_HAZARDOUS_SUBSTANCES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added cost to clean up hazardous substances after an equipment-breakdown loss."
+    tell_apart: ""
     shown_today: Hazardous substances (equipment breakdown enhancement)
     printed_as:
     - HAZARDOUS SUBSTANCES
   BOPGL_IDENTITY_RECOVERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense coverage helping the insured and employees recover from identity theft."
+    tell_apart: ""
     shown_today: Identity recovery for busnessowners and employees
     printed_as:
     - IDENTITY RECOVERY FOR BUSNESSOWNERS AND EMPLOYEES
     - IDENTITY RECOVERY ENDORSEMENT
     - Identity Recovery
   BOPGL_INCREASED_COST_CONSTRUCTION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added cost to rebuild to current building codes after a covered loss (ordinance or law)."
+    tell_apart: ""
     shown_today: Increased cost of construction
     printed_as:
     - Increased Cost of Construction
@@ -2424,26 +2424,26 @@ bopgl:
     - Building Ordinance or Law Coverage
     - Increased Cost - Ordinance or Law
   BOPGL_INVENTORY_APPRAISAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense of inventory and appraisal to establish a covered loss."
+    tell_apart: ""
     shown_today: Inventory and appraisal expenses
     printed_as:
     - Inventory And Appraisal Expenses
   BOPGL_LEASEHOLD_IMPROVEMENTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the tenant's improvements and betterments to leased premises."
+    tell_apart: ""
     shown_today: Leasehold improvements
     printed_as:
     - Leasehold improvements
   BOPGL_LEASE_ASSESSMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Assessments charged to the insured under a lease after a covered loss."
+    tell_apart: ""
     shown_today: Lease assessment
     printed_as:
     - Lease Assessment
   BOPGL_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The BOP's core business liability: bodily injury and property damage."
+    tell_apart: "BI/PD liability; personal & advertising injury is BOPGL_PERSONAL_INJURY."
     shown_today: 'Business liability - bodily injury and property damage (its limits: per occurrence, the aggregate other
       than products-completed operations)'
     printed_as:
@@ -2466,20 +2466,20 @@ bopgl:
     - Coverage A - Bodily Injury and Property Damage Liability
     - General Aggregate
   BOPGL_LIMITED_FUNGUS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Limited coverage for fungus/mold and related perils."
+    tell_apart: ""
     shown_today: Limited fungus and related perils
     printed_as:
     - Limited Fungus And Related Perils
   BOPGL_LIQUOR_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability from selling, serving, or furnishing alcohol."
+    tell_apart: ""
     shown_today: Liquor liability
     printed_as:
     - Liquor Liability
   BOPGL_LOCK_KEY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to replace locks and keys after a covered loss."
+    tell_apart: "Post-loss replacement; lost-key expense is BOPGL_LOST_KEYS."
     shown_today: Key and lock replacement
     printed_as:
     - Key and Lock Replacement
@@ -2487,14 +2487,14 @@ bopgl:
     - Lock Replacement
     - Lock And Keys Replacement
   BOPGL_LOSS_OF_EARNINGS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's lost earnings after a covered loss."
+    tell_apart: ""
     shown_today: Loss of earnings
     printed_as:
     - Loss Of Earnings
   BOPGL_LOSS_OF_INCOME:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income (loss of income) after a covered loss."
+    tell_apart: "Lost income; extra expense is BOPGL_ADDITIONAL_EXPENSE."
     shown_today: Loss of income
     printed_as:
     - Loss of Income - 3 Months Included
@@ -2506,21 +2506,21 @@ bopgl:
     - Business Income and Extra Expense
     - Business Income for Interruption of Practice
   BOPGL_LOSS_OF_INCOME_LIMIT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The included loss-of-income limit under form SF-312A."
+    tell_apart: ""
     shown_today: Loss of income included limit (SF-312A)
     printed_as:
     - SF-312A - Loss of Income Included Limit
     - SF-312A - Increased Limit, Loss of Income
   BOPGL_LOST_KEYS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense arising from lost keys."
+    tell_apart: ""
     shown_today: Lost keys
     printed_as:
     - Lost keys
   BOPGL_MONEY_SECURITIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss of money and securities, on or off premises."
+    tell_apart: "On/off premises; off-premises only is BOPGL_MONEY_SECURITIES_OFF_PREMISES."
     shown_today: Money and securities (on / off premises)
     printed_as:
     - Money and Securities (on/off premises)
@@ -2529,23 +2529,23 @@ bopgl:
     - Money and Securities - On Premise
     - Money And Securities (Inside Premises)
   BOPGL_MONEY_SECURITIES_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss of money and securities away from the premises."
+    tell_apart: ""
     shown_today: Money and securities - off premises
     printed_as:
     - Money and Securities - Off Premise
     - Money And Securities (Outside Premises)
   BOPGL_MOTEL_GUESTS_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for loss of motel guests' property."
+    tell_apart: ""
     shown_today: Motel guests property liability
     printed_as:
     - Motel Guests Property Liability Coverage
     - Motel Guests Property Liability Coverage (Each Motel Guest)
     - Motel Guests Property Liability Coverage (Each Occurrence)
   BOPGL_NEWLY_ACQUIRED_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for business personal property at newly acquired locations."
+    tell_apart: "Contents at new locations; new buildings is BOPGL_NEWLY_ACQUIRED_BUILDINGS."
     shown_today: Business personal property at newly acquired locations
     printed_as:
     - Newly Acquired Locations - Business Personal Property
@@ -2553,61 +2553,61 @@ bopgl:
     - Business Property At Newly Acquired Locations
     - Business Property - Newly Acquired
   BOPGL_NEWLY_ACQUIRED_BUILDINGS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for newly acquired or constructed buildings."
+    tell_apart: ""
     shown_today: Newly acquired or constructed buildings
     printed_as:
     - Newly Acquired Buildings
     - Building - Newly Acquired or Constructed Property
   BOPGL_NEWLY_ACQUIRED_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for newly acquired or constructed property."
+    tell_apart: ""
     shown_today: Newly acquired or constructed property
     printed_as:
     - Newly Acquired or Constructed Property
   BOPGL_ORDINANCE_OR_LAW:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added cost from enforcement of building codes after a covered loss."
+    tell_apart: ""
     shown_today: Ordinance or law
     printed_as:
     - Ordinance or law
     - ORDINANCE OR LAW COVERAGE
     - Ordinance or Law - Demolition Cost, Increased Cost of Construction
   BOPGL_OUTDOOR_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for outdoor property (trees, shrubs, plants, fences)."
+    tell_apart: "Outdoor property generally; signs are BOPGL_OUTDOOR_SIGNS."
     shown_today: Outdoor property
     printed_as:
     - Outdoor Property
   BOPGL_OUTDOOR_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for outdoor signs."
+    tell_apart: ""
     shown_today: Outdoor signs
     printed_as:
     - Outdoor Signs
     - OUTDOOR SIGNS ON PREMISES
   BOPGL_PAIRS_OR_SETS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Basis for valuing a loss to one article of a pair or set."
+    tell_apart: ""
     shown_today: Pairs or sets
     printed_as:
     - Pairs or sets
   BOPGL_PAVED_SURFACES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for paved surfaces (parking lots, walkways)."
+    tell_apart: ""
     shown_today: Paved surfaces
     printed_as:
     - Paved surfaces
   BOPGL_PERSONAL_EFFECTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for personal effects of the insured or employees."
+    tell_apart: ""
     shown_today: Personal effects
     printed_as:
     - Personal Effects
     - Personal Articles
   BOPGL_PERSONAL_INJURY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Personal and advertising injury liability (libel, slander, wrongful eviction, etc.)."
+    tell_apart: "Personal/advertising injury; BI/PD is BOPGL_LIABILITY."
     shown_today: Personal injury
     printed_as:
     - PERSONAL INJURY
@@ -2618,29 +2618,29 @@ bopgl:
     - Personal and Advertising Injury
     - Coverage B - Personal and Advertising Injury Liability
   BOPGL_PERSONAL_PROPERTY_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Personal property while off the premises."
+    tell_apart: ""
     shown_today: Personal property off-premises
     printed_as:
     - Personal Property Off-Premises
     - PROPERTY OFF-PREMISES
   BOPGL_POLLUTANT_CLEANUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "First-party expense to clean up and remove pollutants from the insured's site after a covered loss."
+    tell_apart: ""
     shown_today: Pollutant clean up and removal
     printed_as:
     - Pollutant Clean Up And Removal
     - Pollutant Cleanup and Removal
     - POLLUTANTS AND CONTAMINANTS CLEAN UP AND REMOVAL
   BOPGL_PRESERVATION_OF_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for property while removed to preserve it from a covered loss."
+    tell_apart: ""
     shown_today: Preservation of property
     printed_as:
     - Preservation of Property
   BOPGL_PRODUCTS_COMPLETED_OPS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The products-completed operations aggregate limit (products and completed work)."
+    tell_apart: ""
     shown_today: Products-completed operations (Products / Completed Operations Aggregate)
     printed_as:
     - Products / Completed Operations Aggregate
@@ -2650,20 +2650,20 @@ bopgl:
     - Products/Completed Work Hazard Aggregate Limit
     - Aggregate Limit – Products/Completed Work
   BOPGL_PROPERTY_AWAY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property while away from the insured premises."
+    tell_apart: ""
     shown_today: While away from insured premises
     printed_as:
     - WHILE AWAY FROM INSURED PREMISES
   BOPGL_SALESPERSONS_SAMPLES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for samples carried by salespersons."
+    tell_apart: ""
     shown_today: Salespersons samples
     printed_as:
     - Salespersons samples
   BOPGL_SEASONAL_INCREASE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Seasonal percentage increase in the business personal property limit."
+    tell_apart: ""
     shown_today: Seasonal increase in the business personal property limit
     printed_as:
     - SEASONAL INCREASE PERCENTAGE - BUSINESS PERSONAL PROPERTY
@@ -2671,8 +2671,8 @@ bopgl:
     - SEASONAL VARIATION
     - Seasonal Increase
   BOPGL_SEWER_BACKUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for back-up of sewers and drains."
+    tell_apart: "Sewer/drain back-up; sump overflow is BOPGL_SUMP_BACKUP."
     shown_today: Back-up of sewers and drains coverage
     printed_as:
     - BACK-UP OF SEWERS AND DRAINS COVERAGE
@@ -2681,20 +2681,20 @@ bopgl:
     - Water Backup and Overflow Coverage
     - Sewer or Drain Back Up
   BOPGL_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for exterior signs."
+    tell_apart: "On-premises signs; signs away is BOPGL_SIGNS_OFF_PREMISES."
     shown_today: Exterior signs
     printed_as:
     - EXTERIOR SIGNS
   BOPGL_SIGNS_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for signs away from the premises."
+    tell_apart: ""
     shown_today: Signs away from the premises
     printed_as:
     - Signs Away From The Premises
   BOPGL_SPOILAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Spoilage of perishable goods (refrigeration breakdown or contamination)."
+    tell_apart: ""
     shown_today: Spoilage
     printed_as:
     - Spoilage
@@ -2703,45 +2703,45 @@ bopgl:
     - Refrigerated Food Products
     - Spoilage And Contaminated Food Coverage
   BOPGL_SPRINKLER_LEAKAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage from sprinkler leakage."
+    tell_apart: ""
     shown_today: Sprinkler leakage
     printed_as:
     - SPRINKLER LEAKAGE
   BOPGL_STRETCH_PLUS_BLANKET:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A single blanket limit covering several enhancement coverages together (STRETCH PLUS)."
+    tell_apart: ""
     shown_today: STRETCH PLUS blanket limit
     printed_as:
     - STRETCH PLUS blanket limit
   BOPGL_SUMP_BACKUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage from sump overflow or sump-pump failure."
+    tell_apart: "Sump overflow; sewer/drain back-up is BOPGL_SEWER_BACKUP."
     shown_today: Sump overflow, sewer and drain back-up
     printed_as:
     - Sump overflow, sewer and drain back-up
     - SUMP OVERFLOW OR SUMP PUMP FAILURE
   BOPGL_TENANTS_LEGAL_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The insured tenant's liability for damage to the rented premises."
+    tell_apart: ""
     shown_today: Tenant's legal liability coverage
     printed_as:
     - TENANT'S LEGAL LIABILITY COVERAGE
   BOPGL_THEFT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Optional theft coverage for covered property."
+    tell_apart: ""
     shown_today: Theft coverage (optional property coverage)
     printed_as:
     - Theft Coverage
   BOPGL_THEFT_DAMAGE_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage to the building from theft or attempted theft."
+    tell_apart: ""
     shown_today: Theft damage to building
     printed_as:
     - Theft Damage to Building
   BOPGL_TRANSIT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property in transit."
+    tell_apart: "Property in transit; transit business income is BOPGL_TRANSIT_BUSINESS_INCOME."
     shown_today: Transit coverage
     printed_as:
     - TRANSIT COVERAGE
@@ -2749,132 +2749,132 @@ bopgl:
     - Transportation - Tools and Equipment
     - Property In Transit
   BOPGL_TRANSIT_BUSINESS_INCOME:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from a covered loss to property in transit."
+    tell_apart: ""
     shown_today: Transit business income
     printed_as:
     - Transit business income
   BOPGL_TREES_PLANTS_SHRUBS_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Trees, plants, and shrubs covered as business personal property."
+    tell_apart: "The BPP side; the outdoor-property side is BOPGL_TREES_SHRUBS."
     shown_today: Trees, plants and shrubs (business personal property side)
     printed_as:
     - Trees, Plants, And Shrubs
   BOPGL_TREES_SHRUBS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for trees, shrubs, and plants (outdoor property)."
+    tell_apart: ""
     shown_today: Trees, shrubs and plants
     printed_as:
     - Trees, Shrubs, And Plants
   BOPGL_UMBRELLA_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Excess liability above the underlying BOP limits."
+    tell_apart: ""
     shown_today: Umbrella liability
     printed_as:
     - Umbrella liability
     - Umbrella
     - Umbrella Liability Supplemental Policy
   BOPGL_UNAUTHORIZED_CARD_USE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from unauthorized use of the insured's business cards."
+    tell_apart: ""
     shown_today: Unauthorized business card use
     printed_as:
     - Unauthorized business card use
   BOPGL_UTILITY_INTERRUPTION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from interruption of utility service (property damage and time element)."
+    tell_apart: "Time-element/interruption; direct damage is BOPGL_UTILITY_SERVICES_DIRECT."
     shown_today: Utility interruption
     printed_as:
     - Utility Interruption
     - Utility Service Disruption (Property Damage And Time Element)
   BOPGL_UTILITY_SERVICES_DIRECT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Direct damage to the insured's property from a utility-services failure."
+    tell_apart: "Direct damage; the interruption/time-element form is BOPGL_UTILITY_INTERRUPTION."
     shown_today: Utility services - direct damage
     printed_as:
     - Utility Services
     - Utility Services - Direct Damage
     - OFF-PREMISES UTILITY SERVICES - DIRECT DAMAGE
   BOPGL_VALUABLE_PAPERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss to valuable papers and records, on or off premises."
+    tell_apart: ""
     shown_today: Valuable papers and records (on / off premises)
     printed_as:
     - Valuable Papers and Records (on/off premises)
     - Valuable Papers and Records
     - Valuable Papers & Records
   BOPGL_WATER_DAMAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage from water or another liquid, powder, or molten material escaping systems."
+    tell_apart: ""
     shown_today: Water damage, other liquid, powder or molten material damage
     printed_as:
     - Water Damage, Other Liquid, Powder or Molten Material Damage
 boppr:
   BOPPR_ACCOUNTS_RECEIVABLE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for sums owed to the insured when receivable records are damaged or destroyed."
+    tell_apart: ""
     shown_today: Accounts receivable
     printed_as:
     - Accounts Receivable
     - Accounts Receivable (on premises/off premises)
   BOPPR_ADDED_WATER_DAMAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Broadens the policy's water-damage coverage."
+    tell_apart: "A broadening add-on; the base water-damage grant is BOPPR_WATER_DAMAGE."
     shown_today: Added water damages coverage
     printed_as:
     - Added Water Damages Coverage
   BOPPR_ADDITIONAL_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extra expense to keep operating after a covered loss."
+    tell_apart: "Extra expense; lost income is BOPPR_LOSS_OF_INCOME (Coverage C)."
     shown_today: Additional expense
     printed_as:
     - Additional Expense
     - Extra Expense
   BOPPR_ADDITIONAL_INSURED_OWNER_LEASED_LAND:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Adds the owner of land the insured leases as an additional insured."
+    tell_apart: ""
     shown_today: Additional insured - owner of leased land
     printed_as:
     - Owner of Leased Land
   BOPPR_ADDITIONAL_INSURED_VENDORS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Adds a vendor of the insured's products as an additional insured."
+    tell_apart: ""
     shown_today: Additional insured - vendors
     printed_as:
     - Vendors
   BOPPR_ADDITIONAL_PERSONAL_PROPERTY_OF_OTHERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added coverage for personal property of others in the insured's care."
+    tell_apart: "An increase on top of BOPPR_BPP_OF_OTHERS."
     shown_today: Additional personal property of others
     printed_as:
     - Additional Personal Property of Others
   BOPPR_ANTENNAS_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Outdoor-property coverage for antennas, fences, or signs."
+    tell_apart: ""
     shown_today: 'Outdoor property: antennas, fences or signs'
     printed_as:
     - Antennas, Fences, Or Signs
   BOPPR_APPURTENANT_STRUCTURES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for garages, storage buildings, and other structures appurtenant to the premises."
+    tell_apart: ""
     shown_today: Garages, storage buildings, and other appurtenant structures
     printed_as:
     - GARAGES, STORAGE BUILDINGS, AND OTHER APPURTENANT STRUCTURES
   BOPPR_ARSON_THEFT_REWARD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimbursement of a reward for information leading to an arson or theft conviction."
+    tell_apart: ""
     shown_today: Arson and theft reward
     printed_as:
     - ARSON AND THEFT REWARD
   BOPPR_AUTO_INCREASE_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatically raises the business-personal-property limit by a set percentage."
+    tell_apart: "BPP limit; building limit is BOPPR_AUTO_INCREASE_BUILDING."
     shown_today: Automatic increase in the business personal property limit
     printed_as:
     - Automatic Increase - Business Personal Property - 3 Percent
   BOPPR_AUTO_INCREASE_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatically raises the building limit by a set percentage over the term."
+    tell_apart: "Building limit; BPP limit is BOPPR_AUTO_INCREASE_BPP."
     shown_today: Automatic increase in the building limit
     printed_as:
     - SM-26 Automatic Increase, RC
@@ -2889,46 +2889,46 @@ boppr:
     - BUILDING INFLATION PROTECTION
     - BUILDING LIMIT - AUTOMATIC ANNUAL INCREASE (PERCENTAGE)
   BOPPR_BI_EXTENDED_DAYS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extends business income for a number of days after operations resume."
+    tell_apart: ""
     shown_today: Business income extended number of days
     printed_as:
     - Business income extended number of days
     - Extended Business Income – Extended Number of Days
     - Business Income – Extended Number of Days for Ordinary Payroll Expenses
   BOPPR_BI_OFF_PREMISES_OPERATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from the insured's operations away from the premises."
+    tell_apart: ""
     shown_today: Business income from off-premises operations
     printed_as:
     - BUSINESS INCOME FROM OFF-PREMISES OPERATIONS
   BOPPR_BI_OFF_PREMISES_UTILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption of off-premises utility services."
+    tell_apart: ""
     shown_today: Business income for off-premises utility services
     printed_as:
     - BUSINESS INCOME FOR OFF-PREMISES UTILITY SERVICES
   BOPPR_BI_ORDINARY_PAYROLL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Covers ordinary payroll within business income for a stated number of days."
+    tell_apart: ""
     shown_today: Business income - ordinary payroll
     printed_as:
     - Ordinary Payroll (60 Days)
   BOPPR_BI_WAITING_PERIOD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The waiting period before business income coverage begins."
+    tell_apart: ""
     shown_today: Business income waiting period
     printed_as:
     - Business Income Waiting Period (72 Hours)
   BOPPR_BI_WEBSITES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption affecting the insured's websites."
+    tell_apart: ""
     shown_today: Business income from websites
     printed_as:
     - BUSINESS INCOME FROM WEBSITES
   BOPPR_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage B: business personal property (contents) at the premises."
+    tell_apart: "Coverage B contents; the building is BOPPR_BUILDING (Coverage A)."
     shown_today: Business personal property (Coverage B)
     printed_as:
     - Coverage B - Business Property - Fire
@@ -2939,33 +2939,33 @@ boppr:
     - Cov. B - Business Personal Property
     - BUSINESS PERSONAL PROPERTY LIMIT OF INSURANCE
   BOPPR_BPP_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property while away from the premises."
+    tell_apart: ""
     shown_today: Business personal property off premises
     printed_as:
     - Business Personal Property - Off Premises
     - Business Property - Off Premises
   BOPPR_BPP_OF_OTHERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property of others in the insured's care."
+    tell_apart: ""
     shown_today: Business personal property of others
     printed_as:
     - Business Property Of Others
   BOPPR_BRANDS_LABELS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to relabel or remove the insured's brand from salvaged goods."
+    tell_apart: ""
     shown_today: Brands and labels
     printed_as:
     - BRANDS AND LABELS
   BOPPR_BROADENED_WIND:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Broadens the policy's wind coverage."
+    tell_apart: ""
     shown_today: Broadened wind
     printed_as:
     - Broadened Wind
   BOPPR_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage A: the building (structure) at the premises."
+    tell_apart: "Coverage A structure; contents are BOPPR_BPP (Coverage B)."
     shown_today: Building (Coverage A)
     printed_as:
     - Coverage A - Building - Fire
@@ -2976,88 +2976,88 @@ boppr:
     - BUILDING LIMIT OF INSURANCE
     - BUILDING COVERAGE
   BOPPR_BUILDING_GLASS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for building glass, including breakage."
+    tell_apart: ""
     shown_today: Building glass
     printed_as:
     - Building Glass (Including Breakage)
   BOPPR_BUILDING_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Building property while away from the premises."
+    tell_apart: ""
     shown_today: Building property off premises
     printed_as:
     - Building Property - Off Premises
   BOPPR_BUILDING_PROPERTY_OF_OTHERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Building property owned by others but in the insured's care."
+    tell_apart: ""
     shown_today: Building property of others
     printed_as:
     - BUILDING PROPERTY OF OTHERS
   BOPPR_BUSINESSOWNERS_ADVANTAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A packaged endorsement broadening several businessowners coverages."
+    tell_apart: ""
     shown_today: Businessowners advantage endorsement
     printed_as:
     - Businessowners Advantage Endorsement
   BOPPR_CANINE_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for injury or damage caused by the insured's dog(s)."
+    tell_apart: ""
     shown_today: Canine liability
     printed_as:
     - Canine Liability Limit
     - Canine Liability
   BOPPR_CIVIL_AUTHORITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost when a civil authority prohibits access to the premises due to nearby damage."
+    tell_apart: ""
     shown_today: Business income for civil authority orders
     printed_as:
     - BUSINESS INCOME FOR CIVIL AUTHORITY ORDERS
     - Civil Authority
   BOPPR_CLAIM_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expenses the insured incurs handling a covered claim."
+    tell_apart: ""
     shown_today: Claim expense
     printed_as:
     - CLAIM EXPENSE
   BOPPR_COLLAPSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Abrupt collapse of a building or part of it from specified causes."
+    tell_apart: ""
     shown_today: Collapse
     printed_as:
     - COLLAPSE
   BOPPR_COMPUTERS_WORLDWIDE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's computers worldwide."
+    tell_apart: ""
     shown_today: Computers worldwide
     printed_as:
     - COMPUTERS WORLDWIDE
   BOPPR_COMPUTER_COVERAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's computer equipment and media."
+    tell_apart: "Equipment; interruption is BOPPR_COMPUTER_OPERATIONS."
     shown_today: Computer coverage
     printed_as:
     - Computer Coverage
   BOPPR_COMPUTER_FRAUD:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from computer fraud and fraudulent funds transfer."
+    tell_apart: ""
     shown_today: Computer fraud and funds transfer fraud
     printed_as:
     - Computer Fraud and Funds Transfer Fraud
   BOPPR_COMPUTER_OPERATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from an interruption of computer operations."
+    tell_apart: ""
     shown_today: Interruption of computer operations
     printed_as:
     - INTERRUPTION OF COMPUTER OPERATIONS
   BOPPR_CONTRACTORS_EQUIPMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Scheduled coverage for the contractor's tools and equipment."
+    tell_apart: "Scheduled; unscheduled is BOPPR_CONTRACTORS_TOOLS_UNSCHEDULED."
     shown_today: Contractors' tools and equipment - scheduled basis
     printed_as:
     - Contractors' Tools and Equipment - Scheduled Basis
   BOPPR_CONTRACTORS_INSTALLATION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for materials and equipment during installation at a job site."
+    tell_apart: ""
     shown_today: Contractors installation coverage
     printed_as:
     - Contractors Installation Coverage
@@ -3066,78 +3066,78 @@ boppr:
     - Property at a temporary storage location
     - Property at all covered job sites combined
   BOPPR_CONTRACTORS_TOOLS_UNSCHEDULED:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Blanket (unscheduled) coverage for the contractor's tools and small equipment."
+    tell_apart: "Unscheduled; scheduled is BOPPR_CONTRACTORS_EQUIPMENT."
     shown_today: Contractor's tools and equipment (unscheduled)
     printed_as:
     - Contractor's Tools and Equipment Coverage
     - Contractors Tools and Equipment Coverage - Unscheduled
     - Contractors' Tools and Equipment - Blanket Basis
   BOPPR_CONTRACT_PENALTIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Contractual penalties the insured incurs after a covered loss."
+    tell_apart: ""
     shown_today: Contract penalties
     printed_as:
     - CONTRACT PENALTIES
   BOPPR_COUNTERFEIT_MONEY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from accepting counterfeit money or money orders."
+    tell_apart: ""
     shown_today: Money orders and counterfeit money
     printed_as:
     - Counterfeit Money Or Money Orders
   BOPPR_CREDIT_CARD_FORGERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from business credit card misuse, forgery, and counterfeit money."
+    tell_apart: ""
     shown_today: Business credit card, forgery and counterfeit money
     printed_as:
     - Business Credit Card, Forgery, And Counterfeit Money
   BOPPR_CREDIT_CARD_RECEIPTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of credit card receipts."
+    tell_apart: ""
     shown_today: Credit card receipts
     printed_as:
     - Credit Card Receipts Coverage
   BOPPR_CYBER_FIRST_PARTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The insured's own (first-party) costs after a breach, under Section II of the cyber endorsement."
+    tell_apart: "First-party; third-party is BOPPR_CYBER_LIABILITY."
     shown_today: First party breach event coverage (Section II of the cyber insurance endorsement)
     printed_as:
     - SECTION II - FIRST PARTY BREACH EVENT COVERAGE
     - First Party Breach Event Coverage
   BOPPR_CYBER_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability to others from a cyber/breach event, under Section I of the cyber endorsement."
+    tell_apart: "Third-party; first-party is BOPPR_CYBER_FIRST_PARTY."
     shown_today: Cyber liability coverage (Section I of the cyber insurance endorsement)
     printed_as:
     - SECTION I - CYBER LIABILITY COVERAGE
     - Cyber Liability Coverage
   BOPPR_CYBER_VIRUS_MALWARE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss caused by a computer virus or malware."
+    tell_apart: ""
     shown_today: Cyber virus and malware coverage
     printed_as:
     - CYBER VIRUS AND MALWARE COVERAGE
   BOPPR_DATA_DESTRUCTION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for destruction of the insured's electronic data records and programs."
+    tell_apart: "Destruction of data; restoration cost is BOPPR_DATA_RESTORATION; the records grant is BOPPR_DATA_RECORDS."
     shown_today: Destruction of electronic data records and programs
     printed_as:
     - Destruction of Data Records And Programs
   BOPPR_DATA_RECORDS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's electronic data records and programs."
+    tell_apart: ""
     shown_today: Electronic data records and programs
     printed_as:
     - Data Records And Programs
   BOPPR_DATA_RESTORATION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Cost to restore data after a covered cyber event."
+    tell_apart: ""
     shown_today: Data restoration (cyber insurance endorsement)
     printed_as:
     - Data Restoration
   BOPPR_DEBRIS_REMOVAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to remove debris of covered property after a loss, including the additional debris-removal expense."
+    tell_apart: ""
     shown_today: Debris removal / additional debris removal expense
     printed_as:
     - Debris Removal (Refer to SF-311S)
@@ -3146,14 +3146,14 @@ boppr:
     - Debris Removal (Refer to SF-311P)
     - Additional Debris Removal
   BOPPR_DEMOLITION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Cost to demolish undamaged parts of a building required by code after a covered loss."
+    tell_apart: ""
     shown_today: Demolition cost
     printed_as:
     - Demolition Coverage
   BOPPR_DEPENDENT_LOCATIONS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from damage to a dependent property the insured relies on (key supplier/customer)."
+    tell_apart: ""
     shown_today: Business income from dependent properties
     printed_as:
     - Earnings From Dependent Locations
@@ -3161,104 +3161,104 @@ boppr:
     - Business Income and Extra Expense - Dependent Properties
     - Business Income From Dependent Properties - Waiting Period Applies
   BOPPR_DO_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability of the insured's directors and officers for their management acts."
+    tell_apart: "D&O; employment-practices is BOPPR_EPL; fiduciary is BOPPR_FIDUCIARY_LIABILITY."
     shown_today: Directors and officers liability
     printed_as:
     - Directors and officers liability
     - Coverage Part A. Non Profit Directors & Officers LIMITS OF LIABILITY (EACH CLAIM)
     - Coverage Part A. Non Profit Directors & Officers LIMITS OF LIABILITY (IN THE AGGREGATE)
   BOPPR_EC_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property covered against the extended-coverage group of perils."
+    tell_apart: "Extended-coverage perils on BPP; special-form is BOPPR_SPECIAL_FORM_BPP; vandalism is BOPPR_VMM_BPP."
     shown_today: Business personal property - extended coverage perils
     printed_as:
     - Coverage B - Business Property - Extended Coverage
   BOPPR_EC_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The building covered against the extended-coverage group of perils."
+    tell_apart: ""
     shown_today: Building - extended coverage perils
     printed_as:
     - Coverage A - Building - Extended Coverage
   BOPPR_ELECTRONIC_DATA:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for loss of or damage to electronic data."
+    tell_apart: ""
     shown_today: Electronic data
     printed_as:
     - ELECTRONIC DATA
     - Electronic Data Processing
   BOPPR_EMPLOYEE_BENEFITS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for errors administering employee benefit programs."
+    tell_apart: ""
     shown_today: Employee benefits liability
     printed_as:
     - Employee Benefits Liability
   BOPPR_EMPLOYEE_DISHONESTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss of money, securities, or property from dishonest employees."
+    tell_apart: ""
     shown_today: Employee dishonesty coverage - excludes erisa - new york
     printed_as:
     - EMPLOYEE DISHONESTY COVERAGE - EXCLUDES ERISA - NEW YORK
     - EMPLOYEE DISHONESTY COVERAGE
     - Employee Dishonesty
   BOPPR_EPL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Claims by employees for discrimination, harassment, or wrongful termination."
+    tell_apart: "EPL alone; combined with fiduciary is BOPPR_EPL_FIDUCIARY."
     shown_today: Employment practices liability
     printed_as:
     - Employment practices liability
     - Coverage Part B. Employment Practices LIMITS OF LIABILITY (EACH CLAIM)
     - Coverage Part B. Employment Practices LIMITS OF LIABILITY (IN THE AGGREGATE)
   BOPPR_EPL_FIDUCIARY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Combined employment-practices and fiduciary (benefit-plan) liability."
+    tell_apart: "Combined form; fiduciary alone is BOPPR_FIDUCIARY_LIABILITY."
     shown_today: Employment practices / fiduciary liability
     printed_as:
     - Employment Practices/Fiduciary Liability
   BOPPR_ERISA_COMPLIANCE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's ERISA compliance for welfare and pension plans."
+    tell_apart: ""
     shown_today: Welfare and pension plan ERISA compliance
     printed_as:
     - Welfare and Pension Plan ERISA Compliance
   BOPPR_EXPEDITING_EXPENSES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extra cost to speed repair or replacement after a covered loss."
+    tell_apart: ""
     shown_today: Expediting expenses
     printed_as:
     - EXPEDITING EXPENSES
     - EXPEDITING EXPENSE
   BOPPR_FIDUCIARY_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability of the insured as a fiduciary of an employee benefit plan."
+    tell_apart: "Fiduciary alone; combined with EPL is BOPPR_EPL_FIDUCIARY."
     shown_today: Fiduciary liability
     printed_as:
     - Fiduciary liability
     - Coverage Part C. Fiduciary Liability
     - Coverage Part C. Fiduciary Liability RETENTION
   BOPPR_FINE_ARTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for fine arts owned by or in the care of the insured."
+    tell_apart: ""
     shown_today: Fine arts coverage - new york
     printed_as:
     - FINE ARTS COVERAGE - NEW YORK
   BOPPR_FIRE_DEPT_SERVICE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Reimbursement of fire department service charges."
+    tell_apart: ""
     shown_today: Fire department service charge
     printed_as:
     - Fire Department Service Charges
     - Fire Department Service Charge - No Deductible Applies
   BOPPR_FIRE_EXTINGUISHER_RECHARGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to recharge fire-extinguishing equipment after use."
+    tell_apart: ""
     shown_today: Fire extinguisher systems recharge expense
     printed_as:
     - Recharge Of Fire Extinguishing Equipment
     - Fire Protective Devices Recharge
   BOPPR_FIRE_LEGAL_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage O: the insured's liability for fire damage to premises it rents or occupies."
+    tell_apart: "Coverage O fire legal liability; the BI/PD liability is BOPPR_LIABILITY (Coverage L)."
     shown_today: Fire legal liability / damage to premises rented (Coverage O)
     printed_as:
     - Fire Legal Liability
@@ -3269,67 +3269,67 @@ boppr:
     - Fire Legal Liability - Classic
     - Fire Legal Liability Limit
   BOPPR_FORGERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from forgery or alteration of the insured's instruments."
+    tell_apart: ""
     shown_today: Forgery or alteration
     printed_as:
     - Forgery
     - Forgery and Alteration
     - Forgery or Alteration - Optional Coverage Deductible Applies
   BOPPR_FRAUDULENT_TRANSFER:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from being fraudulently induced to transfer money or property."
+    tell_apart: ""
     shown_today: Fraudulent transfer coverage
     printed_as:
     - FRAUDULENT TRANSFER COVERAGE
   BOPPR_GARAGEKEEPERS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for damage to customers' vehicles in the insured's care."
+    tell_apart: ""
     shown_today: Garagekeepers liability
     printed_as:
     - Garagekeepers Liability
   BOPPR_GLASS_EXPENSE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to repair or replace covered glass."
+    tell_apart: ""
     shown_today: Glass expense
     printed_as:
     - GLASS EXPENSE
     - Glass Expenses
     - Glass Coverage
   BOPPR_HAZARDOUS_SUBSTANCES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Added cost to clean up hazardous substances after an equipment-breakdown loss."
+    tell_apart: ""
     shown_today: Hazardous substances (equipment breakdown enhancement)
     printed_as:
     - HAZARDOUS SUBSTANCES
   BOPPR_IDENTITY_RECOVERY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense coverage helping the insured and employees recover from identity theft."
+    tell_apart: ""
     shown_today: Identity recovery for busnessowners and employees
     printed_as:
     - IDENTITY RECOVERY FOR BUSNESSOWNERS AND EMPLOYEES
     - IDENTITY RECOVERY ENDORSEMENT
   BOPPR_INVENTORY_APPRAISAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense of inventory and appraisal to establish a covered loss."
+    tell_apart: ""
     shown_today: Inventory and appraisal expenses
     printed_as:
     - Inventory And Appraisal Expenses
   BOPPR_LEASEHOLD_IMPROVEMENTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the tenant's improvements and betterments to leased premises."
+    tell_apart: ""
     shown_today: Leasehold improvements
     printed_as:
     - LEASEHOLD IMPROVEMENTS
   BOPPR_LEASE_ASSESSMENT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Assessments charged to the insured under a lease after a covered loss."
+    tell_apart: ""
     shown_today: Lease assessment
     printed_as:
     - LEASE ASSESSMENT
   BOPPR_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage L: the BOP's core business liability, bodily injury and property damage."
+    tell_apart: "Coverage L BI/PD; personal & advertising injury is BOPPR_PERSONAL_INJURY (Coverage P); fire legal liability is BOPPR_FIRE_LEGAL_LIABILITY (Coverage O)."
     shown_today: Business liability - bodily injury and property damage (Coverage L)
     printed_as:
     - Coverage L - Liability
@@ -3350,14 +3350,14 @@ boppr:
     - General Aggregate
     - General Aggregate (Other than Products - Completed Operations)
   BOPPR_LIMITED_FUNGUS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Limited coverage for fungus/mold and related perils."
+    tell_apart: ""
     shown_today: Limited fungus and related perils
     printed_as:
     - Limited Fungus And Related Perils
   BOPPR_LOCK_KEY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense to replace locks and keys after a covered loss."
+    tell_apart: "Post-loss replacement; lost-key expense is BOPPR_LOST_KEYS."
     shown_today: Lock and key replacement
     printed_as:
     - Lock And Key Replacement
@@ -3365,14 +3365,14 @@ boppr:
     - Lock Replacement
     - Lock And Keys Replacement
   BOPPR_LOSS_OF_EARNINGS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for the insured's lost earnings after a covered loss."
+    tell_apart: ""
     shown_today: Loss of earnings
     printed_as:
     - Loss Of Earnings
   BOPPR_LOSS_OF_INCOME:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage C: business income (loss of income) after a covered loss."
+    tell_apart: "Coverage C lost income; extra expense is BOPPR_ADDITIONAL_EXPENSE."
     shown_today: Loss of income / business income (Coverage C)
     printed_as:
     - Coverage C -- Loss Of Income (Actual Loss Sustained - 12 Months)
@@ -3385,21 +3385,21 @@ boppr:
     - Business Income for Interruption of Practice
     - Business Income & Extra Expense - Actual Loss Sustained (12 Months)
   BOPPR_LOSS_OF_INCOME_LIMIT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "The included loss-of-income limit under form SF-312A."
+    tell_apart: ""
     shown_today: Loss of income included limit (SF-312A Loss of Income Special Limitations)
     printed_as:
     - SF-312A - Loss of Income Included Limit
     - SF-312A - Increased Limit, Loss of Income
   BOPPR_LOST_KEYS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Expense arising from lost keys."
+    tell_apart: ""
     shown_today: Lost keys
     printed_as:
     - LOST KEYS
   BOPPR_MONEY_SECURITIES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss of money and securities."
+    tell_apart: "On/at premises; off-premises only is BOPPR_MONEY_SECURITIES_OFF_PREMISES."
     shown_today: Money and securities coverage
     printed_as:
     - MONEY AND SECURITIES COVERAGE
@@ -3408,23 +3408,23 @@ boppr:
     - Money and Securities (on/off premises)
     - Money And Securities (Inside Premises)
   BOPPR_MONEY_SECURITIES_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss of money and securities away from the premises."
+    tell_apart: ""
     shown_today: Money and securities - off premises
     printed_as:
     - Money and Securities - Off Premise
     - Money And Securities (Outside Premises)
   BOPPR_MOTEL_GUESTS_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for loss of motel guests' property."
+    tell_apart: ""
     shown_today: Motel guests property liability
     printed_as:
     - Motel Guests Property Liability Coverage
     - Motel Guests Property Liability Coverage (Each Motel Guest)
     - Motel Guests Property Liability Coverage (Each Occurrence)
   BOPPR_NEWLY_ACQUIRED_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for business personal property at newly acquired locations."
+    tell_apart: "Contents; new buildings is BOPPR_NEWLY_ACQUIRED_BUILDINGS; loss of income is BOPPR_NEWLY_ACQUIRED_LOI."
     shown_today: Business personal property at newly acquired locations
     printed_as:
     - Newly Acquired Locations - Business Personal Property
@@ -3432,58 +3432,58 @@ boppr:
     - Business Property At Newly Acquired Locations
     - Business Property - Newly Acquired
   BOPPR_NEWLY_ACQUIRED_BUILDINGS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for newly acquired or constructed buildings."
+    tell_apart: ""
     shown_today: Newly acquired or constructed buildings
     printed_as:
     - Newly Acquired Buildings
     - Building - Newly Acquired or Constructed Property
   BOPPR_NEWLY_ACQUIRED_LOI:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic loss-of-income coverage at newly acquired locations."
+    tell_apart: ""
     shown_today: Loss of income at newly acquired locations
     printed_as:
     - Newly Acquired Locations - Loss Of Income
   BOPPR_NEWLY_ACQUIRED_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Automatic coverage for newly acquired or constructed property."
+    tell_apart: ""
     shown_today: Newly acquired or constructed property
     printed_as:
     - NEWLY ACQUIRED OR CONSTRUCTED PROPERTY
   BOPPR_NON_OWNED_TRAILERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability for non-owned trailers detached from a vehicle in the insured's possession."
+    tell_apart: ""
     shown_today: Non-owned detached trailers
     printed_as:
     - NON-OWNED DETACHED TRAILERS
   BOPPR_OUTDOOR_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for outdoor property (trees, shrubs, plants, fences)."
+    tell_apart: "Outdoor property generally; signs are BOPPR_OUTDOOR_SIGNS."
     shown_today: Outdoor property
     printed_as:
     - OUTDOOR PROPERTY
   BOPPR_OUTDOOR_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for outdoor signs at the premises."
+    tell_apart: "On-premises signs; signs away is BOPPR_SIGNS_OFF_PREMISES."
     shown_today: Outdoor signs on premises
     printed_as:
     - OUTDOOR SIGNS ON PREMISES
     - Outdoor Signs
   BOPPR_PAIRS_SETS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Basis for valuing a loss to one article of a pair or set."
+    tell_apart: ""
     shown_today: Pairs or sets
     printed_as:
     - PAIRS OR SETS
   BOPPR_PAVED_SURFACES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for paved surfaces (parking lots, walkways)."
+    tell_apart: ""
     shown_today: Paved surfaces
     printed_as:
     - PAVED SURFACES
   BOPPR_PERIOD_OF_LOSS_EXTENSION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Extends the loss-of-income period beyond when operations resume."
+    tell_apart: ""
     shown_today: Extended period of loss of income
     printed_as:
     - Period Of Loss Extension - Loss Of Income
@@ -3492,15 +3492,15 @@ boppr:
     - Business Income - Extended Number of Days for Ordinary Payroll Expenses
     - Extended Period of Indemnity (30 Days)
   BOPPR_PERSONAL_EFFECTS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for personal effects of the insured or employees."
+    tell_apart: ""
     shown_today: Personal effects
     printed_as:
     - Personal Effects
     - Personal Articles
   BOPPR_PERSONAL_INJURY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage P: personal and advertising injury liability (libel, slander, wrongful eviction, etc.)."
+    tell_apart: "Coverage P; BI/PD is BOPPR_LIABILITY (Coverage L)."
     shown_today: Personal and advertising injury liability (Coverage P)
     printed_as:
     - Coverage P -- Personal And Advertising Injury Liability
@@ -3511,28 +3511,28 @@ boppr:
     - Personal and Advertising Injury
     - Personal and Advertising Injury Limit (Any One Person or Organization)
   BOPPR_POLLUTANT_CLEANUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "First-party expense to clean up and remove pollutants from the insured's site after a covered loss."
+    tell_apart: ""
     shown_today: Pollutant clean up and removal
     printed_as:
     - Pollutant Clean Up And Removal
     - Pollutant Cleanup and Removal
   BOPPR_PORTABLE_STORAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property temporarily in portable storage units."
+    tell_apart: ""
     shown_today: Business personal property in portable storage units
     printed_as:
     - Business Personal Property - Portable Storage Units
     - Business Personal Property Temporarily In Storage Units
   BOPPR_PRESERVATION_OF_PROPERTY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for property while removed to preserve it from a covered loss."
+    tell_apart: ""
     shown_today: Preservation of property
     printed_as:
     - PRESERVATION OF PROPERTY
   BOPPR_PRODUCTS_COMPLETED_OPS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage N: the products-completed operations aggregate (products and completed work)."
+    tell_apart: ""
     shown_today: Products-completed operations (Coverage N)
     printed_as:
     - Cov. N - Products/Completed Operations
@@ -3542,21 +3542,21 @@ boppr:
     - Aggregate Limit – Products/Completed Work
     - Products - Completed Operations Aggregate Limit
   BOPPR_PROPERTY_AWAY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property while away from the insured premises."
+    tell_apart: ""
     shown_today: While away from insured premises
     printed_as:
     - WHILE AWAY FROM INSURED PREMISES
   BOPPR_PROPERTY_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property temporarily off the premises."
+    tell_apart: ""
     shown_today: Property off-premises
     printed_as:
     - PROPERTY OFF-PREMISES
     - Personal Property Off-Premises
   BOPPR_REPLACEMENT_COST:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Values covered property at replacement cost rather than actual cash value."
+    tell_apart: ""
     shown_today: Replacement cost provision
     printed_as:
     - SF-27B Replacement Cost Provision
@@ -3565,14 +3565,14 @@ boppr:
     - Building Replacement Cost
     - Business Personal Property Replacement Cost
   BOPPR_SALESPERSONS_SAMPLES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for samples carried by salespersons."
+    tell_apart: ""
     shown_today: Salespersons samples
     printed_as:
     - SALESPERSONS SAMPLES
   BOPPR_SEASONAL_INCREASE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Seasonal percentage increase in the business personal property limit."
+    tell_apart: ""
     shown_today: Seasonal increase in the business personal property limit
     printed_as:
     - Seasonal Increase - 25 Percent
@@ -3580,14 +3580,14 @@ boppr:
     - SEASONAL INCREASE PERCENTAGE - BUSINESS PERSONAL PROPERTY
     - Seasonal Increase
   BOPPR_SERVICE_LINE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for damage to underground service lines (water, power, communications) serving the premises."
+    tell_apart: ""
     shown_today: Service line coverage
     printed_as:
     - Service Line Coverage
   BOPPR_SEWER_BACKUP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for back-up of sewers and drains."
+    tell_apart: "Sewer/drain back-up; sump overflow is BOPPR_SUMP_OVERFLOW."
     shown_today: Back-up of sewers and drains coverage
     printed_as:
     - BACK-UP OF SEWERS AND DRAINS COVERAGE
@@ -3596,32 +3596,32 @@ boppr:
     - Water Backup and Overflow Coverage
     - Sewer or Drain Back Up
   BOPPR_SIGNS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for exterior signs."
+    tell_apart: "On-premises signs; signs away is BOPPR_SIGNS_OFF_PREMISES."
     shown_today: Exterior signs
     printed_as:
     - EXTERIOR SIGNS
   BOPPR_SIGNS_OFF_PREMISES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for signs away from the premises."
+    tell_apart: ""
     shown_today: Signs away from the premises
     printed_as:
     - Signs Away From The Premises
   BOPPR_SNOW_ICE_REMOVAL:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage or expense related to snow and/or ice removal."
+    tell_apart: ""
     shown_today: Snow and/or ice removal
     printed_as:
     - Snow and/or Ice Removal
   BOPPR_SPECIAL_FORM_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property covered on a special-form (all-risk) basis."
+    tell_apart: "Special-form perils on BPP; extended-coverage is BOPPR_EC_BPP; vandalism is BOPPR_VMM_BPP."
     shown_today: Business personal property - special form causes of loss (SF-4)
     printed_as:
     - Coverage B - Business Property - SF-4
   BOPPR_SPOILAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Spoilage of perishable goods (refrigeration breakdown or contamination)."
+    tell_apart: ""
     shown_today: Spoilage
     printed_as:
     - SPOILAGE
@@ -3631,39 +3631,39 @@ boppr:
     - Spoilage And Contaminated Food Coverage
     - Spoilage - $500 Deductible
   BOPPR_SPRINKLER_LEAKAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage from sprinkler leakage."
+    tell_apart: ""
     shown_today: Sprinkler leakage
     printed_as:
     - SPRINKLER LEAKAGE
   BOPPR_STRETCH_BLANKET:
-    meaning: ''
-    tell_apart: ''
+    meaning: "A single blanket limit covering several property enhancement coverages together (STRETCH)."
+    tell_apart: ""
     shown_today: STRETCH blanket limit (the property part's blanket limit)
     printed_as:
     - STRETCH® PLUS Blanket Limit
     - STRETCH® Blanket Limit
   BOPPR_SUMP_OVERFLOW:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage from sump overflow or sump-pump failure."
+    tell_apart: "Sump overflow; sewer/drain back-up is BOPPR_SEWER_BACKUP."
     shown_today: Sump overflow or sump pump failure
     printed_as:
     - SUMP OVERFLOW OR SUMP PUMP FAILURE
   BOPPR_THEFT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Optional theft coverage for covered property."
+    tell_apart: ""
     shown_today: Theft coverage (optional property coverage)
     printed_as:
     - Theft Coverage
   BOPPR_THEFT_DAMAGE_BUILDING:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage to the building from theft or attempted theft."
+    tell_apart: ""
     shown_today: Theft damage to building
     printed_as:
     - THEFT DAMAGE TO BUILDING
   BOPPR_TRANSIT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for covered property in transit."
+    tell_apart: "Property in transit; transit business income is BOPPR_TRANSIT_BI."
     shown_today: Transit coverage
     printed_as:
     - TRANSIT COVERAGE
@@ -3671,46 +3671,46 @@ boppr:
     - Transportation - Tools and Equipment
     - Property In Transit
   BOPPR_TRANSIT_BI:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business income lost from a covered loss to property in transit."
+    tell_apart: ""
     shown_today: Transit business income
     printed_as:
     - TRANSIT BUSINESS INCOME
   BOPPR_TREES_PLANTS_SHRUBS_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Trees, plants, and shrubs covered as business personal property."
+    tell_apart: "The BPP side; the outdoor-property side is BOPPR_TREES_SHRUBS."
     shown_today: Trees, plants and shrubs (business personal property side)
     printed_as:
     - Trees, Plants, And Shrubs
   BOPPR_TREES_SHRUBS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Coverage for trees, shrubs, and plants (outdoor property)."
+    tell_apart: ""
     shown_today: Trees, shrubs and plants
     printed_as:
     - Trees, Shrubs, And Plants
   BOPPR_UNAUTHORIZED_CARD_USE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from unauthorized use of the insured's business cards."
+    tell_apart: ""
     shown_today: Unauthorized business card use
     printed_as:
     - UNAUTHORIZED BUSINESS CARD USE
   BOPPR_UNMANNED_AIRCRAFT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Liability arising from the insured's unmanned aircraft (drones)."
+    tell_apart: ""
     shown_today: Unmanned aircraft liability
     printed_as:
     - Unmanned aircraft liability
   BOPPR_UTILITY_INTERRUPTION:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss from interruption of utility service (property damage and time element)."
+    tell_apart: "Time-element/interruption; direct damage is BOPPR_UTILITY_SERVICES_DIRECT."
     shown_today: Utility interruption
     printed_as:
     - Utility Interruption
     - Utility Service Disruption (Property Damage And Time Element)
     - Utility Services - Time Element
   BOPPR_UTILITY_SERVICES_DIRECT:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Direct damage to the insured's property from an off-premises utility-services failure."
+    tell_apart: "Direct damage; the interruption/time-element form is BOPPR_UTILITY_INTERRUPTION."
     shown_today: Off-premises utility services - direct damage
     printed_as:
     - OFF-PREMISES UTILITY SERVICES - DIRECT DAMAGE
@@ -3719,35 +3719,35 @@ boppr:
     - Utility Services - Direct Damage Building
     - Utility Services - Direct Damage Contents
   BOPPR_VALUABLE_PAPERS:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Loss to valuable papers and records."
+    tell_apart: ""
     shown_today: Valuable papers and records
     printed_as:
     - Valuable Papers And Records
     - Valuable Papers and Records (on/off premises)
     - Valuable Papers & Records
   BOPPR_VALUATION_CHANGES_STOCK:
-    meaning: ''
-    tell_apart: ''
+    meaning: "How commodity, finished, and mercantile stock is valued at the time of loss."
+    tell_apart: ""
     shown_today: 'Valuation changes: commodity, finished and mercantile stock'
     printed_as:
     - 'VALUATION CHANGES: COMMODITY, FINISHED AND MERCANTILE STOCK'
   BOPPR_VMM_BPP:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Business personal property covered against vandalism and malicious mischief."
+    tell_apart: "Vandalism peril on BPP; extended-coverage is BOPPR_EC_BPP; special-form is BOPPR_SPECIAL_FORM_BPP."
     shown_today: Business personal property - vandalism and malicious mischief
     printed_as:
     - Coverage B - Business Property - Vandalism
   BOPPR_WATER_DAMAGE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Damage from water or another liquid, powder, or molten material escaping systems."
+    tell_apart: "Base grant; the broadening add-on is BOPPR_ADDED_WATER_DAMAGE."
     shown_today: Water damage, other liquid, powder or molten material damage
     printed_as:
     - WATER DAMAGE, OTHER LIQUID, POWDER OR MOLTEN MATERIAL DAMAGE
 wc:
   WC_EMPLOYERS_LIABILITY:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Part Two: liability for a worker's job-related bodily injury by accident or by disease that falls outside the statutory WC benefits (e.g. a lawsuit against the employer), subject to the by-accident and by-disease limits."
+    tell_apart: "Part Two = employers liability; the statutory WC benefits are Part One (WC_PART_ONE)."
     shown_today: 'Part Two - Employers liability insurance (its limits: Bodily injury by Accident each accident, Bodily injury
       by Disease policy limit, Bodily injury by Disease each employee)'
     printed_as:
@@ -3760,8 +3760,8 @@ wc:
     - Bodily Injury by Disease
     - Limits Emp Liability
   WC_OTHER_STATES:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Part Three: extends the policy to the states listed in Item 3.C where the insured may start work during the term but which are not Part One states."
+    tell_apart: "Part Three = the other-states extension; the primary statutory states are Part One (WC_PART_ONE)."
     shown_today: Part Three - Other states insurance (the states listed in Item 3.C)
     printed_as:
     - Other States Insurance
@@ -3769,8 +3769,8 @@ wc:
     - Part Three
     - Part Three - Other States Insurance
   WC_PART_ONE:
-    meaning: ''
-    tell_apart: ''
+    meaning: "Part One: pays the workers' compensation benefits the law of each listed state (Item 3.A) requires for a worker's job-related injury or illness."
+    tell_apart: "Part One = the statutory WC benefits; Part Two (employers liability) is WC_EMPLOYERS_LIABILITY; Part Three (other states) is WC_OTHER_STATES."
     shown_today: Part One - Workers compensation insurance (the statutory benefits of the states listed in Item 3.A)
     printed_as:
     - Workers Compensation Insurance
@@ -3778,3 +3778,210 @@ wc:
     - Part One
     - Part One - Workers Compensation Insurance
     - Coverage A - Workers Compensation
+
+auto:
+  X_MED_PAY:
+    meaning: "Auto medical payments: medical expenses for the insured and occupants injured in a covered auto accident, regardless of fault."
+    tell_apart: "In auto this covers the insured/occupants; the commercial-lines X_MED_PAY (premises med pay to others) is the shared meaning."
+  AU_SUPPLEMENTAL_SPOUSAL_LIABILITY:
+    meaning: "New York supplemental spousal liability: extends auto liability to cover a spouse's claim against the insured."
+    tell_apart: ""
+    shown_today: "Supplemental spousal liability (New York)"
+  AU_ADDITIONAL_PIP:
+    meaning: "Added personal injury protection on top of the basic no-fault PIP."
+    tell_apart: "Added PIP; basic mandatory PIP is X_PIP; the NY optional increment is AU_OPTIONAL_BASIC_ECONOMIC_LOSS."
+    shown_today: "Additional (added) personal injury protection"
+  AU_OPTIONAL_BASIC_ECONOMIC_LOSS:
+    meaning: "New York optional basic economic loss (OBEL): an added increment of no-fault benefits above basic PIP."
+    tell_apart: ""
+    shown_today: "Optional basic economic loss (New York)"
+  AU_AGGREGATE_NO_FAULT_BENEFITS:
+    meaning: "The aggregate limit of no-fault benefits available under the policy."
+    tell_apart: ""
+    shown_today: "Aggregate no-fault benefits available"
+  AU_SPECIFIED_CAUSES_OF_LOSS:
+    meaning: "Physical-damage coverage for named causes only (fire, theft, windstorm, etc.), narrower than comprehensive."
+    tell_apart: "Named-peril physical damage; all-other-than-collision is X_COMPREHENSIVE."
+    shown_today: "Specified causes of loss (physical damage)"
+  AU_DOWNTIME_RENTAL_TOWING:
+    meaning: "A carrier enhancement combining downtime loss, rental reimbursement, and towing in one coverage."
+    tell_apart: ""
+    shown_today: "Downtime loss, rental reimbursement and towing (carrier enhancement)"
+  AU_HIRED_AUTO_LIABILITY:
+    meaning: "Liability for autos the insured hires or borrows, rated on the cost of hire."
+    tell_apart: "Hired autos (Item Four); non-owned is AU_NON_OWNERSHIP_LIABILITY; the CGL-style combined grant is X_HIRED_NONOWNED_AUTO."
+    shown_today: "Hired or borrowed auto liability (Item Four)"
+  AU_NON_OWNERSHIP_LIABILITY:
+    meaning: "Liability for autos the insured does not own but uses for its business (e.g. employees' own cars)."
+    tell_apart: "Non-owned autos (Item Five); hired is AU_HIRED_AUTO_LIABILITY."
+    shown_today: "Non-ownership liability (Item Five)"
+  AU_HIRED_AUTO_PHYSICAL_DAMAGE:
+    meaning: "Physical-damage coverage for autos the insured hires or borrows."
+    tell_apart: ""
+    shown_today: "Hired auto physical damage (Item Four)"
+  AU_FULL_GLASS:
+    meaning: "Full window-glass coverage with no deductible for glass breakage."
+    tell_apart: ""
+    shown_today: "Full window glass (no deductible for glass breakage)"
+  AU_COVERAGE_EXTENSION:
+    meaning: "A carrier's package of auto coverage extensions sold as one endorsement with its own premium."
+    tell_apart: ""
+    shown_today: "Carrier coverage-extension endorsement priced per auto"
+  AU_OTHER_AUTO_COVERAGES:
+    meaning: "A carrier's catch-all line totaling other auto coverages."
+    tell_apart: ""
+    shown_today: "Other auto coverages (carrier total line)"
+  AU_MANDATORY_BASIC_ECONOMIC_LOSS:
+    meaning: "New York mandatory basic economic loss (the required base no-fault benefit)."
+    tell_apart: ""
+    shown_today: "Mandatory basic economic loss (New York)"
+
+health:
+  HEALTH_DBL:
+    meaning: "New York statutory short-term disability benefits (DBL)."
+    tell_apart: ""
+    shown_today: "New York statutory disability benefits (DBL)"
+  HEALTH_PFL:
+    meaning: "New York paid family leave benefits (PFL)."
+    tell_apart: ""
+    shown_today: "New York paid family leave benefits (PFL)"
+  HEALTH_ACCIDENTAL_DEATH:
+    meaning: "Lump-sum benefit paid on accidental death."
+    tell_apart: ""
+    shown_today: "Accidental death benefit"
+  HEALTH_DISMEMBERMENT_PARALYSIS:
+    meaning: "Benefit for accidental dismemberment or paralysis, as a share of the principal sum."
+    tell_apart: ""
+    shown_today: "Accidental dismemberment and paralysis benefit (principal sum)"
+  HEALTH_VISION_IMPAIRMENT:
+    meaning: "Benefit for accidental vision impairment, as a share of the principal sum."
+    tell_apart: ""
+    shown_today: "Vision impairment benefit (principal sum)"
+  HEALTH_INJURY_PERMANENT_IMPAIRMENT:
+    meaning: "Benefit for permanent impairment from injury, as a share of the principal sum."
+    tell_apart: ""
+    shown_today: "Injury permanent impairment benefit (principal sum)"
+  HEALTH_ILLNESS_PERMANENT_IMPAIRMENT:
+    meaning: "Benefit for permanent impairment from illness, as a share of the principal sum."
+    tell_apart: ""
+    shown_today: "Illness permanent impairment benefit (principal sum)"
+  HEALTH_COSMETIC_BURNS:
+    meaning: "Benefit for cosmetic disfigurement resulting from burns."
+    tell_apart: ""
+    shown_today: "Cosmetic disfigurement resulting from burns benefit (principal sum)"
+  HEALTH_SEAT_BELT:
+    meaning: "Added benefit when the insured was wearing a seat belt at the time of a covered accident."
+    tell_apart: ""
+    shown_today: "Seat belt benefit"
+  HEALTH_SAFETY_VEST:
+    meaning: "Added benefit when the insured was wearing a safety vest at the time of a covered accident."
+    tell_apart: ""
+    shown_today: "Safety vest benefit"
+  HEALTH_MILITARY_DEATH:
+    meaning: "Death benefit specific to military service circumstances."
+    tell_apart: ""
+    shown_today: "Military death benefit"
+  HEALTH_FELONIOUS_ASSAULT:
+    meaning: "Benefit for injury or death from a felonious assault."
+    tell_apart: ""
+    shown_today: "Felonious assault benefit"
+  HEALTH_DEPENDENT_CHILD_EDUCATION:
+    meaning: "Benefit toward a surviving dependent child's education."
+    tell_apart: ""
+    shown_today: "Dependent child and education benefit"
+  HEALTH_SPOUSAL_SUPPORT_EDUCATION:
+    meaning: "Benefit toward a surviving spouse's support and education/retraining."
+    tell_apart: ""
+    shown_today: "Spousal support and education benefit"
+  HEALTH_DEPENDENT_ELDER:
+    meaning: "Benefit for a surviving dependent elder."
+    tell_apart: ""
+    shown_today: "Dependent elder benefit"
+  HEALTH_REPATRIATION:
+    meaning: "Cost to return the insured's remains after a covered death away from home."
+    tell_apart: ""
+    shown_today: "Repatriation benefit"
+  HEALTH_TOTAL_DISABILITY:
+    meaning: "Weekly income benefit while the insured is totally disabled."
+    tell_apart: ""
+    shown_today: "Total disability weekly benefit"
+  HEALTH_PARTIAL_DISABILITY:
+    meaning: "Weekly income benefit while the insured is partially disabled."
+    tell_apart: ""
+    shown_today: "Partial disability weekly benefit"
+  HEALTH_FIRST_WEEK_TOTAL_DISABILITY:
+    meaning: "Optional benefit for the first week of total disability."
+    tell_apart: ""
+    shown_today: "First week total disability benefit (optional)"
+  HEALTH_COORDINATED_28_DAY_DISABILITY:
+    meaning: "Optional total-disability benefit coordinated over the first 28 days."
+    tell_apart: ""
+    shown_today: "Coordinated 28 day total disability benefit (optional)"
+  HEALTH_EXTENDED_TOTAL_DISABILITY:
+    meaning: "Optional extension of the total-disability benefit period."
+    tell_apart: ""
+    shown_today: "Extended total disability benefit (optional)"
+  HEALTH_LONG_TERM_TOTAL_DISABILITY:
+    meaning: "Optional long-term total-disability income benefit."
+    tell_apart: ""
+    shown_today: "Long-term total disability benefit (optional)"
+  HEALTH_WEEKLY_INJURY_PERMANENT_IMPAIRMENT:
+    meaning: "Weekly benefit for permanent impairment from injury."
+    tell_apart: ""
+    shown_today: "Weekly injury permanent impairment benefit"
+  HEALTH_WEEKLY_INJURY_IMPAIRMENT_COLA:
+    meaning: "Cost-of-living adjustment applied to the weekly injury-impairment benefit."
+    tell_apart: ""
+    shown_today: "Weekly injury permanent impairment cost of living adjustment"
+  HEALTH_LONG_TERM_DISABILITY_COLA:
+    meaning: "Cost-of-living adjustment applied to the long-term disability benefit."
+    tell_apart: ""
+    shown_today: "Long-term total disability cost of living adjustment"
+  HEALTH_MEDICAL_EXPENSE:
+    meaning: "Benefit toward medical expenses from a covered injury."
+    tell_apart: ""
+    shown_today: "Medical expense benefit (injury only)"
+  HEALTH_COSMETIC_PLASTIC_SURGERY:
+    meaning: "Benefit toward cosmetic plastic surgery after a covered injury."
+    tell_apart: ""
+    shown_today: "Cosmetic plastic surgery benefit"
+  HEALTH_PTSD:
+    meaning: "Benefit for treatment of post-traumatic stress disorder."
+    tell_apart: ""
+    shown_today: "Post-traumatic stress disorder benefit"
+  HEALTH_CRITICAL_INCIDENT_STRESS:
+    meaning: "Benefit for critical-incident stress management support."
+    tell_apart: ""
+    shown_today: "Critical incident stress management benefit"
+  HEALTH_FAMILY_EXPENSE:
+    meaning: "Daily benefit toward a family's expenses while the insured is hospitalized."
+    tell_apart: ""
+    shown_today: "Family expense benefit (per day)"
+  HEALTH_FAMILY_BEREAVEMENT:
+    meaning: "Benefit for family bereavement and trauma counseling."
+    tell_apart: ""
+    shown_today: "Family bereavement and trauma counseling benefit (per person)"
+  HEALTH_CONTINUATION_HEALTH_INSURANCE:
+    meaning: "Benefit toward continuing the insured's health insurance after a covered event."
+    tell_apart: ""
+    shown_today: "Continuation of health insurance benefit"
+  HEALTH_HOME_VEHICLE_MODIFICATION:
+    meaning: "Benefit toward adapting the home or vehicle after a disabling injury."
+    tell_apart: ""
+    shown_today: "Home alteration and vehicle modification benefit"
+  HEALTH_OCCUPATIONAL_RETRAINING:
+    meaning: "Benefit toward retraining the insured for a new occupation after a disabling injury."
+    tell_apart: ""
+    shown_today: "Occupational retraining benefit"
+  HEALTH_WEEKLY_HOSPITAL:
+    meaning: "Optional weekly benefit while the insured is hospitalized."
+    tell_apart: ""
+    shown_today: "Weekly hospital benefit (optional)"
+  HEALTH_24_HOUR_ACCIDENT:
+    meaning: "Optional benefit covering accidents on or off the job (24-hour basis)."
+    tell_apart: ""
+    shown_today: "24-hour accident benefit (optional)"
+  HEALTH_OFF_DUTY_ACCIDENT:
+    meaning: "Optional benefit covering off-duty (non-occupational) accidents."
+    tell_apart: ""
+    shown_today: "Off-duty accident benefit (optional)"

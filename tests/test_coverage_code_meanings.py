@@ -110,10 +110,9 @@ def test_every_trained_lines_code_is_listed_in_the_meanings_file() -> None:
         assert codes <= own | shared, sorted(codes - own - shared)
 
 
-@pytest.mark.xfail(strict=True, reason="the meanings are written by a coverage expert and not delivered yet "
-                                       "(review P2, decision 2026-11-24): remove this mark once they are")
 @pytest.mark.parametrize("lob", TRAINED_LINES)
 def test_every_code_a_trained_line_shows_has_a_meaning(lob: str) -> None:
+    # Meanings delivered 2026-11-30 (AI-drafted, pending a coverage expert's spot-check); xfail removed.
     codes = schemas.load_schema("policy", lob=lob)["fideon:coverage_code_names"]
     empty = sorted(code for code in codes if model_view.code_meaning(code, lob) is None)
     assert not empty, f"{lob}: {len(empty)} code(s) still shown by their printed name"

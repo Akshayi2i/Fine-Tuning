@@ -234,7 +234,7 @@ def test_the_field_list_names_kinds_codes_and_meanings(fast):
     block = render_group_block("policy", None, "personal_auto", "arrays")
     assert "coverages: [Coverage] - Every coverage and every limit." in block
     assert "  coverage_code: CoverageCode - " in block
-    assert "X_COLLISION = Collision" in block
+    assert "X_COLLISION = Physical-damage coverage for the auto's collision" in block
     assert re.search(r"^date: string - A date\.", block, re.M)
     assert "  unit_id: id - " in block
     # A union of row variants is listed once, with its whole meaning.
