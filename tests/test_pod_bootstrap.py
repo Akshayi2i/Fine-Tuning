@@ -356,3 +356,31 @@ def test_the_ocr_server_refuses_to_start_without_a_gpu_and_forces_the_gpu_reader
     assert "export MINERU_MODEL_SMALL_BACKEND=torch" in server
     # a real model is loaded: the provider list names CUDA even when its library cannot load
     assert "onnxruntime.InferenceSession(" in server
+
+
+def test_mineru_41_and_later_is_installed_and_run_as_its_docs_say():
+    """Decision 2026-11-30: cycle 3 moves to MinerU 4.2.3 "standard". 4.1 changed how MinerU is installed, run
+    and called; the pinned version picks the way, so 4.0.12 stays as it was until the pin moves."""
+    assert 'sort -V | head -1)" = "4.1" ]; then MINERU_GEN=4.1' in SCRIPT
+    assert 'VENV_MINERU="$WORKSPACE/venv-mineru-$MINERU_VERSION"' in SCRIPT
+    assert '"$VENV_MINERU/bin/pip" install "mineru[full]==$MINERU_VERSION"' in SCRIPT
+    assert 'mineru-kit" models download --tier "$MINERU_TIER" --small-backend torch --vlm-engine vllm' in SCRIPT
+    assert 'mineru-kit" models verify --tier "$MINERU_TIER"' in SCRIPT
+    server = (Path(__file__).resolve().parents[1] / "scripts" / "mineru_server.sh").read_text(encoding="utf-8")
+    assert 'VENV="${MINERU_VENV:-/workspace/venv-mineru-$VERSION}"' in server
+    assert 'mineru-kit\\" api-server --host 127.0.0.1 --port $port --tier $TIER --api-key' in server
+    # start, stop and the port list find a server of either kind.
+    assert "PROC='(mineru-api|mineru-kit api-server --host 127[.]0[.]0[.]1)'" in server
+    assert server.count('pgrep -f "$PROC --port') >= 2 and 'pkill -f "$PROC --port $port"' in server
+
+
+def test_the_server_generation_follows_the_pinned_version():
+    import re
+    import subprocess
+
+    server = (Path(__file__).resolve().parents[1] / "scripts" / "mineru_server.sh").read_text(encoding="utf-8")
+    rule = re.search(r'if \[ "\$\(printf .*?\n', server).group(0)
+    for version, gen in (("4.0.12", "4.0"), ("4.1.0", "4.1"), ("4.2.3", "4.1"), ("10.0", "4.1")):
+        snippet = f'VERSION={version}\n{rule}  echo 4.1\nelse\n  echo 4.0\nfi\n'
+        out = subprocess.run(["bash", "-c", snippet], capture_output=True, text=True, check=True).stdout.strip()
+        assert out == gen, (version, out)

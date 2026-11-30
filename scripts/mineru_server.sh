@@ -21,9 +21,13 @@
 #
 #   MINERU_PORT       18001   the first server's port (8001 is the pod proxy's nginx, 8000 is vLLM)
 #   MINERU_SERVERS    auto    servers to run: auto = one per GPU nvidia-smi lists (1 when it lists none)
-#   MINERU_CONCURRENCY 4      parse jobs at once, per server
+#   MINERU_CONCURRENCY 4      parse jobs at once, per server (MinerU 4.0.x; 4.1's server names no such flag)
 #   MINERU_STOP_PORTS         stop: only these ports (the pipeline's, to leave servers it did not start)
-#   MINERU_VENV       /workspace/venv-mineru4
+#   MINERU_VENV       /workspace/venv-mineru4 (4.0.x), /workspace/venv-mineru-<version> (4.1 and later)
+#
+# MinerU 4.1 and later (decision 2026-11-30: cycle 3 moves to 4.2.3 "standard") run as `mineru-kit api-server`,
+# not `mineru-api`; which one is decided by the pinned version, as scripts/pod_bootstrap.sh installs it. From
+# MinerU's 4.x docs, read 2026-11-30: the 4.1+ path is not yet run on a pod.
 set -euo pipefail
 
 action="${1:-}"
@@ -31,7 +35,6 @@ shift || true
 cd "$(dirname "$0")/.."
 
 PORT="${MINERU_PORT:-18001}"
-VENV="${MINERU_VENV:-/workspace/venv-mineru4}"
 STATE="/workspace/mineru-server"
 # What the server must be, from the one pin both readers share.
 pin() { python3 -c "
@@ -40,6 +43,17 @@ text = open('configs/shared/ocr.yaml', encoding='utf-8').read()
 print(re.search(r'^\s*$1:\s*[\"]?([\w.]+)', text, re.M).group(1))"; }
 VERSION="$(pin version)"
 TIER="$(pin tier)"
+if [ "$(printf '%s\n' 4.1 "$VERSION" | sort -V | head -1)" = "4.1" ]; then
+  GEN=4.1
+  VENV="${MINERU_VENV:-/workspace/venv-mineru-$VERSION}"
+  BIN="mineru-kit"
+else
+  GEN=4.0
+  VENV="${MINERU_VENV:-/workspace/venv-mineru4}"
+  BIN="mineru-api"
+fi
+# How a server's process names its port, in both generations: what start, stop and running_ports look for.
+PROC='(mineru-api|mineru-kit api-server --host 127[.]0[.]0[.]1)'
 # How many servers: MINERU_SERVERS, else one per GPU nvidia-smi lists, else 1.
 servers() {
   local n="${MINERU_SERVERS:-auto}"
@@ -63,18 +77,18 @@ server_name() { if [ "$1" = 0 ]; then echo "mineru-server"; else echo "mineru-se
 server_dir() { if [ "$1" = 0 ]; then echo "$STATE"; else echo "$STATE/gpu$1"; fi; }
 # Ports of the MinerU APIs running here, from MINERU_PORT up (start numbers ours from it).
 running_ports() {
-  { pgrep -af "mineru-api --port " 2>/dev/null || true; } \
-    | sed -n 's/.*mineru-api --port \([0-9][0-9]*\).*/\1/p' | sort -un \
+  { pgrep -af "$PROC --port " 2>/dev/null || true; } \
+    | sed -E -n 's/.*(mineru-api|api-server --host [0-9.]+) --port ([0-9]+).*/\2/p' | sort -un \
     | awk -v lo="$PORT" '$1 >= lo && $1 < lo + 64'
 }
 
 case "$action" in
   start)
-    [ -x "$VENV/bin/mineru-api" ] || { echo "no MinerU in $VENV: run bash scripts/pod_bootstrap.sh first" >&2; exit 1; }
+    [ -x "$VENV/bin/$BIN" ] || { echo "no MinerU $VERSION in $VENV: run bash scripts/pod_bootstrap.sh first" >&2; exit 1; }
     # GPU only: the server does not start where it would read on the CPU. MinerU's own default (auto) falls back to the CPU
     # reader without a word when a torch extra is missing, and onnxruntime lists its CUDA provider even when it cannot load
     # (the CUDA 13 build on a CUDA 12 pod): so this loads a real model.
-    if ! gpu_problem="$("$VENV/bin/python" - <<'PY' 2>&1
+    if ! gpu_problem="$(MINERU_GEN="$GEN" "$VENV/bin/python" - <<'PY' 2>&1
 import glob
 import os
 import sys
@@ -91,7 +105,10 @@ for module in ("torchvision", "transformers", "accelerate", "safetensors"):
         __import__(module)
     except Exception:
         problems.append(f"{module} is missing (MinerU[torch]): MinerU would read on the CPU")
+# 4.1 and later read with torch and vLLM (the [full] extra, --small-backend torch): onnxruntime is not theirs to check.
 try:
+    if os.environ.get("MINERU_GEN") == "4.1":
+        raise ImportError("skipped")
     import onnxruntime
     models = glob.glob(os.path.expanduser("~/.mineru/models/MinerU-4_models_onnx/**/*.onnx"), recursive=True)
     if models:
@@ -101,6 +118,9 @@ try:
             problems.append("onnxruntime cannot run on the GPU (wrong CUDA build?)")
     elif "CUDAExecutionProvider" not in onnxruntime.get_available_providers():
         problems.append("onnxruntime is the CPU build")
+except ImportError as exc:
+    if str(exc) != "skipped":
+        problems.append(f"onnxruntime is not usable ({exc})")
 except Exception as exc:
     problems.append(f"onnxruntime is not usable ({exc})")
 if problems:
@@ -125,7 +145,7 @@ PY
       port=$((PORT + i))
       name="$(server_name "$i")"
       dir="$(server_dir "$i")"
-      if pgrep -f "mineru-api --port $port" >/dev/null 2>&1; then
+      if pgrep -f "$PROC --port $port" >/dev/null 2>&1; then
         echo "a MinerU API is already running on port $port"
         continue
       fi
@@ -135,6 +155,11 @@ PY
       rm -f "/workspace/logs/$name.exit"
       mkdir -p "$dir"
       # The key is read from the file when the server starts, not put on the command line: `ps` shows a command line.
+      if [ "$GEN" = "4.1" ]; then
+        serve="exec \"$VENV/bin/mineru-kit\" api-server --host 127.0.0.1 --port $port --tier $TIER --api-key \"\$(cat $STATE/token.txt)\""
+      else
+        serve="exec \"$VENV/bin/mineru-api\" --port $port --tier $TIER --api-key \"\$(cat $STATE/token.txt)\" --concurrency \"${MINERU_CONCURRENCY:-4}\""
+      fi
       cat > "$dir/run.sh" <<EOF
 #!/usr/bin/env bash
 # From a folder of its own: the server writes a lock file and a blobs/ folder into where it runs, the repo
@@ -145,7 +170,7 @@ export MINERU_MODEL_SMALL_BACKEND=torch
 # GPU $gpu only (server $i of $count on $gpus GPU(s)), numbered as nvidia-smi numbers them.
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES=$gpu
-exec "$VENV/bin/mineru-api" --port $port --tier $TIER --api-key "\$(cat $STATE/token.txt)" --concurrency "${MINERU_CONCURRENCY:-4}"
+$serve
 EOF
       chmod 700 "$dir/run.sh"
       bash scripts/pod_run.sh start "$name" -- bash "$dir/run.sh"
@@ -183,12 +208,12 @@ PY
     urls="${MINERU_URLS:-${MINERU_URL:-}}"
     : "${urls:?MINERU_URL is not set (run start, or set it in .env)}"
     : "${MINERU_TOKEN:?MINERU_TOKEN is not set}"
-    "${MINERU_PYTHON:-/workspace/venv/bin/python}" - "$urls" "$MINERU_TOKEN" "$VERSION" "$TIER" "$pdf" <<'PY'
+    "${MINERU_PYTHON:-/workspace/venv/bin/python}" - "$urls" "$MINERU_TOKEN" "$VERSION" "$TIER" "$pdf" "$GEN" <<'PY'
 import json
 import sys
 import urllib.request
 
-urls, token, version, tier, pdf = sys.argv[1:]
+urls, token, version, tier, pdf, gen = sys.argv[1:]
 headers = {"Authorization": f"Bearer {token}"}
 
 
@@ -201,7 +226,8 @@ def get(url, path):
 def check(url):
     failed = False
     print(url)
-    for path in ("/v1/health", "/v1/tiers", "/openapi.json"):
+    # /v1/tiers is MinerU 4.0's; 4.1's docs name no such endpoint, and the real read below reports the tier.
+    for path in ("/v1/health", "/openapi.json") if gen == "4.1" else ("/v1/health", "/v1/tiers", "/openapi.json"):
         try:
             status, body = get(url, path)
             print(f"  [{'PASS' if status == 200 else 'FAIL'}] {path}: http {status}")
@@ -222,7 +248,10 @@ def check(url):
         # A real read, through the client the OCR stage uses: the version and tier the server reports.
         from data_pipeline.ocr.mineru_api import ocr_via_api
 
-        pages, report = ocr_via_api(open(pdf, "rb").read(), url, token, filename=pdf.rsplit("/", 1)[-1], tier=tier)
+        # 4.1's answer is also kept as it came: the client for it was built from the docs.
+        raw = "/workspace/mineru-server/check-raw" if gen == "4.1" else None
+        pages, report = ocr_via_api(open(pdf, "rb").read(), url, token, filename=pdf.rsplit("/", 1)[-1], tier=tier,
+                                    result_dir=raw)
         ok = report["version"] == version and report["tier"] == tier and all(text is not None for text in pages)
         chars = sum(len(text) for text in pages)
         print(f"  [{'PASS' if ok else 'FAIL'}] read {pdf}: {len(pages)} page(s), {chars} characters, "
@@ -243,19 +272,19 @@ PY
     # Every server start ran (MinerU APIs from MINERU_PORT up), not only the first - or, with MINERU_STOP_PORTS
     # (the pipeline's, when some servers were already up before it started the rest), only those ports.
     if [ -n "${MINERU_STOP_PORTS:-}" ]; then ports="$MINERU_STOP_PORTS"; else ports="$(running_ports)"; fi
-    alive() { for p in $ports; do pgrep -f "mineru-api --port $p" >/dev/null 2>&1 && echo "$p"; done; true; }
+    alive() { for p in $ports; do pgrep -f "$PROC --port $p" >/dev/null 2>&1 && echo "$p"; done; true; }
     to_stop="$(echo $(alive))"
     if [ -z "$to_stop" ]; then
       echo "no MinerU API to stop (port(s) ${ports:-from $PORT})"
     else
       echo "stopping the server(s) on port(s) $to_stop"
-      for port in $to_stop; do pkill -f "mineru-api --port $port" 2>/dev/null || true; done
+      for port in $to_stop; do pkill -f "$PROC --port $port" 2>/dev/null || true; done
     fi
     # The API holds the GPU models and worker processes and takes more than a moment to exit; training
     # follows straight after, so wait for them (up to 30 s), then force them, rather than report too early.
     for _ in $(seq 1 30); do [ -z "$(alive)" ] && break; sleep 1; done
     if [ -n "$(alive)" ]; then
-      for port in $(alive); do pkill -9 -f "mineru-api --port $port" 2>/dev/null || true; done
+      for port in $(alive); do pkill -9 -f "$PROC --port $port" 2>/dev/null || true; done
       sleep 3
     fi
     # Closes the finished sessions too, so the next start can reuse the names: every server's, or those ports'.

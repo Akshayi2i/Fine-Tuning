@@ -80,10 +80,16 @@ def healthy(url: str, token: str | None, *, timeout: float = 10.0) -> bool:
 
 
 def installed() -> bool:
-    """Whether this machine has the OCR server installed (``scripts/pod_bootstrap.sh``)."""
-    venv = Path(os.environ.get("MINERU_VENV")
-                or Path(os.environ.get("FIDEON_WORKSPACE") or "/workspace") / "venv-mineru4")
-    return SCRIPT.is_file() and (venv / "bin" / "mineru-api").is_file()
+    """Whether this machine has the pinned OCR server installed (``scripts/pod_bootstrap.sh``): MinerU 4.0.x as
+    ``venv-mineru4/bin/mineru-api``, 4.1 and later as ``venv-mineru-<version>/bin/mineru-kit``."""
+    from adapters.mineru_api import protocol_for
+    from common.config import served_mineru
+
+    version = served_mineru()["version"]
+    newer = protocol_for(version) == "4.1"
+    workspace = Path(os.environ.get("FIDEON_WORKSPACE") or "/workspace")
+    venv = Path(os.environ.get("MINERU_VENV") or workspace / (f"venv-mineru-{version}" if newer else "venv-mineru4"))
+    return SCRIPT.is_file() and (venv / "bin" / ("mineru-kit" if newer else "mineru-api")).is_file()
 
 
 def _port(url: str) -> int | None:

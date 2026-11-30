@@ -140,3 +140,17 @@ def test_the_ocr_stage_reads_through_the_server_it_started(env, monkeypatch):
     [(engine, workers)] = engine_used
     assert engine.reader.mineru_url.startswith("http://localhost:8001") and workers == 4
     assert runner.calls == ["start", "stop"]
+
+
+@pytest.mark.parametrize("version,venv,binary", [("4.0.12", "venv-mineru4", "mineru-api"),
+                                                 ("4.2.3", "venv-mineru-4.2.3", "mineru-kit")])
+def test_installed_looks_for_the_pinned_versions_server(monkeypatch, tmp_path, version, venv, binary):
+    from orchestration import ocr_server
+
+    monkeypatch.setattr("common.config.served_mineru", lambda: {"version": version, "tier": "standard"})
+    monkeypatch.setenv("FIDEON_WORKSPACE", str(tmp_path))
+    monkeypatch.delenv("MINERU_VENV", raising=False)
+    assert not ocr_server.installed()
+    (tmp_path / venv / "bin").mkdir(parents=True)
+    (tmp_path / venv / "bin" / binary).write_text("")
+    assert ocr_server.installed()

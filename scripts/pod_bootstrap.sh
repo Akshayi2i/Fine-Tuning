@@ -31,7 +31,7 @@ cd "$(dirname "$0")/.."
 REPO="$(pwd)"
 WORKSPACE="${FIDEON_WORKSPACE:-/workspace}"
 VENV="$WORKSPACE/venv"
-VENV_MINERU="${MINERU_VENV:-$WORKSPACE/venv-mineru4}"
+VENV_MINERU="${MINERU_VENV:-$WORKSPACE/venv-mineru4}"   # MinerU 4.0.x; 4.1 and later: venv-mineru-<version> (step 4)
 MINERU_BACKEND="${MINERU_BACKEND:-torch}"   # torch (GPU) or onnx (CPU only: slow)
 MINERU_CONFIG="$WORKSPACE/mineru.json"
 MODELS="$WORKSPACE/models"
@@ -245,14 +245,25 @@ text = open('configs/shared/ocr.yaml', encoding='utf-8').read()
 print(re.search(r'^\s*$1:\s*[\"]?([\w.]+)', text, re.M).group(1))"; }
 MINERU_VERSION="$(pin version)"
 MINERU_TIER="$(pin tier)"
+# MinerU 4.1 changed how it is installed, run and called (decision 2026-11-30: cycle 3 moves to 4.2.3 "standard"):
+# the [full] extra brings torch and the vLLM its standard tier reads tables and hard regions with, the models come
+# from `mineru-kit models download`, the server is `mineru-kit api-server`. 4.0.x is installed as it always was.
+# From MinerU's 4.x docs (quick_start, usage/tiers), read 2026-11-30: the 4.1+ path is not yet run on a pod.
+if [ "$(printf '%s\n' 4.1 "$MINERU_VERSION" | sort -V | head -1)" = "4.1" ]; then MINERU_GEN=4.1; else MINERU_GEN=4.0; fi
+if [ "$MINERU_GEN" = "4.1" ] && [ -z "${MINERU_VENV:-}" ]; then
+  # Its own environment: vLLM brings its own torch, and the 4.0.x one stays as it is until the switch is proven.
+  VENV_MINERU="$WORKSPACE/venv-mineru-$MINERU_VERSION"
+fi
 TORCH_PIN="$(grep -m1 '^torch==' requirements-train.lock | cut -d' ' -f1)"
 [ -n "$TORCH_PIN" ] || die "requirements-train.lock pins no torch"
-step "4/7 OCR server: MinerU $MINERU_VERSION ($MINERU_BACKEND backend) in $VENV_MINERU"
+step "4/7 OCR server: MinerU $MINERU_VERSION ($MINERU_TIER tier) in $VENV_MINERU"
 # The CUDA 12 build of onnxruntime: 1.31 is built for CUDA 13 and fails to load on the pod's 12.8 (the OCR then runs on the CPU).
 ORT_GPU_PIN="${ORT_GPU_PIN:-1.22.0}"
 mineru_want="$MINERU_VERSION:$MINERU_BACKEND:$TORCH_PIN:ort-gpu-$ORT_GPU_PIN"
+MINERU_BIN="mineru-api"
+if [ "$MINERU_GEN" = "4.1" ]; then mineru_want="$MINERU_VERSION:full"; MINERU_BIN="mineru-kit"; fi
 if [ -f "$VENV_MINERU/.fideon-mineru4" ] && [ "$(cat "$VENV_MINERU/.fideon-mineru4")" = "$mineru_want" ] \
-   && [ -x "$VENV_MINERU/bin/mineru-api" ]; then
+   && [ -x "$VENV_MINERU/bin/$MINERU_BIN" ]; then
   echo "$VENV_MINERU is up to date (mineru $MINERU_VERSION, $MINERU_BACKEND)"
 else
   # MinerU's layout models import OpenCV, which needs libGL and glib from the OS.
@@ -261,7 +272,11 @@ else
   fi
   [ -x "$VENV_MINERU/bin/python" ] || "$PYTHON" -m venv "$VENV_MINERU"
   "$VENV_MINERU/bin/pip" install --upgrade pip
-  if [ "$MINERU_BACKEND" = "torch" ]; then
+  if [ "$MINERU_GEN" = "4.1" ]; then
+    # torch, transformers and vLLM as MinerU pins them: not the training lock's torch, which vLLM >= 0.19 does not take.
+    "$VENV_MINERU/bin/pip" install "mineru[full]==$MINERU_VERSION"
+    "$VENV_MINERU/bin/python" -c "import importlib.metadata as m; print('mineru', m.version('mineru'), '| vllm', m.version('vllm'))"
+  elif [ "$MINERU_BACKEND" = "torch" ]; then
     # The [torch] extra (torchvision, transformers, accelerate, safetensors): without it MinerU reads on the CPU. With the torch
     # the training environment pins, so pip does not pick another; read from a wheel cache in PIP_FIND_LINKS when one is there.
     "$VENV_MINERU/bin/pip" install "mineru[torch]==$MINERU_VERSION" "$TORCH_PIN"
@@ -271,7 +286,7 @@ else
   else
     "$VENV_MINERU/bin/pip" install "mineru==$MINERU_VERSION"
   fi
-  if [ "$MINERU_BACKEND" = "torch" ]; then
+  if [ "$MINERU_BACKEND" = "torch" ] || [ "$MINERU_GEN" = "4.1" ]; then
     "$VENV_MINERU/bin/python" -c "import torch; assert torch.cuda.is_available(), 'torch cannot see the GPU'; print('torch', torch.__version__, torch.cuda.get_device_name(0))"
   fi
   echo "$mineru_want" > "$VENV_MINERU/.fideon-mineru4"
@@ -283,7 +298,20 @@ mkdir -p "$WORKSPACE/mineru-server"
 models_marker="$WORKSPACE/mineru-server/models-$MINERU_VERSION-$MINERU_TIER-$MINERU_BACKEND+onnx"
 mineru_ready=0
 # The models live in ~/.mineru (the pod's own disk, not the volume): a marker alone, left by an earlier pod, proves nothing.
-if [ -f "$models_marker" ] && [ -d "$HOME/.mineru/models/MinerU-4_models_onnx" ] && [ -d "$HOME/.mineru/models/MinerU-4_models_torch" ]; then
+if [ "$MINERU_GEN" = "4.1" ]; then
+  # MinerU's own check of the tier's models stands in for the folder test below; the download is the docs' NVIDIA form.
+  if [ -f "$models_marker" ] && "$VENV_MINERU/bin/mineru-kit" models verify --tier "$MINERU_TIER" >/dev/null 2>&1; then
+    echo "models present"
+    mineru_ready=1
+  elif "$VENV_MINERU/bin/mineru-kit" models download --tier "$MINERU_TIER" --small-backend torch --vlm-engine vllm \
+         --source huggingface && "$VENV_MINERU/bin/mineru-kit" models verify --tier "$MINERU_TIER"; then
+    touch "$models_marker"
+    mineru_ready=1
+  else
+    PENDING+=("MinerU's models: $VENV_MINERU/bin/mineru-kit models download --tier $MINERU_TIER --small-backend torch --vlm-engine vllm --source huggingface, then re-run this script")
+    echo "MinerU's models are not ready yet (see the list at the end)"
+  fi
+elif [ -f "$models_marker" ] && [ -d "$HOME/.mineru/models/MinerU-4_models_onnx" ] && [ -d "$HOME/.mineru/models/MinerU-4_models_torch" ]; then
   echo "models present"
   mineru_ready=1
 # The OCR step of a parse reads the ONNX repo whichever backend runs the layout models (found on the

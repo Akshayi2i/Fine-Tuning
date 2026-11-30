@@ -532,8 +532,8 @@ def _read_content(content: Any, what: str, task_id: str, page_count: int | None,
 # ---- MinerU 4.1 and later: the Tasks API of 4.1.0 -----------------------------------------------------------------
 #
 # From MinerU's docs (usage/tasks, reference/migration_4_1) and its own client example (tasks-curl.sh), read
-# 2026-11-30; not yet run against a real 4.1+ server - the OCR comparison on the pod is its first
-# (scripts/compare_ocr.py saves each answer as it came, to check this reading of it). A task is made with a JSON body
+# 2026-11-30; not yet run against a real 4.1+ server - `scripts/mineru_server.sh check --pdf` on the pod is its
+# first (it keeps the answer as it came, to check this reading of it). A task is made with a JSON body
 # naming each file and its size; the server answers with where to PUT the file's bytes (no completion call follows);
 # the task is polled; a finished file names a result_url, which returns a ZIP holding structured_content.json (and
 # markdown.md, middle_json.json, images/). Gone in 4.1: the upload in the POST, /v1/tasks/{id}/result, the top-level

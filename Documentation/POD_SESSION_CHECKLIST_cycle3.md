@@ -120,7 +120,11 @@ Read from the results:
 - [ ] Merchants dates read correctly (07/11/25 → 07/11/2025, not 2555).
 - [ ] Run 2 (2.48 MP): fewer misreads (WW534→WWS34, WCAI→WCA1)? how much slower?
 
-### 3b. OCR — 2 servers per GPU
+### 3b. OCR — 2 servers per GPU — NOT NEEDED for cycle 3
+
+Decision 2026-11-30: from cycle 3 Akshay's team delivers the OCR page files, so the
+pod no longer reads the training corpus by OCR and this speed-up has nothing to
+speed up. Kept for the record:
 
 Placement code is built (`i % gpu_count`); the expected ~1.5× speed‑up is
 **unmeasured.** Measure 4 vs 8 servers on the same documents before the cycle‑3
@@ -129,46 +133,34 @@ OCR run (cycle 2: 4 servers gave ~4.7 pages/s with GPU and CPU mostly idle).
 - [ ] Measure pages/s with `MINERU_SERVERS=4` vs `MINERU_SERVERS=8`; keep the
       faster one only if it actually helps.
 
-### 3c. OCR — MinerU 4.2.3 "standard" vs 4.0.12 "basic" (decision 2026-11-30)
+### 3c. OCR — the switch to MinerU 4.2.3 "standard" (decision 2026-11-30)
 
-Akshay agreed to move training and production to **MinerU 4.2.3 "standard"**
-if it is fast enough for production (a 200-page scan in 2 minutes on one H100,
-beside the model). This test decides it. Two GPUs, ~1–1.5 h with the install
-(the install is a first on a pod: unproven). Nothing in the pin changes.
+Akshay decided (no comparison test): training and production move from MinerU
+4.0.12 "basic" to **4.2.3 "standard"**. From cycle 3 his team delivers the OCR
+page files (one per page) with the PDFs and answer keys.
 
-The set (laptop, 169 MB, gitignored): `data/ocr_compare_set.zip` — the 9 v4 test
-policies + 2 long scans (~170 pages each), each PDF with its newest answer key.
-Copy it to `/workspace/` (e.g. `runpodctl send` / `scp`), then:
+**Timing rule:** production refuses a model trained on another OCR version than
+the one in `configs/shared/ocr.yaml`. The pin moves to 4.2.3 **when cycle 3
+training starts**, not before — moved earlier, a redeploy of production would
+refuse v4. Until then the scripts below run 4.0.12 exactly as before; they install
+and run 4.2.3 by themselves once the pin says 4.2.3.
 
-```bash
-cd /workspace && unzip -q ocr_compare_set.zip && cd /workspace/fine-tuning && git pull
-# The pinned 4.0.12 basic, one server on GPU 0, port 18001:
-MINERU_SERVERS=1 bash scripts/mineru_server.sh start
-# 4.2.3 standard in its own environment, GPU 1, port 18101:
-bash scripts/mineru_compare_server.sh install
-bash scripts/mineru_compare_server.sh start
-bash scripts/mineru_server.sh check --pdf /workspace/ocr_compare_set/policy_0081__hartford_wc_endo_4.pdf
-bash scripts/mineru_compare_server.sh check --pdf /workspace/ocr_compare_set/policy_0081__hartford_wc_endo_4.pdf
-# The comparison (detaches into tmux by itself):
-/workspace/venv/bin/python -m scripts.compare_ocr --set /workspace/ocr_compare_set --out /workspace/logs/ocr_compare \
-  --reader name=old,url=http://localhost:18001,version=4.0.12,tier=basic,gpu=0,token_file=/workspace/mineru-server/token.txt \
-  --reader name=new,url=http://localhost:18101,version=4.2.3,tier=standard,gpu=1,token_file=/workspace/mineru-423/token.txt
-# Afterwards, before training: both servers off.
-bash scripts/mineru_compare_server.sh stop && bash scripts/mineru_server.sh stop
-```
-
-Read from the table it prints (`/workspace/logs/ocr_compare/summary.json`):
-- [ ] **Quality:** "kept by the printed check" and "found on their page" — the
-      share of answer-key values each server's text holds on their pages. Higher wins.
-- [ ] **Speed:** "200-page scan, minutes" for `new`. Over ~2 min alone on the GPU
-      means it cannot fit production's target beside the model -> 4.2.3 **basic**
-      (the table fixes, today's speed).
-- [ ] **GPU memory peak** for `new`: what is left for the model on one H100 (80 GB).
-      MinerU's vLLM may reserve a share up front, so this can be its reservation,
-      not its need.
-- [ ] If `check` fails on the 4.2.3 server, read `/workspace/mineru-423/check-raw`
-      (its answer as it came): the 4.1 Tasks API client was built from the docs and
-      is run here for the first time.
+When cycle 3 starts (the 4.1+ path is from MinerU's docs and runs here first):
+- [ ] Laptop: `configs/shared/ocr.yaml` → `version: "4.2.3"`, `tier: standard`
+      (Claude makes this change on the go; it is pushed before the pod pulls).
+- [ ] Pod: `git pull`, then `bash scripts/pod_bootstrap.sh` — installs
+      `/workspace/venv-mineru-4.2.3` (`mineru[full]`, its own torch + vLLM) and the
+      standard models (`mineru-kit models download/verify`). The 4.0.12 environment
+      is left as it is.
+- [ ] Pod: `bash scripts/mineru_server.sh start`, then
+      `bash scripts/mineru_server.sh check --pdf <a small PDF>` — must report
+      version 4.2.3, tier standard. If the read fails, its answer as it came is in
+      `/workspace/mineru-server/check-raw`.
+- [ ] Speed: note the seconds per page from `check`. Production's target is a
+      200-page scan in 2 minutes on one H100 beside the model; if standard is far
+      off it, the fallback is 4.2.3 `basic` (one line in the pin).
+- [ ] On the day the cycle 3 model goes live: production's MinerU server is
+      upgraded to 4.2.3 standard at the same time.
 
 ---
 
@@ -205,7 +197,6 @@ The upload to Blob stays — the corpus has to persist there. Nothing to build.
 2. Served check §3a — this tells you whether cycle 3 should change data, model,
    or both. Do it early.
 3. The parallel/speed verifications §2 as part of a small dry run.
-4. OCR measurement §3b before the real OCR pass; the 4.2.3 comparison §3c
-   before Akshay's team makes the cycle 3 page files.
+4. The switch to MinerU 4.2.3 §3c when cycle 3 training starts (§3b not needed).
 5. At split time: the split decision §1 — **stop and confirm with Akshay** before
    re‑freezing.
