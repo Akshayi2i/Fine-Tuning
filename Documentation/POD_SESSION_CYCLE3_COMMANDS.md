@@ -1,0 +1,127 @@
+# Cycle 3 pod session — copy‑paste command sequence
+
+Companion to `POD_SESSION_CHECKLIST_cycle3.md` (that one explains *why*; this one is the *commands*).
+Written 2026-11-30. Qwen3‑VL‑8B, fresh‑from‑base, fast format.
+
+**How to read this:**
+- `<...>` is a placeholder you fill in (version, run name, a chosen number).
+- 🛑 **STOP** = do not run past here without the named decision / confirmation.
+- Times are IST; the pod clock is UTC.
+- Run everything with `/workspace/venv/bin/python` (a fresh container may not have `python` on PATH).
+
+```bash
+# Every session starts here
+cd /workspace/fine-tuning && git pull
+/workspace/venv/bin/python --version
+```
+
+---
+
+## 0. GPU health (never run on a hot card)
+
+```bash
+nvidia-smi --query-gpu=index,temperature.gpu,power.draw,clocks.sm --format=csv
+```
+Preflight (step 1b below) also fails on a throttled card automatically. If a card is hot/throttled, use
+another machine or exclude it: `export CUDA_VISIBLE_DEVICES=0,1,2` (drop the bad index).
+
+---
+
+## 1. 🛑 The split fix + re‑freeze (the blocker — do this WITH Akshay/Claude)
+
+The exact split moves depend on the new data, so **do not run this blind.** Ping Claude; we set the
+overrides and confirm the re‑freeze together (re‑freezing changes the yardstick — a major call).
+
+Decisions to make here, together (speed/cost review):
+- 🛑 **DECIDE** copies per real policy in the test set: **2 or 10** (#8).
+- 🛑 **DECIDE** `golden_noisy_share` / `run_to_run_share` (#9).
+
+Then, once the split + decisions are set:
+```bash
+# Build the corpus up to the split + audit (the exact prepare/override command is set with Claude)
+# ... prepare_bundles / split overrides for corpus <vN> ...
+
+# Re-freeze the new test split as the eval set (ONLY after the split is confirmed):
+/workspace/venv/bin/python -m orchestration.run freeze-eval-set --corpus <vN>
+/workspace/venv/bin/python -m orchestration.run freeze-eval-set --mark-reviewed
+```
+
+---
+
+## 1b. Preflight (checks GPU health, env, data, the corpus — minutes, no long GPU)
+
+```bash
+/workspace/venv/bin/python -m orchestration.preflight
+```
+- [ ] All checks PASS (or known WARN). A FAIL says what to do; fix before the long run.
+
+---
+
+## 2. OCR the cycle‑3 set
+
+🛑 Gated on the MinerU **4.2.3 vs 4.0.12** tier test (checklist §3c, the other session). Use the chosen
+tier's server. Already‑read documents are not re‑read, so a relabel needs no new OCR.
+
+---
+
+## 3. Benchmark, then tune the three throughput settings (review #4)
+
+```bash
+/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 30
+# reads benchmark.json: median/p90 step time, tokens/s, peak memory
+```
+Then edit `configs/training/unified.yaml` `batch:` ONE setting at a time
+(`vit_gradient_checkpointing`, `per_device_train_batch_size`, `dataloader_num_workers`), re‑benchmark,
+keep a setting only if median step time drops by more than the p90 − median spread.
+
+---
+
+## 4. Verify the built work on the pod (code‑complete, never run on hardware)
+
+```bash
+# Train/serve parity spikes (review §1a) — must pass on the CURRENT ms-swift pin
+/workspace/venv/bin/python scripts/phase0_spike.py --skip-mineru --out /workspace/logs/phase0
+#   look for: check_swift_row_format PASS, swift_image_budget PASS
+
+# Served accuracy check on the current model (B2 — data-vs-model read on the 95% gap)
+bash scripts/pod_run.sh start servedcheck -- env CUDA_VISIBLE_DEVICES=0 \
+  /workspace/venv/bin/python -m scripts.check_served_fixes \
+  --adapter adapters/scope/policy/v4 --out /workspace/logs/served_check_v4.json
+#   read: v4 served accuracy on the 9 real test docs vs 0.7778 / 0.8089 (>=0.90 data, 0.83-0.90 both, <0.83 design)
+```
+Gate batching, corpus‑copy (no re‑download), freeze‑in‑parallel and the shared queue are verified by
+watching the cycle run (step 5) — see checklist §2 for what "working" looks like.
+
+---
+
+## 5. Run cycle 3 (fresh from base, unattended, auto‑stops the pod)
+
+```bash
+bash scripts/pod_run.sh start cycle3 -- bash scripts/full_cycle.sh \
+  --after <import-run-name> --after <ocr-run-name> -- --fresh
+```
+- `--fresh` = train a new adapter on the base (cycle 3 must be fresh — prompt changed).
+- `full_cycle.sh` runs ingest → corpus → train → (freeze in parallel) → calibrate → gate → package,
+  then **stops the pod** (`FULL_CYCLE_STOP_POD=success`). To keep it up for debugging:
+  `FULL_CYCLE_STOP_POD=never bash scripts/full_cycle.sh ...`.
+- Watch it: `bash scripts/pod_run.sh status cycle3` and `bash scripts/cycle_status.sh`.
+
+**During the run — decide the 2.7‑pass stop (#3):** when checkpoint selection runs, compare the last
+checkpoint with the one before it; keep the 3‑pass schedule but stop at the 2.7 checkpoint if the last
+tenth gained nothing (cycle 2: 68.2% vs 68.1%).
+
+---
+
+## 6. After it finishes
+
+- [ ] The pod stopped itself (or stop it: `runpodctl stop pod $RUNPOD_POD_ID`).
+- [ ] Read the gate report from Blob; the adapter is packaged **not promoted** (shadow, then promote — a
+      person decides).
+- [ ] Each stage's `gpu_hours` / `cost_usd` are now in the run report (review #14).
+
+---
+
+## Not pod work (parallel, someone else)
+- Coverage‑meaning corrections — your coverage expert (reviewer brief in `Review Docs/`).
+- The MinerU tier test (feeds step 2) — the other session.
+- The copy/continue training A/Bs — after cycle 3, once the real test set is bigger.
