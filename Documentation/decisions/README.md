@@ -56,6 +56,7 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-11-25 | [Where documents may travel (review S9)](2026-11-25-where-documents-may-travel-review-s9.md) |
 | 2026-11-25 | [Where monitoring numbers go (review S4)](2026-11-25-where-monitoring-numbers-go-review-s4.md) |
 | 2026-11-25 | [Workers per GPU (review S2)](2026-11-25-workers-per-gpu-review-s2.md) |
+| 2026-11-30 | [Cycle 3 trains fresh from the base](2026-11-30-cycle-3-fresh-from-base.md) |
 
 ## Template
 
