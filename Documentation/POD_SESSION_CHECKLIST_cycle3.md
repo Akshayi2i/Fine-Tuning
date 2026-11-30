@@ -107,13 +107,18 @@ OCR run (cycle 2: 4 servers gave ~4.7 pages/s with GPU and CPU mostly idle).
 
 ---
 
-## 4. Still not built (optimization — time/cost, not correctness)
+## 4. Training corpus round trip — BUILT, just verify (optimization)
 
-- [ ] **Training upload→download round trip.** Per the record, the training stage
-      uploads the epoch files (~9.6 GB) to Blob and then downloads them straight
-      back (~1 h+ before the first step). Item 8 fixed the read side; confirm on
-      the pod whether the full round trip is gone, and if not, stage locally /
-      skip the round trip. Not blocking — it's wasted time, not a wrong answer.
+The ~9.6 GB "download the epoch files straight back from Blob" that cost ~20 min
+each at cycle 2 is **already fixed in code**: the corpus build saves a local copy
+on the pod's volume (`keep_corpus_copy`, pipeline_dag.py:1359-1362) and training
+reads that copy when its bytes match the blob (`_corpus_text`, stage_data.py:439).
+The upload to Blob stays — the corpus has to persist there. Nothing to build.
+
+- [ ] Confirm it works on the pod: during training start-up, look for the log line
+      `read <key> from this pod's copy`. If instead it downloads from Blob, the
+      MD5 check failed or the staging volume is not mounted — check
+      `paths.staging_root()` is on the volume.
 
 ---
 
