@@ -30,6 +30,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -42,6 +43,11 @@ WORKSPACE = Path(os.environ.get("FIDEON_WORKSPACE") or "/workspace")  # an empty
 #: Free GPU memory below this share of the card means something else holds it.
 MIN_FREE_GPU_SHARE = 0.9
 MIN_FREE_DISK_GB = 100
+#: GPU temperature (C): warn above the first, fail above the second. A card that
+#: throttles on heat reads at a fraction of its speed and drags the whole run
+#: (cycle 2: GPU 0 at 88 C / 615 MHz held two GPUs idle for hours - speed/cost
+#: review finding 1). An active thermal slowdown fails regardless of temperature.
+GPU_TEMP_WARN_C, GPU_TEMP_FAIL_C = 82.0, 90.0
 #: Share of documents set aside by the sequence caps above which the run would
 #: train on too little of the corpus to be worth it.
 WARN_REJECTED_SHARE, FAIL_REJECTED_SHARE = 0.05, 0.25
@@ -104,6 +110,53 @@ def check_gpu(results: list[Check]) -> None:
     except Exception as exc:  # noqa: BLE001 - e.g. a batch size the GPU count does not divide
         results.append(Check("training gpus", "FAIL", f"{type(exc).__name__}: {exc}"[:300],
                              "configs/training/unified.yaml: distributed.gpus / effective_batch_size"))
+
+
+def check_gpu_health(results: list[Check]) -> None:
+    """Each card's temperature, power and clocks. A card throttling on heat reads
+    at a fraction of its speed and drags the whole run, holding the other GPUs idle
+    (cycle 2: GPU 0 at 88 C / 615 MHz, hours lost). Fail on an active thermal
+    slowdown or a temperature over the hard limit, so the run does not start on a
+    bad card (speed/cost review finding 1). nvidia-smi only; a WARN off the pod."""
+    exe = shutil.which("nvidia-smi")
+    if not exe:
+        results.append(Check("gpu health", "WARN", "nvidia-smi not found (not on a pod?): temperature not checked",
+                             "run this on the pod before the long run"))
+        return
+    fields = ("index,temperature.gpu,power.draw,power.limit,clocks.sm,clocks.max.sm,"
+              "clocks_throttle_reasons.hw_thermal_slowdown,clocks_throttle_reasons.sw_thermal_slowdown")
+    try:
+        out = subprocess.run([exe, f"--query-gpu={fields}", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=30, check=True).stdout
+    except Exception as exc:  # noqa: BLE001 - a diagnostic, never the thing that fails the run by crashing
+        results.append(Check("gpu health", "WARN", f"nvidia-smi could not be read ({type(exc).__name__})",
+                             "check the driver / nvidia-smi by hand"))
+        return
+    hot, warm, lines = [], [], []
+    for row in out.strip().splitlines():
+        parts = [p.strip() for p in row.split(",")]
+        if len(parts) < 8:
+            continue
+        idx, temp, draw, limit, clk, clkmax, hw, sw = parts[:8]
+        throttled = hw.lower().startswith("active") or sw.lower().startswith("active")
+        try:
+            temp_c = float(temp)
+        except ValueError:
+            temp_c = 0.0
+        lines.append(f"{idx}: {temp}C {clk}/{clkmax}MHz {draw}/{limit}W" + (" THERMAL-THROTTLE" if throttled else ""))
+        if throttled or temp_c >= GPU_TEMP_FAIL_C:
+            hot.append(idx)
+        elif temp_c >= GPU_TEMP_WARN_C:
+            warm.append(idx)
+    detail = "; ".join(lines) or "no GPU rows read"
+    if hot:
+        results.append(Check("gpu health", "FAIL", f"GPU {hot} throttling on heat - {detail}",
+                             "let the card cool, move to another machine, or leave it out with "
+                             "CUDA_VISIBLE_DEVICES - a throttled card reads at about half speed"))
+        return
+    results.append(Check("gpu health", "WARN" if warm else "PASS",
+                         detail + (f" (GPU {warm} warm)" if warm else ""),
+                         "watch the warm card(s); they may throttle under load" if warm else ""))
 
 
 def check_packages(results: list[Check]) -> None:
@@ -385,6 +438,7 @@ def run_preflight(args: argparse.Namespace) -> tuple[list[Check], dict[str, Any]
 
     results: list[Check] = []
     _run("gpu", check_gpu, results)
+    _run("gpu health", check_gpu_health, results)
     _run("packages", check_packages, results)
     _run("base model", check_base_model, results)
     _run("config invariants", check_config, results)

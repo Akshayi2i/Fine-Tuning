@@ -4801,10 +4801,43 @@ def run_stages(ctx: StageContext, stages: Sequence[Stage], *, command: str = "fi
     return report
 
 
+#: Per-GPU-hour cost, for the money a stage spent (speed/cost review finding 14).
+#: $5.25 = the 4 x H200 pod's $21/h ÷ 4 (architecture v2.9 §14.2); override per pod.
+GPU_HOUR_USD = float(os.environ.get("FIDEON_GPU_HOUR_USD", "5.25"))
+_gpu_count_cache: list[int] = []
+
+
+def _visible_gpu_count() -> int:
+    """How many GPUs this process sees - the ones a stage actually bills for.
+    Honours CUDA_VISIBLE_DEVICES (evaluation runs on 3, training on 4), so the
+    cost is per stage, not per pod. Cached: constant within one run process."""
+    if _gpu_count_cache:
+        return _gpu_count_cache[0]
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if visible is not None and visible.strip():
+        count = len([x for x in visible.split(",") if x.strip()])
+    else:
+        try:
+            import torch
+            count = torch.cuda.device_count()
+        except Exception:  # noqa: BLE001 - off the pod there is no CUDA; cost is then just not recorded
+            count = 0
+    _gpu_count_cache.append(count)
+    return count
+
+
 def _timed(result: StageResult, began: float) -> StageResult:
     """``result`` with the stage's wall time since ``began`` - every attempt
-    included - in its data: what a run's time went on, measured, not guessed."""
-    result.data["wall_seconds"] = round(time.monotonic() - began, 1)
+    included - and, when GPUs are visible, its GPU-hours and dollar cost, so the
+    next review is a lookup not a reconstruction (finding 14). Measured, not guessed."""
+    wall = round(time.monotonic() - began, 1)
+    result.data["wall_seconds"] = wall
+    gpus = _visible_gpu_count()
+    if gpus:
+        gpu_hours = round(wall * gpus / 3600, 3)
+        result.data["gpus"] = gpus
+        result.data["gpu_hours"] = gpu_hours
+        result.data["cost_usd"] = round(gpu_hours * GPU_HOUR_USD, 2)
     return result
 
 

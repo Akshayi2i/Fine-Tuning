@@ -44,6 +44,35 @@ say() { echo "$(date -u '+%Y-%m-%d %H:%M:%S') UTC full_cycle: $*"; }
 # The value a short Python expression prints last (anything a library logs on stdout before it is ignored).
 value() { "$PY" -c "$1" "$tenant" | tail -1; }
 
+# A pod left running after the work ends still bills $21/h (speed/cost review finding 1). When the
+# cycle finishes, stop the pod - unless told not to. FULL_CYCLE_STOP_POD:
+#   success  (default) stop only on a clean finish; leave it up on failure so it can be debugged
+#   always             stop whatever the outcome
+#   never              never stop (run the stages piecemeal yourself)
+# Best-effort: a stop that cannot run never changes the cycle's own exit code.
+STOP_POD="${FULL_CYCLE_STOP_POD:-success}"
+stop_pod() {
+  local rc="$1"
+  case "$STOP_POD" in
+    never) return ;;
+    success)
+      if [ "$rc" != "0" ]; then
+        say "ended with exit $rc: leaving the pod up to debug (FULL_CYCLE_STOP_POD=always stops anyway)"
+        return
+      fi ;;
+  esac
+  if [ -z "${RUNPOD_POD_ID:-}" ]; then
+    say "would stop the pod but RUNPOD_POD_ID is not set; stop it by hand so it does not bill idle"; return
+  fi
+  if command -v runpodctl >/dev/null 2>&1; then
+    say "stopping the pod (runpodctl stop pod $RUNPOD_POD_ID) so it does not bill idle"
+    runpodctl stop pod "$RUNPOD_POD_ID" || say "runpodctl stop failed; stop the pod by hand"
+  else
+    say "runpodctl not found; stop the pod by hand so it does not bill idle"
+  fi
+}
+trap 'stop_pod $?' EXIT
+
 # 1. What must be finished first.
 for name in ${after[@]+"${after[@]}"}; do
   say "waiting for '$name' to finish"

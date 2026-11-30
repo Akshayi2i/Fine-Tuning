@@ -27,6 +27,10 @@ nvidia-smi --query-gpu=index,temperature.gpu,power.draw,clocks.sm --format=csv
 
 - [ ] All GPUs: reasonable temperature, full power, full clocks, no thermal slowdown.
 
+**Now automated (review #2):** `orchestration/preflight.py` runs this check itself and **fails** on an
+active thermal throttle or a card over 90 °C (warns at ≥ 82 °C), so a run will not start on a bad card.
+The manual command above is a backstop.
+
 ---
 
 ## 1. The split decision (correctness — do NOT skip)
@@ -176,6 +180,47 @@ The upload to Blob stays — the corpus has to persist there. Nothing to build.
       `read <key> from this pod's copy`. If instead it downloads from Blob, the
       MD5 check failed or the staging volume is not mounted — check
       `paths.staging_root()` is on the volume.
+
+---
+
+## 5. Speed/cost review items (2026-11-30)
+
+From the speed‑and‑cost review. The safe code changes are built; these are the pod steps and the
+decisions held for later.
+
+**Benchmark, then tune (review #4) — before the long run:**
+
+```bash
+/workspace/venv/bin/python -m training.train --corpus v<N> --out-version v<N> --benchmark-steps 30
+```
+
+- [ ] Read `benchmark.json` (median/p90 step time, tokens/s, peak memory) — this is the first real
+      measure of whether the GPUs are busy or waiting.
+- [ ] Then try the three `batch:` settings in `unified.yaml` **one at a time**
+      (`vit_gradient_checkpointing`, `per_device_train_batch_size`, `dataloader_num_workers`); keep a
+      setting only if the median step time drops by more than the p90 − median spread. Plan on ~15%.
+
+**Confirm the plumbing fixes (review #5–#7) — one retest each (already built):**
+
+- [ ] Gate reads several documents per call, not one at a time (§2).
+- [ ] Training reads the pod's own corpus copy, no re‑download (§4).
+
+**Now automatic — no action, just know:**
+
+- **Idle pod (review #1):** `full_cycle.sh` stops the pod when the cycle finishes.
+      `FULL_CYCLE_STOP_POD=success` (default) stops on a clean finish and leaves it up on failure to
+      debug; `always` stops either way; `never` keeps it up (use when running stages piecemeal).
+- **GPU health (review #2):** in `preflight` now (see §0).
+- **Cost (review #14):** each stage records `gpu_hours` and `cost_usd` in its run report
+      (rate `FIDEON_GPU_HOUR_USD`, default 5.25). Next cost review is a lookup.
+
+**Held for a decision (NOT now):**
+
+- [ ] **Stop at 2.7 passes (review #3):** keep the 3‑pass schedule; decide from this run's checkpoints
+      whether the last tenth was again worth nothing.
+- [ ] **Fewer test‑set copies / fewer reads (review #8, #9):** decided at the re‑freeze, with the full
+      data, together with the split decision (§1).
+- [ ] **The gambles (copies per epoch, continue, 4B):** a call after these fixes, after cycle 3.
 
 ---
 

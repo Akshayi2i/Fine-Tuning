@@ -160,3 +160,23 @@ def test_a_tenant_goes_to_every_step(tmp_path):
 def test_an_unknown_option_is_refused_before_anything_runs(tmp_path):
     code, calls, out = _run(tmp_path, "--fresh")
     assert code == 2 and calls == [] and "finetune's options go after --" in out
+
+
+def test_the_pod_is_stopped_when_the_cycle_finishes(tmp_path):
+    """On a clean finish, full_cycle stops the pod so it does not bill idle (speed/cost review finding 1)."""
+    (tmp_path / "runpodctl").write_text('#!/usr/bin/env bash\necho "runpodctl $*" >> "$S/calls"\n')
+    code, calls, out = _run(tmp_path, "-- --fresh",
+                            env='PATH="$S:$PATH" RUNPOD_POD_ID=pod123',
+                            before='chmod +x "$S/runpodctl"')
+    assert code == 0, out
+    assert any("runpodctl stop pod pod123" in c for c in calls), calls
+    assert "stopping the pod" in out
+
+
+def test_the_pod_is_left_up_when_told_never(tmp_path):
+    (tmp_path / "runpodctl").write_text('#!/usr/bin/env bash\necho "runpodctl $*" >> "$S/calls"\n')
+    code, calls, _out = _run(tmp_path, "-- --fresh",
+                             env='PATH="$S:$PATH" RUNPOD_POD_ID=pod123 FULL_CYCLE_STOP_POD=never',
+                             before='chmod +x "$S/runpodctl"')
+    assert code == 0
+    assert not any("runpodctl stop" in c for c in calls)

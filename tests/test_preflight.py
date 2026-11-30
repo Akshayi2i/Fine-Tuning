@@ -16,6 +16,43 @@ def _statuses(results):
     return {c.name: c.status for c in results}
 
 
+def _gpu_health(monkeypatch, rows: str | None):
+    """Run check_gpu_health with nvidia-smi stubbed to print `rows` (None = not found)."""
+    monkeypatch.setattr(P.shutil, "which", lambda _: None if rows is None else "/usr/bin/nvidia-smi")
+    if rows is not None:
+        monkeypatch.setattr(P.subprocess, "run",
+                            lambda *a, **k: SimpleNamespace(stdout=rows, returncode=0))
+    results: list = []
+    P.check_gpu_health(results)
+    return results[0]
+
+
+def test_gpu_health_passes_a_cool_card(monkeypatch):
+    check = _gpu_health(monkeypatch, "0, 61, 420, 700, 1980, 1980, Not Active, Not Active\n")
+    assert check.status == "PASS"
+
+
+def test_gpu_health_fails_a_thermally_throttled_card(monkeypatch):
+    # The cycle-2 symptom: hot and running at a fraction of full clock, slowdown active.
+    check = _gpu_health(monkeypatch, "0, 88, 300, 700, 615, 1980, Active, Not Active\n")
+    assert check.status == "FAIL" and "GPU ['0']" in check.detail and "half speed" in check.fix
+
+
+def test_gpu_health_fails_over_the_hard_temperature(monkeypatch):
+    check = _gpu_health(monkeypatch, "0, 92, 600, 700, 1800, 1980, Not Active, Not Active\n")
+    assert check.status == "FAIL"
+
+
+def test_gpu_health_warns_a_warm_card(monkeypatch):
+    check = _gpu_health(monkeypatch, "0, 84, 500, 700, 1900, 1980, Not Active, Not Active\n")
+    assert check.status == "WARN"
+
+
+def test_gpu_health_warns_when_nvidia_smi_is_absent(monkeypatch):
+    check = _gpu_health(monkeypatch, None)
+    assert check.status == "WARN" and "not on a pod" in check.detail
+
+
 def test_azure_needs_write_overwrite_read_and_delete():
     results = []
     P.check_blob(BlobClient(backend=InMemoryBackend(), container="training-data"), results)

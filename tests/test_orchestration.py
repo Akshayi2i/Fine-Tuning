@@ -2653,3 +2653,28 @@ def test_in_process_off_the_pod_is_still_refused(tmp_path):
                                   volume_mount=str(tmp_path / "no-such-mount"), git_commit="abc1234")
     with pytest.raises(PodLaunchError, match="no staging volume attached"):
         controller.launch(controller.spec_for("training"))
+
+
+def test_timed_records_gpu_hours_and_cost(monkeypatch):
+    """A stage records its GPU-hours and dollar cost when GPUs are visible, so the
+    next cost review is a lookup, not a reconstruction (speed/cost review finding 14)."""
+    import time as _t
+
+    from orchestration import pipeline_dag as D
+
+    monkeypatch.setattr(D, "_visible_gpu_count", lambda: 4)
+    monkeypatch.setattr(D, "GPU_HOUR_USD", 5.25)
+    result = D._timed(D.StageResult("training", "completed"), _t.monotonic() - 3600)  # ~1 wall hour
+    assert result.data["gpus"] == 4
+    assert abs(result.data["gpu_hours"] - 4.0) < 0.05        # 1 h x 4 GPUs
+    assert abs(result.data["cost_usd"] - 21.0) < 0.3         # 4 GPU-hours x $5.25
+
+
+def test_timed_records_no_cost_without_gpus(monkeypatch):
+    import time as _t
+
+    from orchestration import pipeline_dag as D
+
+    monkeypatch.setattr(D, "_visible_gpu_count", lambda: 0)
+    result = D._timed(D.StageResult("corpus", "completed"), _t.monotonic() - 10)
+    assert "wall_seconds" in result.data and "cost_usd" not in result.data
