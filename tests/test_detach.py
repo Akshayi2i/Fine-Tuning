@@ -129,6 +129,8 @@ QUICK = {
     "testing/write_speed_probe.py",
     # Lists, or copies then deletes, a few hundred small Blob files: seconds, and watched, since it moves data.
     "scripts/archive_storage.py",
+    # Counts empty vs stated rows in an epoch file and prints the shares: seconds, no GPU, reads a local file.
+    "scripts/count_empty_rows.py",
 }
 
 #: The Azure service's processes: each is its container's main process, so it

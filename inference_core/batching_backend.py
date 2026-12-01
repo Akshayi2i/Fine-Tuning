@@ -3,7 +3,8 @@
 The in-process vLLM engine (``model_runner.VLLMBackend``) runs a call to its end and cannot take a request while
 another runs, so the golden eval read one document at a time on it (``golden_eval.documents_in_flight``), and a
 document's page groups seldom filled a call: cycle 2's gate read ~17 page groups a minute per GPU against ~30 rows a
-minute in checkpoint selection, ~10.5 hours for the frozen set on three GPUs.
+minute in checkpoint selection - 7 h 33 m for the frozen set on three GPUs (architecture v2.9 §14.2, the measured
+value; an earlier "~10.5 hours" here and in unified.yaml was a stale estimate that the 17/min rate does not fit).
 
 :class:`BatchingBackend` wraps such an engine. :meth:`~BatchingBackend.submit` queues a request and returns its
 future at once, so several documents are read side by side (``supports_submit``) and serving sends each page group

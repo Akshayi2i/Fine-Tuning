@@ -318,7 +318,9 @@ evaluation:
   golden_documents_in_flight: 4
   # The in-process engine runs a call to its end, so it read one document at
   # a time and a document's page groups seldom filled a call (cycle 2's gate:
-  # ~17 page groups a minute per GPU, ~10.5 h). On, the gate reads
+  # ~17 page groups a minute per GPU, 7 h 33 m on 3 GPUs - architecture v2.9
+  # §14.2, the measured value; an earlier "~10.5 h" here was a stale estimate).
+  # On, the gate reads
   # golden_documents_in_flight documents side by side through
   # inference_core.batching_backend, their page groups sent together in calls
   # of up to 96. What each request is answered with does not change.
