@@ -29,19 +29,32 @@ another machine or exclude it: `export CUDA_VISIBLE_DEVICES=0,1,2` (drop the bad
 
 ## 1. 🛑 The split fix + re‑freeze (the blocker — do this WITH Akshay/Claude)
 
-The exact split moves depend on the new data, so **do not run this blind.** Ping Claude; we set the
-overrides and confirm the re‑freeze together (re‑freezing changes the yardstick — a major call).
+**The fix itself is already done for the current data** (5 user‑approved moves in `data/split_overrides.csv`,
+2026‑11‑23: US Underwriters boppr, Main Street America autob, ShelterPoint health). `scripts.split_leaks`
+confirms *no insured has real documents in more than one split*. What remains is: confirm it on the FINAL
+cycle‑3 data, make sure the overrides reach the pod, decide the two yardstick settings, and re‑freeze.
 
-Decisions to make here, together (speed/cost review):
-- 🛑 **DECIDE** copies per real policy in the test set: **2 or 10** (#8).
-- 🛑 **DECIDE** `golden_noisy_share` / `run_to_run_share` (#9).
-
-Then, once the split + decisions are set:
+**Step A — confirm the split is clean on the final data (laptop or pod; golds only, no PDF/storage):**
 ```bash
-# Build the corpus up to the split + audit (the exact prepare/override command is set with Claude)
-# ... prepare_bundles / split overrides for corpus <vN> ...
+python -m scripts.split_leaks --input <cycle3-data-dir>
+#   expect: "No insured has real documents in more than one split."
+#   if it lists leaks, let it propose moves:  --write data/split_overrides.csv  then review (keep approved only)
+```
 
-# Re-freeze the new test split as the eval set (ONLY after the split is confirmed):
+**Step B — ⚠ the overrides file is GITIGNORED** (`data/split_overrides.csv`), so `git pull` does NOT bring
+it to the pod. Copy it to the pod, or regenerate it on the pod with the `--write` command above and
+re‑confirm it matches the approved moves. `prepare_bundles` reads it from `data/split_overrides.csv`.
+
+**Step C — 🛑 DECIDE the two yardstick settings (change the frozen set, so decide once, here):**
+- copies per real policy in the test set: **2 or 10** (#8);
+- `golden_noisy_share` / `run_to_run_share` (#9).
+
+**Step D — build the corpus (applies the overrides) then re‑freeze (pod; needs PyMuPDF; 🛑 confirm with
+Claude before freezing — it sets the permanent yardstick):**
+```bash
+# corpus build up to the split is the finetune stages 1-4 (prepare_bundles applies data/split_overrides.csv):
+/workspace/venv/bin/python -m orchestration.run finetune --version <vN> --to-stage dataset_build --fresh
+# then re-freeze the new test split as the eval set:
 /workspace/venv/bin/python -m orchestration.run freeze-eval-set --corpus <vN>
 /workspace/venv/bin/python -m orchestration.run freeze-eval-set --mark-reviewed
 ```
