@@ -66,13 +66,25 @@ tier's server. Already‑read documents are not re‑read, so a relabel needs no
 
 ## 3. Benchmark, then tune the three throughput settings (review #4)
 
+**Self‑guiding loop** — each benchmark prints `next experiment: <the one setting to change>` and writes
+it to `benchmark.json`. Accuracy is untouched (same training, just less idle GPU); the "~15%" is a guess
+the benchmark replaces with a number.
+
 ```bash
 /workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 30
-# reads benchmark.json: median/p90 step time, tokens/s, peak memory
+# prints: median / p90 s-per-step, tokens/s, peak memory, and  next experiment: <change this>
 ```
-Then edit `configs/training/unified.yaml` `batch:` ONE setting at a time
-(`vit_gradient_checkpointing`, `per_device_train_batch_size`, `dataloader_num_workers`), re‑benchmark,
-keep a setting only if median step time drops by more than the p90 − median spread.
+
+The loop:
+1. Run the benchmark above. Note the **median s/step** and the **p90 − median spread**.
+2. Do what `next experiment:` says — change that **one** setting in `configs/training/unified.yaml`
+   under `batch:` (order it walks: `vit_gradient_checkpointing: false` →
+   `per_device_train_batch_size: 2` if memory allows → `dataloader_num_workers: 4` → `8`).
+3. Re‑run the benchmark. **Keep** the setting only if the median step time dropped by more than the
+   previous p90 − median spread; otherwise set it back.
+4. Repeat until it prints "every lever of the measurement plan is set".
+
+- [ ] Record the settings you kept and the before/after median s/step.
 
 ---
 
