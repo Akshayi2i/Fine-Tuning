@@ -57,10 +57,20 @@ Then, once the split + decisions are set:
 
 ---
 
-## 2. OCR the cycle‑3 set
+## 2. OCR — done in data prep, NOT on the pod
 
-🛑 Gated on the MinerU **4.2.3 vs 4.0.12** tier test (checklist §3c, the other session). Use the chosen
-tier's server. Already‑read documents are not re‑read, so a relabel needs no new OCR.
+From cycle 3, OCR is delivered with the data, not run on the paid pod. In data prep, your team produces
+per document: the page images (`page_N.png`) + per‑page MinerU markdown (`page_N.md`) + the gold JSON,
+from the **same MinerU version production serves** (pinned in `configs/shared/ocr.yaml`; 4.2.3 per §3c).
+Import it BEFORE the pod cycle:
+
+```bash
+python -m data_pipeline.ingestion.import_prepared \
+  --input <dir-of-prepared-docs> --doc-type policy --mineru-version <the pin, e.g. 4.2.3>
+```
+
+The pod cycle then has **no OCR stage**. Parity is enforced: `import_prepared` requires the MinerU
+version, and the serving endpoint refuses to start if its OCR version does not match the corpus pin.
 
 ---
 
@@ -135,5 +145,5 @@ tenth gained nothing (cycle 2: 68.2% vs 68.1%).
 
 ## Not pod work (parallel, someone else)
 - Coverage‑meaning corrections — your coverage expert (reviewer brief in `Review Docs/`).
-- The MinerU tier test (feeds step 2) — the other session.
+- OCR + prepared‑data import (§2) — done in data prep before the pod cycle, not on the pod.
 - The copy/continue training A/Bs — after cycle 3, once the real test set is bigger.
