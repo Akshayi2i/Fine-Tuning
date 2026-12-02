@@ -21,6 +21,8 @@ from data_pipeline.ocr import mineru_version as mv
 from data_pipeline.ocr import run_mineru
 from data_pipeline.ocr.run_mineru import PageOutput
 
+pytestmark = pytest.mark.usefixtures("mineru_40_pin")   # fake servers speak the MinerU 4.0 Tasks API
+
 FIXTURE_OCR = Path(__file__).resolve().parent / "fixtures" / "ocr"
 
 

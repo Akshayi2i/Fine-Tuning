@@ -9,6 +9,8 @@ import pytest
 from common.config import ocr_every_page
 from scripts.served_adapter import ServedAdapterError, assert_ocr_pin
 
+pytestmark = pytest.mark.usefixtures("mineru_40_pin")   # fake servers speak the MinerU 4.0 Tasks API
+
 pymupdf = pytest.importorskip("pymupdf")
 
 PIN = {"version": "4.0.12", "tier": "basic"}

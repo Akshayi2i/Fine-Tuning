@@ -10,15 +10,24 @@
 # it, and a task read by another version is refused. The in-process MinerU 3.4.5
 # (run_mineru.MinerUEngine) stays for a corpus already read by it.
 #
+# Decision 2026-12-02 (user: "4.2.3 standard everywhere"): MinerU 4.2.3, tier
+# standard, for training and production alike, from cycle 3 on. It replaces
+# 4.0.12 basic, which v4 was trained on: production refuses a release trained
+# on another version or tier (contracts.served_release.assert_ocr_pin), so v4
+# cannot be redeployed against this pin. 4.1 and later are installed, run and
+# called the 4.1 way (scripts/pod_bootstrap.sh, scripts/mineru_server.sh,
+# adapters.mineru_api protocol "4.1"), not yet run on a pod.
+#
 # The server's address and token are not configuration but environment:
 # MINERU_URL and MINERU_TOKEN (FIDEON_REMOTE_TOKEN when unset).
 
 served_mineru:
   # What the server must report as its parser_version.
-  version: "4.0.12"
+  version: "4.2.3"
   # Its quality/speed trade-off; part of the pin, since another tier reads a
-  # page with other models. `basic`: its local lightweight models.
-  tier: basic
+  # page with other models. `standard`: small models plus a VLM for tables and
+  # hard regions (`basic`, 4.0.12's: its local lightweight models only).
+  tier: standard
 
 # Read every page by OCR - a scan and a PDF with a text layer ("hybrid") alike.
 # Decision 2026-10-27: production takes scanned and hybrid policies, and the

@@ -15,6 +15,8 @@ from inference_core.model_runner import STOPPED_REPEATING, ModelRunnerError
 from inference_core.openai_backend import OpenAIChatBackend, chat_messages, repeating_tail
 from inference_core.runner_config import RunnerConfig
 
+pytestmark = pytest.mark.usefixtures("mineru_40_pin")   # fake servers speak the MinerU 4.0 Tasks API
+
 ANSWER = '{"policy": {"policy_number": {"raw": "PA-1", "parsed": "PA-1", "page_ref": [1]}}}'
 #: An answer stuck in a loop: the same row, on and on, to the token limit.
 LOOP_ROW = '{"raw": "Comprehensive", "parsed": "Comprehensive", "page_ref": [3]}, '
@@ -611,7 +613,7 @@ def test_the_ocr_stage_finds_the_served_minerU_in_the_environment(monkeypatch):
     monkeypatch.setenv("MINERU_TOKEN", "tok")
     engine = ServedMinerUEngine.from_environment()
     assert engine.reader.mineru_url.endswith("proxy.runpod.net") and engine.reader.token == "tok"
-    assert engine.environment().mineru_version == served_mineru()["version"] == "4.0.12"
+    assert engine.environment().mineru_version == served_mineru()["version"]
 
 
 def test_pages_never_leave_this_machine_unencrypted():

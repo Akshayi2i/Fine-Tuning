@@ -12,7 +12,7 @@
 #   2. .env: fills the pod's keys without touching any value already set
 #   3. /workspace/venv      training + serving (torch 2.8, ms-swift, vLLM 0.11, flash-attn)
 #   4. /workspace/venv-mineru4  the OCR server: the MinerU version and tier pinned in
-#                           configs/shared/ocr.yaml (4.0.12, basic), with the torch the
+#                           configs/shared/ocr.yaml (4.2.3, standard since 2026-12-02), with the torch the
 #                           training lock pins, so it reads pages on the GPU. Its own
 #                           environment: MinerU's dependencies are kept apart from vLLM.
 #   5. that server's models for the pinned tier

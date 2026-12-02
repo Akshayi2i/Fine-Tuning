@@ -19,6 +19,8 @@ from data_pipeline.ocr.served_ocr import ServedOcr, ServedOcrError
 from inference_core.model_runner import DEADLINE_CUT, STREAM_CUT, Generation, ModelRunnerError
 from inference_core.runner_config import RunnerConfig
 
+pytestmark = pytest.mark.usefixtures("mineru_40_pin")   # fake servers speak the MinerU 4.0 Tasks API
+
 PIN = "4.0.12"
 
 

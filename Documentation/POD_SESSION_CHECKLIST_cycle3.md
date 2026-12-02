@@ -143,15 +143,16 @@ Akshay decided (no comparison test): training and production move from MinerU
 4.0.12 "basic" to **4.2.3 "standard"**. From cycle 3 his team delivers the OCR
 page files (one per page) with the PDFs and answer keys.
 
-**Timing rule:** production refuses a model trained on another OCR version than
-the one in `configs/shared/ocr.yaml`. The pin moves to 4.2.3 **when cycle 3
-training starts**, not before — moved earlier, a redeploy of production would
-refuse v4. Until then the scripts below run 4.0.12 exactly as before; they install
-and run 4.2.3 by themselves once the pin says 4.2.3.
+**The pin moved on 2026-12-02** (Akshay: "4.2.3 standard everywhere"):
+`configs/shared/ocr.yaml` says `version: "4.2.3"`, `tier: standard`. Production
+refuses a model trained on another OCR version or tier, so **v4 (4.0.12 basic)
+can no longer be redeployed against this code**; the running production service
+is untouched until it is redeployed. The scripts below install and run 4.2.3
+because the pin says so.
 
-When cycle 3 starts (the 4.1+ path is from MinerU's docs and runs here first):
-- [ ] Laptop: `configs/shared/ocr.yaml` → `version: "4.2.3"`, `tier: standard`
-      (Claude makes this change on the go; it is pushed before the pod pulls).
+On the pod (the 4.1+ path is from MinerU's docs and runs here first):
+- [x] Laptop: `configs/shared/ocr.yaml` → `version: "4.2.3"`, `tier: standard`
+      (done 2026-12-02).
 - [ ] Pod: `git pull`, then `bash scripts/pod_bootstrap.sh` — installs
       `/workspace/venv-mineru-4.2.3` (`mineru[full]`, its own torch + vLLM) and the
       standard models (`mineru-kit models download/verify`). The 4.0.12 environment

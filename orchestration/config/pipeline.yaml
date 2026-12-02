@@ -60,7 +60,7 @@ defaults:
   seed: 42
   # Documents the OCR stage reads at once against the served MinerU (stage 2's
   # --ocr-workers; run_mineru --workers). 1 reads one at a time; 4 is a good
-  # start against a dedicated MinerU 4.0.12/basic. The in-process MinerU reads one.
+  # start against a dedicated MinerU at the pin (configs/shared/ocr.yaml). The in-process MinerU reads one.
   ocr_workers: 1
 
 continued_training:

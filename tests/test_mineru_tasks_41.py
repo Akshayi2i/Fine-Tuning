@@ -180,3 +180,11 @@ def test_a_page_the_result_leaves_out_is_refused(serve):
 def test_an_unknown_api_is_refused():
     with pytest.raises(MinerUApiError, match="unknown MinerU Tasks API"):
         ocr_via_api(b"%PDF", "http://127.0.0.1:9", "tok", protocol="4.5")
+
+
+def test_the_shipped_pin_is_minerU_4_2_3_standard_and_speaks_the_41_api():
+    """Decision 2026-12-02: MinerU 4.2.3, tier standard, everywhere (training and production)."""
+    from common.config import served_mineru
+
+    assert served_mineru() == {"version": "4.2.3", "tier": "standard"}
+    assert protocol_for(served_mineru()["version"]) == "4.1"

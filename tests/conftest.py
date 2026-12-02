@@ -49,3 +49,13 @@ def _format_profile(request, monkeypatch):
 
         profile = marker.args[0]
         monkeypatch.setattr(common.config, "shared_format_config", lambda: {"profile": profile})
+
+
+@pytest.fixture
+def mineru_40_pin(monkeypatch):
+    """The OCR pin as it stood until 2026-12-02 (MinerU 4.0.12, tier basic), for the tests whose fake
+    MinerU servers speak the 4.0 Tasks API. The shipped pin (4.2.3 standard) speaks 4.1's
+    (tests/test_mineru_tasks_41.py); every caller reads the pin when called, so patching the function is enough."""
+    import common.config
+
+    monkeypatch.setattr(common.config, "served_mineru", lambda: {"version": "4.0.12", "tier": "basic"})

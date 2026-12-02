@@ -300,7 +300,7 @@ def _add_finetune_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--ocr-workers", dest="ocr_workers", type=int, default=None,
                         help="documents the OCR stage reads at once against the served MinerU "
                              "($MINERU_URL); default pipeline.yaml defaults.ocr_workers (1). 4 is a good "
-                             "start against a dedicated MinerU 4.0.12/basic")
+                             "start against a dedicated MinerU at the configs/shared/ocr.yaml pin")
     parser.add_argument("--fresh", action="store_true",
                         help="train from the base model, not the promoted adapter (after a data "
                              "deletion, or to reset drift); a cycle continues the promoted one "

@@ -9,6 +9,8 @@ import pytest
 from artifact_registry.blob_client import BlobClient, InMemoryBackend
 from scripts import served_adapter as sa
 
+pytestmark = pytest.mark.usefixtures("mineru_40_pin")   # fake servers speak the MinerU 4.0 Tasks API
+
 PIN = {"mineru_version": "4.0.12", "ocr_device": "cuda"}
 ADAPTER = "adapters/scope/policy/v3/run-1/final"
 

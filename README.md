@@ -213,7 +213,7 @@ bash scripts/pod_bootstrap.sh
 It checks the GPU, the `/workspace` mount and 150 GB free; fills `.env`
 (`RUNPOD_VOLUME_MOUNT=/workspace`, `HF_HOME`, `MINERU_TOOLS_CONFIG_JSON`) without
 overwriting a value you set; builds **two environments** on the volume (training, and the
-MinerU 4.0.12 OCR server with its models, both read from `configs/shared/ocr.yaml` and the
+MinerU OCR server pinned in `configs/shared/ocr.yaml` (4.2.3, standard) with its models, both read from that pin and the
 training lock); downloads the base model at
 the pinned revision into `/workspace/models`; and runs the Phase 0 spike. It ends
 with a list of anything still to do (the Blob login, MinerU's weights).
@@ -221,7 +221,7 @@ with a list of anything still to do (the Blob login, MinerU's weights).
 | Environment | For | Why separate |
 |---|---|---|
 | `/workspace/venv` | training, `finetune`, `package`, serving (torch 2.8, ms-swift, vLLM 0.11, flash-attn) | |
-| `/workspace/venv-mineru4` | the OCR server: the MinerU version and tier pinned in `configs/shared/ocr.yaml` (4.0.12, basic), on the GPU through the torch the training lock pins | MinerU's dependency set (its own onnxruntime, layout and OCR runtimes) is kept apart from the training stack |
+| `/workspace/venv-mineru-4.2.3` | the OCR server: the MinerU version and tier pinned in `configs/shared/ocr.yaml` (4.2.3, standard), installed as `mineru[full]` (its own torch and vLLM) and run as `mineru-kit api-server`; a 4.0.x pin used `/workspace/venv-mineru4` and `mineru-api` | MinerU's dependency set (its own torch, vLLM and OCR runtimes) is kept apart from the training stack |
 
 Everything is on `/workspace` because the container disk is wiped when the pod
 stops. For Blob, prefer a SAS login (`AZURE_STORAGE_ACCOUNT_URL` +
@@ -233,7 +233,7 @@ account SAS, which reaches the raw PDFs from every pod that holds it. Keep each 
 the first `;` or `&` (the bootstrap checks `export` and indented lines too, and lists
 half a SAS login under "Still to do").
 
-**OCR is part of the pipeline, through the served MinerU 4.0.12 (`configs/shared/ocr.yaml`)**: a corpus read by
+**OCR is part of the pipeline, through the served MinerU pinned in `configs/shared/ocr.yaml` (4.2.3, standard)**: a corpus read by
 another MinerU version or tier is refused at corpus build, at preflight and at promotion. The bootstrap
 installs that MinerU as a server on the training pod, and the OCR stage runs it itself: when documents still need
 reading it starts the servers (`scripts/mineru_server.sh start`: one per GPU, ports 18001 up, all listed in
@@ -256,7 +256,7 @@ version, freezes that version's test split when no eval set is frozen (and copie
 bash scripts/pod_run.sh start cycle2 -- bash scripts/full_cycle.sh --after importc2 --after ocrloop -- --skip-ingest --fresh
 ```
 
-A `MINERU_URL` that is not this machine's (a dedicated MinerU 4.0.12/basic on another pod, not production's) is used as
+A `MINERU_URL` that is not this machine's (a dedicated MinerU at the pin on another pod, not production's) is used as
 it is and never stopped. `bash scripts/mineru_server.sh start | check [--pdf FILE] | stop` runs the server by hand,
 for a check before the first run. The in-process MinerU 3.4.5 can no longer produce a trainable corpus, and the
 bootstrap no longer builds it. The delivered batch is imported once, before this:
@@ -287,7 +287,7 @@ Linux x86-64 / Python 3.11, so a pod set up next month runs the same stack.
 | Environment | torch | Key pins |
 |---|---|---|
 | train (`/workspace/venv`) | 2.8.0 (CUDA 12.8) | vLLM 0.11.0, transformers 4.57.6, ms-swift 3.12.6, flash-attn 2.8.3 (pinned; check its prebuilt wheel on the pod, or it compiles for 30-60 min) |
-| mineru4 (`/workspace/venv-mineru4`) | the training lock's (2.8.0) | mineru 4.0.12, as pinned in `configs/shared/ocr.yaml`; torch backend on the GPU |
+| mineru (`/workspace/venv-mineru-4.2.3`) | MinerU's own (from `mineru[full]`) | mineru 4.2.3 `[full]`, as pinned in `configs/shared/ocr.yaml`; vLLM for the standard tier, on the GPU |
 | serve | 2.8.0 | identical to train for every package they share |
 | quantize | 2.8.0 | llmcompressor 0.9 |
 
@@ -698,7 +698,7 @@ The extraction routine runs on Azure (a job per PDF: upload, queue, worker, JSON
 plain servers, a stock vLLM and a MinerU 4 API, reached over HTTPS. No code of ours runs on RunPod. Three
 things hold that together:
 
-- **One MinerU for training and serving.** `configs/shared/ocr.yaml` pins the served MinerU (4.0.12, tier `basic`).
+- **One MinerU for training and serving.** `configs/shared/ocr.yaml` pins the served MinerU (4.2.3, tier `standard`, since 2026-12-02; v4 was trained on 4.0.12 `basic`).
   The training corpus is OCR'd through the same server (`MINERU_URL`, `MINERU_TOKEN`; `run_mineru --mineru-url`,
   or the pipeline's preprocessing stage when `MINERU_URL` is set), and every served document is too; a task read
   by another version or tier is refused. A corpus read in-process by MinerU 3.4.5 is read again first.
