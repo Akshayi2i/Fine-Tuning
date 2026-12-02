@@ -82,13 +82,20 @@ def classify(records: list[dict[str, Any]], pages_by_document: dict[str, dict[An
 def summarise(classified: list[dict[str, Any]]) -> dict[str, Any]:
     by_field: dict[str, Counter] = {}
     by_document: dict[str, Counter] = {}
+    by_line: dict[str, Counter] = {}
     for r in classified:
         by_field.setdefault(field_pattern(str(r.get("field_path", ""))), Counter())[r["verdict"]] += 1
         by_document.setdefault(str(r.get("source_id", "")), Counter())[r["verdict"]] += 1
+        by_line.setdefault(str(r.get("lob") or "unknown"), Counter())[r["verdict"]] += 1
     return {
         "total": len(classified),
         "by_verdict": dict(Counter(r["verdict"] for r in classified).most_common()),
         "by_field": {k: dict(v.most_common()) for k, v in sorted(by_field.items(), key=lambda i: -sum(i[1].values()))},
+        # Per line of business (FT-06/FT-03 step 4): "not printed" is the real
+        # invention; "printed" is a gold/matching problem. The line is on each
+        # record the gate wrote; "unknown" when a report did not keep it.
+        "by_line": {k: dict(v.most_common())
+                    for k, v in sorted(by_line.items(), key=lambda i: -sum(i[1].values()))},
         "by_document": {k: dict(v.most_common()) for k, v in sorted(by_document.items())},
     }
 
@@ -101,6 +108,9 @@ def render(classified: list[dict[str, Any]]) -> str:
            "\nBy document"]
     out += [f"  {name:28} " + ", ".join(f"{k} {v}" for k, v in counts.items())
             for name, counts in summary["by_document"].items()]
+    out.append("\nBy line of business (not printed = the real invention; printed = a gold/matching problem)")
+    out += [f"  {name:16} " + ", ".join(f"{k} {v}" for k, v in counts.items())
+            for name, counts in summary["by_line"].items()]
     out.append("\nBy field (most first)")
     out += [f"  {name:50} " + ", ".join(f"{k} {v}" for k, v in counts.items())
             for name, counts in list(summary["by_field"].items())[:20]]
@@ -266,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--show", metavar="SOURCE_ID", default=None,
                         help="one document side by side: the gold's rows, and what the document prints that "
                              "the gold does not hold, with the text around each")
+    parser.add_argument("--lob", default=None, help="only this line of business (e.g. wc, bopgl); default all")
     args = parser.parse_args(argv)
 
     if args.file:
@@ -281,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         pages, golds = _golds_and_pages(args.tenant)
     classified = classify(invented(records), pages)
+    if args.lob:
+        classified = [r for r in classified if str(r.get("lob") or "").lower() == args.lob.lower()]
     if args.review_csv:
         rows = review_rows(classified, pages)
         write_review(args.review_csv, rows)

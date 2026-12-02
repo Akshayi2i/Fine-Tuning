@@ -60,6 +60,30 @@ def test_the_summary_counts_by_verdict_field_and_document():
     assert "printed nowhere" in text and "Hired Auto Liability" in text
 
 
+def test_the_summary_breaks_invented_values_down_by_line_of_business():
+    rows = classify([
+        {**_r("p1", "coverages[0].coverage_name", "Hired Auto Liability"), "lob": "wc"},               # not printed
+        {**_r("p1", "coverages[1].coverage_name", "Damages to premises rented to you"), "lob": "wc"},  # printed
+        {**_r("p1", "coverages[2].coverage_name", "Flood Endorsement Extension"), "lob": "bopgl"},     # not printed
+    ], PAGES)
+    summary = summarise(rows)
+    assert summary["by_line"]["wc"] == {"not printed": 1, "printed": 1}
+    assert summary["by_line"]["bopgl"] == {"not printed": 1}
+    assert "By line of business" in render(rows)
+
+
+def test_the_lob_filter_narrows_every_count_to_one_line(tmp_path, capsys):
+    report = {"policy": {"all": {"error_records": [
+        {**_r("p1", "coverages[0].coverage_name", "Hired Auto Liability"), "lob": "wc"},
+        {**_r("p1", "coverages[1].coverage_name", "Flood Endorsement Extension"), "lob": "bopgl"}]}}}
+    (tmp_path / "r.json").write_text(json.dumps(report), encoding="utf-8")
+    (tmp_path / "p.json").write_text(json.dumps(PAGES), encoding="utf-8")
+    assert main(["--file", str(tmp_path / "r.json"), "--pages", str(tmp_path / "p.json"),
+                 "--lob", "wc", "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["total"] == 1 and out["by_line"] == {"wc": {"not printed": 1}}
+
+
 def test_the_script_reads_a_downloaded_report_and_pages(tmp_path, capsys):
     report = {"policy": {"all": {"error_records": [_r("p1", "coverages[0].coverage_name", "Hired Auto Liability"),
                                                    _r("p1", "coverages[0].limit", "5", cls="omission")]}}}

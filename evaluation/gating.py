@@ -39,7 +39,8 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Sequence
+import os
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -224,8 +225,68 @@ PILOT_FLOORS: dict[str, float] = {
     # No ceiling on hallucination_rate and no floor on run_to_run_agreement yet:
     # the user sets them after the first measured run (decision 2026-10-24).
     # Until then each is held to non-inferiority with the promoted release
-    # alone, and a first measurement passes on it.
+    # alone, and a first measurement passes on it. The value, once chosen, is
+    # read from config (:func:`absolute_floors`), not written here, so these two
+    # ship UNSET and the gate is unchanged until a number is set (FT-03).
 }
+
+#: The two gating metrics whose absolute threshold the user sets after the first
+#: measured run (decision 2026-10-24), and which kind of bound it is. They are
+#: deliberately absent from :data:`PILOT_FLOORS` (ship UNSET): while unset each
+#: is held to non-inferiority with the promoted release alone, and the decision
+#: report says the bound is "not set". A value is set through config
+#: (:func:`configured_thresholds`), never by editing this file, and a decision
+#: page records the number chosen.
+AWAITING_ABSOLUTE_THRESHOLD: dict[str, str] = {
+    "hallucination_rate": "ceiling",        # lower_is_better: candidate must be <= it
+    "run_to_run_agreement": "floor",        # higher_is_better: candidate must be >= it
+}
+
+#: The config variable that sets each (unset by default). Documented in
+#: ``.env.example``. A rate in [0, 1]; anything else is refused loudly, because a
+#: gate threshold read wrong is worse than one left unset.
+_THRESHOLD_ENV: dict[str, str] = {
+    "hallucination_rate": "FIDEON_HALLUCINATION_RATE_CEILING",
+    "run_to_run_agreement": "FIDEON_RUN_TO_RUN_AGREEMENT_FLOOR",
+}
+
+
+def configured_thresholds(env: Mapping[str, str] | None = None) -> dict[str, float]:
+    """The absolute thresholds set through config for the metrics that ship unset
+    (:data:`AWAITING_ABSOLUTE_THRESHOLD`).
+
+    Empty while unset, so the gate behaves exactly as before until the user sets
+    a number. A value that is not a finite rate in [0, 1] is refused with a
+    :class:`GateError`, not ignored: a ceiling read as ``"high"`` or ``1.5`` must
+    stop the gate, not pass every release.
+    """
+    source = os.environ if env is None else env
+    out: dict[str, float] = {}
+    for metric, var in _THRESHOLD_ENV.items():
+        raw = source.get(var)
+        if raw is None or str(raw).strip() == "":
+            continue
+        try:
+            value = float(raw)
+        except (TypeError, ValueError) as exc:
+            raise GateError(
+                f"{var}={raw!r} is not a number. It sets {metric}'s "
+                f"{AWAITING_ABSOLUTE_THRESHOLD[metric]}, which must be a rate in [0, 1]."
+            ) from exc
+        if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+            raise GateError(
+                f"{var}={raw!r} is out of range. {metric}'s "
+                f"{AWAITING_ABSOLUTE_THRESHOLD[metric]} must be a rate in [0, 1]."
+            )
+        out[metric] = value
+    return out
+
+
+def absolute_floors(env: Mapping[str, str] | None = None) -> dict[str, float]:
+    """:data:`PILOT_FLOORS` plus any threshold set through config for the two
+    metrics that ship unset. Identical to ``PILOT_FLOORS`` while unset, so the
+    gate's default behaviour is unchanged until a number is set."""
+    return {**PILOT_FLOORS, **configured_thresholds(env)}
 
 #: Non-inferiority margins in absolute units (arch v2.1 §15.5). Per metric,
 #: because a 1pp drop on identifiers is a different event from 1.5pp on names:
@@ -407,6 +468,11 @@ class MetricVerdict:
         parts = [f"{self.name}: {self.candidate:.4f}"]
         if self.floor is not None:
             parts.append(f"floor {self.floor:.4f} {'✓' if self.meets_floor else '✗'}")
+        elif self.name in AWAITING_ABSOLUTE_THRESHOLD:
+            # The user has not set this one's absolute bound yet (decision
+            # 2026-10-24): it is held to non-inferiority alone, and a reader must
+            # not take the missing bound for a passed one.
+            parts.append(f"{AWAITING_ABSOLUTE_THRESHOLD[self.name]} not set")
         if self.interval is not None:
             parts.append(self.interval.describe().split(": ", 1)[1])
         elif self.current is not None:
@@ -729,7 +795,10 @@ def promotion_gate(
         )
         current_metrics, per_document = None, None
     baseline = current_metrics or {}
-    floor_table = dict(PILOT_FLOORS) if floors is None else floors
+    # The two metrics that ship unset get their absolute bound from config when
+    # the user has set one (:func:`absolute_floors`); identical to PILOT_FLOORS
+    # until then, so an unconfigured gate is unchanged.
+    floor_table = absolute_floors() if floors is None else floors
     not_applicable = not_applicable_for()
     samples = per_document or {}
 
