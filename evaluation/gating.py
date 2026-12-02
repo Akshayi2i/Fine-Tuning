@@ -288,6 +288,36 @@ def absolute_floors(env: Mapping[str, str] | None = None) -> dict[str, float]:
     gate's default behaviour is unchanged until a number is set."""
     return {**PILOT_FLOORS, **configured_thresholds(env)}
 
+
+#: The config variable that sets the minimum number of REAL test policies a line
+#: must have before its score is reported at production tier (decision 2026-11-25
+#: review S7, FT-02). Unset by default: while unset there is no minimum (the
+#: 2026-11-04 rule still stands) and ``scripts/eval_set_power.py`` says so. The
+#: number per line is the user's to set, from the per-line counts that tool
+#: prints. Nothing enforces it yet - the tier check that uses it is a later,
+#: separately-tested change - so reading it here changes no gate behaviour.
+_REAL_TEST_POLICY_FLOOR_ENV = "FIDEON_REAL_TEST_POLICY_FLOOR"
+
+
+def real_test_policy_floor(env: Mapping[str, str] | None = None) -> int | None:
+    """The minimum real test policies per line set through config, or ``None``
+    while unset. A value that is not a non-negative whole number is refused, not
+    ignored."""
+    source = os.environ if env is None else env
+    raw = source.get(_REAL_TEST_POLICY_FLOOR_ENV)
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError) as exc:
+        raise GateError(
+            f"{_REAL_TEST_POLICY_FLOOR_ENV}={raw!r} is not a whole number. It sets the minimum real "
+            "test policies a line needs before its score is reported at production tier."
+        ) from exc
+    if value < 0:
+        raise GateError(f"{_REAL_TEST_POLICY_FLOOR_ENV}={raw!r} must be zero or more.")
+    return value
+
 #: Non-inferiority margins in absolute units (arch v2.1 §15.5). Per metric,
 #: because a 1pp drop on identifiers is a different event from 1.5pp on names:
 #: a wrong policy number is a wrong extraction, a slightly-off entity name is

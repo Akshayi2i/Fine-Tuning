@@ -131,6 +131,8 @@ QUICK = {
     "scripts/archive_storage.py",
     # Counts empty vs stated rows in an epoch file and prints the shares: seconds, no GPU, reads a local file.
     "scripts/count_empty_rows.py",
+    # Reads one stored eval report and prints a per-line sample-size table: seconds, no model, no GPU.
+    "scripts/eval_set_power.py",
 }
 
 #: The Azure service's processes: each is its container's main process, so it
