@@ -373,30 +373,47 @@ def documents(answers: list[dict[str, Any]], pages: dict[str, dict[Any, str]]) -
     return out
 
 
-def sort_run(records: list[dict[str, Any]], docs: dict[tuple[str, str], Document]) -> list[dict[str, Any]]:
+def sort_run(records: list[dict[str, Any]], docs: dict[tuple[str, str], Document],
+             lob_by_source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Each record with its ``cause`` and ``why``, and a resolved ``lob`` (the line of business). The line is
+    taken from the record when the report carries it, else from ``lob_by_source`` (built from the run's rows),
+    so the per-line view works whether or not the stored report kept the line on each failing field."""
+    lob_by_source = lob_by_source or {}
     out = []
     for record in records:
         doc = docs.get((record.get("source_id"), record.get("modality_mode")))
         cause, why = sort_record(record, doc)
-        out.append({**record, "cause": cause, "why": why})
+        lob = record.get("lob") or lob_by_source.get(record.get("source_id"))
+        out.append({**record, "cause": cause, "why": why, "lob": lob})
     return out
 
 
-def summary(sorted_records: list[dict[str, Any]], examples: int = 3) -> dict[str, Any]:
+def summary(sorted_records: list[dict[str, Any]], examples: int = 3, fields_per_line: int = 8) -> dict[str, Any]:
     by_class = Counter(r["cause"] for r in sorted_records)
     by_document: dict[str, Counter] = defaultdict(Counter)
     by_field: dict[str, Counter] = defaultdict(Counter)
     by_why: dict[str, Counter] = defaultdict(Counter)
+    line_class: dict[str, Counter] = defaultdict(Counter)
+    line_field: dict[str, Counter] = defaultdict(Counter)
     shown: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in sorted_records:
         by_document[str(r.get("source_id"))][r["cause"]] += 1
         by_field[field_pattern(str(r.get("field_path", "")))][r["cause"]] += 1
         by_why[r["cause"]][r["why"]] += 1
+        lob = str(r.get("lob") or "unknown")
+        line_class[lob][r["cause"]] += 1
+        line_field[lob][field_pattern(str(r.get("field_path", "")))] += 1
         if len(shown[r["cause"]]) < examples:
             shown[r["cause"]].append({k: r.get(k) for k in ("source_id", "field_path", "expected", "got", "why")})
+    by_line = {lob: {"total": sum(line_class[lob].values()),
+                     "by_class": {c: line_class[lob][c] for c in CLASSES if line_class[lob].get(c)},
+                     "top_fields": [{"field": f, "errors": n}
+                                    for f, n in line_field[lob].most_common(fields_per_line)]}
+               for lob in sorted(line_class, key=lambda name: -sum(line_class[name].values()))}
     return {"failing_fields": len(sorted_records),
             "by_class": {c: by_class.get(c, 0) for c in CLASSES},
             "by_why": {c: dict(by_why[c].most_common()) for c in CLASSES if by_why[c]},
+            "by_line": by_line,
             "by_document": {d: dict(c) for d, c in sorted(by_document.items())},
             "by_field": {f: dict(c) for f, c in sorted(by_field.items(), key=lambda kv: -sum(kv[1].values()))},
             "examples": {c: shown[c] for c in CLASSES if shown[c]}}
@@ -414,6 +431,12 @@ def render(report: dict[str, Any], fields: int = 20) -> str:
         out.append(f"  {cause:<22} {count:>5}  ({100 * count / total:.0f}%)")
         for why, n in (report["by_why"].get(cause) or {}).items():
             out.append(f"      {n:>5}  {why}")
+    out.append("\nBy line of business (cause letters: " + ", ".join(f"{c[:1]}={c[3:]}" for c in CLASSES) + ")")
+    for lob, info in report.get("by_line", {}).items():
+        out.append(f"  {lob:<12} {info['total']:>5}  "
+                   + ", ".join(f"{c[:1]} {n}" for c, n in sorted(info["by_class"].items())))
+        for row in info["top_fields"]:
+            out.append(f"         {row['errors']:>5}  {row['field']}")
     out.append("\nBy document")
     for document, counts in report["by_document"].items():
         out.append(f"  {document:<14} " + ", ".join(f"{c[:1]} {n}" for c, n in sorted(counts.items())))
@@ -434,12 +457,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--errors", required=True, help="the whole-document report (score_on_training_docs .errors.json)")
     parser.add_argument("--answers", required=True, help="the run's rows (.answers.jsonl)")
     parser.add_argument("--pages", required=True, help="JSON {source_id: {page: text}}")
+    parser.add_argument("--lob", default=None, help="only this line of business (e.g. wc, bopgl); default all")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     records, _metrics = collect(json.loads(Path(args.errors).read_text(encoding="utf-8")))
     answers = [json.loads(line) for line in Path(args.answers).read_text(encoding="utf-8").splitlines() if line.strip()]
     pages = json.loads(Path(args.pages).read_text(encoding="utf-8"))
-    report = summary(sort_run(records, documents(answers, pages)))
+    lob_by_source = {row.get("source_id"): row.get("lob")
+                     for a in answers if isinstance(row := a.get("row"), dict) and row.get("lob")}
+    sorted_records = sort_run(records, documents(answers, pages), lob_by_source)
+    if args.lob:
+        sorted_records = [r for r in sorted_records if str(r.get("lob") or "").lower() == args.lob.lower()]
+    report = summary(sorted_records)
     print(json.dumps(report, indent=1, ensure_ascii=False, default=str) if args.json else render(report))
     return 0
 

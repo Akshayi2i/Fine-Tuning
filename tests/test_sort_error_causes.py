@@ -136,6 +136,43 @@ def test_the_command_reads_a_runs_files_and_reports_by_cause(tmp_path, capsys):
     assert report["by_document"]["policy_0003"] == {GOLD_GAP: 1, GOLD_NOT_PRINTED: 1}
 
 
+def test_the_report_breaks_misses_down_by_line_of_business(tmp_path, capsys):
+    """FT-06's per-line view: each line of business gets its own count by cause and its worst fields, and
+    --lob narrows every section to one line. The line is backfilled from the run's rows when the stored
+    error records do not carry it (as here)."""
+    answer_a = {"coverages": [_coverage("Damages to premises rented to you")]}      # printed, not in the gold
+    gold_b = {"policy": {"policy_number": _env("PX-999", 1)}}                        # gold value printed nowhere
+    errors = {"model_version": "v4", "subsets": [{"subset": "full", "error_records": [
+        {"source_id": "policy_0003", "modality_mode": "image_only", "field_path": "coverages[1].coverage_name",
+         "expected": None, "got": "Damages to premises rented to you", "error_class": "invented"},
+        {"source_id": "policy_0009", "modality_mode": "image_only", "field_path": "policy.policy_number",
+         "expected": "PX-999", "got": None, "error_class": "omission"}]}]}
+    rows = [
+        {"row": {"source_id": "policy_0003", "modality_mode": "image_only", "doc_type": "policy", "lob": "bopgl"},
+         "gold": GOLD, "answer": answer_a, "error": None},
+        {"row": {"source_id": "policy_0009", "modality_mode": "image_only", "doc_type": "policy", "lob": "gl"},
+         "gold": gold_b, "answer": {}, "error": None}]
+    pages = {"policy_0003": {str(k): v for k, v in PAGES.items()},
+             "policy_0009": {str(k): v for k, v in PAGES.items()}}
+    (tmp_path / "e.json").write_text(json.dumps(errors), encoding="utf-8")
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    (tmp_path / "p.json").write_text(json.dumps(pages), encoding="utf-8")
+    argv = ["--errors", str(tmp_path / "e.json"), "--answers", str(tmp_path / "a.jsonl"),
+            "--pages", str(tmp_path / "p.json")]
+
+    assert main(argv + ["--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["by_line"]["bopgl"]["by_class"] == {GOLD_GAP: 1}
+    assert report["by_line"]["gl"]["by_class"] == {GOLD_NOT_PRINTED: 1}
+    assert report["by_line"]["bopgl"]["top_fields"][0] == {"field": "coverages[].coverage_name", "errors": 1}
+
+    assert main(argv + ["--lob", "bopgl", "--json"]) == 0
+    only = json.loads(capsys.readouterr().out)
+    assert only["failing_fields"] == 1
+    assert only["by_class"][GOLD_GAP] == 1 and only["by_class"][GOLD_NOT_PRINTED] == 0
+    assert list(only["by_line"]) == ["bopgl"]
+
+
 def test_window_rows_are_merged_per_document_and_mode_and_cut_off_pages_are_kept():
     from common.schema_sections import group_names
     from scripts.sort_error_causes import documents
