@@ -1,3 +1,10 @@
+# RETIRED - NOT THE MinerU WE USE. MinerU 3.4.5 is the old in-process OCR (retired
+# October 2026, kept only for a corpus it already read). The MinerU actually used,
+# in training AND production, is the served one pinned in configs/shared/ocr.yaml
+# (MinerU 4.2.3, tier standard, since 2026-12-02): scripts/pod_bootstrap.sh installs
+# it as `mineru[full]==<pinned version>` in its own environment, and production's
+# MinerU server on RunPod is installed by the team at the same version and tier.
+#
 # OCR pod (stage 2): MinerU 3.4 (pipeline backend) on CUDA, plus Blob access and page rendering.
 #
 #   bash scripts/setup_pod.sh ocr

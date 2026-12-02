@@ -39,6 +39,11 @@ data = [
     "PyMuPDF>=1.24,<1.25",
 ]
 
+# RETIRED - NOT THE MinerU WE USE: this extra is the old in-process MinerU 3.4.5 (retired October
+# 2026, kept only for a corpus it already read). The MinerU used in training and production is the
+# served one pinned in configs/shared/ocr.yaml (4.2.3, tier standard, since 2026-12-02), installed
+# by scripts/pod_bootstrap.sh as `mineru[full]==<pinned version>`, not from this file.
+#
 # MinerU, for stage 2 (OCR): the 3.4 line, its pipeline backend (layout, PP-OCRv6
 # OCR and table models; no vision-language model). The code imports `mineru` and
 # reads its version into every ocr_meta.json - the model learns how MinerU formats
