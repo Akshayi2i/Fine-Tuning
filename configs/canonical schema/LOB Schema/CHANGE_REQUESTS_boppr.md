@@ -87,3 +87,10 @@ Same as CR-BOPGL-09: `Maximizer`, `Select Choice Plus`, `Policy Protector Pack` 
 See CR-BOPGL-07, CR-BOPGL-08 and CR-BOPGL-11: the same findings apply to boppr.
 
 **CR-BOPPR-11. Coverage-code aliases from the G1 scanned and hybrid seeds. Approved by the project owner and resolved in boppr 2.3.0 (26 October 2026).** Management liability codes and two aliases; see CHANGELOG_boppr.md.
+
+**CR-BOPPR-12. Second-pass businessowners rows (schema owner). Applied in boppr 2.8.0 (29 November 2026).**
+The Nor-Guard apartment buildings rows (tenant move back, tenants' property legal liability, lock-out or sale removal
+and disposal liability, awnings) and the Hartford `Property Coverages Added` rows (cloud service interruption,
+electronic vandalism, telephone fraud) got codes on both businessowners lines with counterpart keys. `BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY`
+is kept apart from `BOPPR_TENANTS_LEGAL_LIABILITY` (different insured interest); a reviewer who reads them as one should merge by alias, not by
+removing a code. Nothing held.

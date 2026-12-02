@@ -5,9 +5,13 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.2.0 (29 November 2026, additive; source data Final / UAT I&K Final): three new codes (PA_AGGREGATE_WORK_LOSS,
+# PA_AGGREGATE_OTHER_NECESSARY_EXPENSES, PA_DISAPPEARING_DEDUCTIBLE) and printed coverage names as aliases of existing codes.
+# 1.3.0 (29 November 2026, additive; corpus audit, second pass on top of 1.6.0; common model 1.7.0): new code
+# PA_ACCIDENT_FORGIVENESS (NYCM, Progressive).
 lob: personal_auto
-schema_version: 1.1.0
-common_model_version: 1.0.0
+schema_version: 1.3.0
+common_model_version: 1.7.0
 code_prefix: PA_
 codes:
 - code: PA_ACCIDENTAL_DEATH_BENEFIT
@@ -18,6 +22,18 @@ codes:
   - per_person
   - other
   carriers: 1
+# 29 November 2026 (corpus audit, second pass): new code.
+- code: PA_ACCIDENT_FORGIVENESS
+  name: Accident forgiveness
+  aliases:
+  - Accident Forgiveness
+  - ACCIDENT FORGIVENESS PLUS
+  - Small Accident Forgiveness
+  - Large Accident Forgiveness
+  default_limit_types: []
+  carriers: 2
+  note: No limit; presence goes in included and a printed level (e.g. PLUS) in qualifier. Motorcycle prints the same
+    feature (MC_ACCIDENT_FORGIVENESS); a shared code is not proposed.
 - code: PA_ADDITIONAL_DEATH_BENEFITS
   name: ADDITIONAL DEATH BENEFITS
   aliases:
@@ -44,6 +60,10 @@ codes:
   - Apip - Other Expense
   - Added Personal Injury Protection (APIP)
   - Additional Personal Injury Protection (APIP)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - APIP
+  - ADDITIONAL MONTHLY WORK LOSS
+  - ADDITIONAL OTHER NECESSARY EXPENSES
   default_limit_types:
   - per_occurrence
   - per_person
@@ -70,6 +90,9 @@ codes:
   - AGGREGATE NO FAULT BENEFITS AVAILABLE
   - Aggregate No-Fault Coverage
   - Total No-Fault Benefits Available
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Total Aggregate PIP
+  - Aggregate PIP Benefits
   default_limit_types:
   - aggregate
   - per_person
@@ -80,6 +103,24 @@ codes:
   replaces_draft_codes:
   - PA_TOTAL_NO_FAULT_BENEFITS
   - X_PIP
+# 29 November 2026 (source data Final / UAT I&K Final): new code.
+- code: PA_AGGREGATE_OTHER_NECESSARY_EXPENSES
+  name: Aggregate other necessary expenses (New York no-fault)
+  aliases:
+  - AGGREGATE OTHER NECESSARY EXPENSES
+  default_limit_types:
+  - aggregate
+  carriers: 1
+  note: The aggregate of the basic and additional PIP other-necessary-expenses limits, printed as a row of its own with its limit (NYCM), as PA_AGGREGATE_DEATH_BENEFITS is.
+# 29 November 2026 (source data Final / UAT I&K Final): new code.
+- code: PA_AGGREGATE_WORK_LOSS
+  name: Aggregate work loss (New York no-fault)
+  aliases:
+  - AGGREGATE WORK LOSS
+  default_limit_types:
+  - aggregate
+  carriers: 1
+  note: The aggregate of the basic and additional PIP monthly work loss limits, printed as a row of its own with its limit (NYCM), as PA_AGGREGATE_DEATH_BENEFITS is.
 - code: PA_AGREED_VALUE
   name: Agreed value (classic auto)
   aliases:
@@ -100,6 +141,16 @@ codes:
   - per_occurrence
   - other
   carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code.
+- code: PA_DISAPPEARING_DEDUCTIBLE
+  name: Disappearing / diminishing deductible (deductible savings benefit)
+  aliases:
+  - Deductible Savings Benefit (DSB)
+  - Deductible Savings Benefit
+  default_limit_types:
+  - other
+  carriers: 1
+  note: 'Shared code requested (X_DISAPPEARING_DEDUCTIBLE, as CR-OM-05): ocean_marine and recreational_vehicle print the same feature.'
 - code: PA_EXCESS_EQUIPMENT
   name: EXCESS EQUIPMENT
   aliases:
@@ -137,6 +188,9 @@ codes:
   - No deductible for glass
   - FULL GLASS
   - Full Coverage Window Glass- New York
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Comprehensive Window Glass
+  - Glass Deductible
   default_limit_types: []
   carriers: 3
   replaces_draft_codes:
@@ -341,6 +395,8 @@ codes:
   - MEDICAL PAYMENTS
   - Medical Expense Limit
   - Medical Payments - each person
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Med Payments
   default_limit_types:
   - per_occurrence
   - per_person
@@ -361,6 +417,17 @@ codes:
   - Work Loss Benefit
   - Basic Personal Injury Protection (PIP)
   - Personal Injury Protection (PIP)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Mandatory (Basic) PIP
+  - Mandatory Personal Protection (PIP)
+  - Mandatory Basic Economic Loss
+  - Maximum Monthly Work Loss
+  - Monthly Work Loss
+  - Work Loss - 3 Year Limit
+  - Other Necessary Expenses
+  - Other Necessary Expenses (per day)
+  - Other Reasonable & Necessary Expenses (per day)
+  - Other Expenses
   default_limit_types:
   - aggregate
   - per_person
@@ -381,6 +448,8 @@ codes:
   - TRAVEL - TRANSPORTATION EXPENSES (FAMILY PLUS)
   - Travel Protection - Transportation Expenses
   - Rental
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - TRANSPORTATION EXPENSES COVERAGE
   default_limit_types:
   - aggregate
   - per_accident
@@ -420,6 +489,9 @@ codes:
   - Supplementary Uninsured Motorist
   - Supplemental Uninsured Motorists (SUM)
   - Supplementary Uninsured/Underinsured Motorist (SUM)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Supp UM/UIM
+  - Uninsured/Underinsured Motorist (SUM)
   default_limit_types:
   - per_person
   - per_accident
@@ -448,6 +520,11 @@ codes:
   - Liability To Others
   - Liability - Bodily Injury
   - Liability - Property Damage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Liab BI
+  - Liab PD
+  - BODILY INJURY - EACH PERSON
+  - PROPERTY DAMAGE - EACH ACCIDENT
   default_limit_types:
   - per_person
   - per_accident

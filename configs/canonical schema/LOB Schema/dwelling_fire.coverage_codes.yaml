@@ -5,11 +5,30 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.2.0 (29 November 2026, additive; source data Final / UAT I&K Final, 31 dwelling fire documents of 5 carriers):
+# nine new codes (DF_AUTOMATIC_INCREASE, DF_DISAPPEARING_DEDUCTIBLE, DF_PERSONAL_PROPERTY_REPLACEMENT_COST,
+# DF_PREMISES_LIABILITY_ENDORSEMENT, DF_PRIVATE_STRUCTURES_SPECIFIED, DF_UNDERGROUND_UTILITY_LINE, DF_VIP_ENDORSEMENT,
+# DF_WATER_DAMAGE_HIGHER_LIMITS, shared X_ADDITIONAL_INSURED) and printed-name aliases of 5 existing codes. Nothing is
+# removed or renamed.
+# 1.3.0 (29 November 2026, additive; corpus audit, second pass on top of 1.2.0): DF_FLOOD and DF_EARTH_MOVEMENT
+# (Spinnakar landlord binder, printed Excluded), DF_MOLD (Fortegra); printed-name aliases from Spinnakar and USLI
+# (Spinnakar `Service Line Coverage` is an alias of DF_UNDERGROUND_UTILITY_LINE). Common model 1.7.0.
 lob: dwelling_fire
-schema_version: 1.1.0
-common_model_version: 1.0.0
+schema_version: 1.3.0
+common_model_version: 1.7.0
 code_prefix: DF_
 codes:
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_AUTOMATIC_INCREASE
+  name: Automatic increase in insurance (inflation guard)
+  aliases:
+  - Auto Increase in Insurance
+  - SM-26 Automatic Increase, ACV
+  - SM-26 Automatic Increase, RC
+  - MM FL-10 (7/22) Automatic Increase in Insurance - 3 Percent
+  - INFLATION GUARD
+  default_limit_types: []
+  carriers: 4
 - code: DF_CONDOMINIUM_SHARED_OWNERSHIP
   name: Condominiums and Shared Ownership Housing
   aliases:
@@ -23,9 +42,12 @@ codes:
   - Coverage A - Residence
   - Coverage A RESIDENCE FIRE
   - Residence
+  # 29 November 2026 (corpus audit, second pass):
+  - Dwelling Limit
+  - Coverage A Dwelling
   default_limit_types:
   - per_occurrence
-  carriers: 4
+  carriers: 6
   replaces_draft_codes:
   - HO_COV_A
 - code: DF_COV_B
@@ -36,6 +58,9 @@ codes:
   - Other Structures
   - Coverage B - Private Structures
   - Related Private Structures - Specified
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Coverage B - Other Structures
+  - Coverage B - Related Private Structures on the Premises
   default_limit_types:
   - per_occurrence
   carriers: 3
@@ -48,9 +73,11 @@ codes:
   - Coverage C - Personal Property
   - Coverage C PERSONAL PROPERTY FIRE
   - Personal Property
+  # 29 November 2026 (corpus audit, second pass):
+  - Contents Coverage
   default_limit_types:
   - per_occurrence
-  carriers: 4
+  carriers: 5
   replaces_draft_codes:
   - HO_COV_C
 - code: DF_COV_L
@@ -60,12 +87,34 @@ codes:
   - Coverage L - Premises Liability
   - Premises Liability
   - Coverage L - Farm Premises Liability Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Coverage L - OLT - Premises Liability
+  - Coverage L - Premises Liability Coverage
+  # 29 November 2026 (corpus audit, second pass):
+  - Coverage L - Personal Liability
   default_limit_types:
   - per_occurrence
-  carriers: 3
+  carriers: 4
   note: 'Not X_PERSONAL_LIABILITY: the dwelling fire seeds print premises liability, not personal liability.'
   replaces_draft_codes:
   - X_PERSONAL_LIABILITY
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_DISAPPEARING_DEDUCTIBLE
+  name: Disappearing Deductible
+  aliases:
+  - Disappearing Deductible
+  - MM FL-39 (7/22) Disappearing Deductible
+  default_limit_types: []
+  carriers: 1
+# 29 November 2026 (corpus audit, second pass): new code
+- code: DF_EARTH_MOVEMENT
+  name: Earth Movement Coverage
+  aliases:
+  - Earth Movement Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  note: Printed Excluded on the Spinnakar landlord binder (Coverage Selected grid, deductible row).
 - code: DF_EC_LOSS_OF_USE
   name: Extended coverage - Additional Living Expense / Loss of Rent
   aliases:
@@ -90,6 +139,16 @@ codes:
   - EC - Residence
   default_limit_types: []
   carriers: 1
+# 29 November 2026 (corpus audit, second pass): new code
+- code: DF_FLOOD
+  name: Flood Coverage
+  aliases:
+  - Flood Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  note: Printed Excluded (with a Coverage Selected Y/N grid and a deductible row) on the Spinnakar landlord binder; the excluded
+    state is the comparison value (ValueState excluded). Counterpart of homeowners HO_INLAND_FLOOD.
 - code: DF_INCIDENTAL_BUSINESS
   name: Incidental Business Activities
   aliases:
@@ -103,6 +162,45 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 29 November 2026 (corpus audit, second pass): new code
+- code: DF_MOLD
+  name: Limited mold coverage
+  aliases:
+  - Limit for Mold when it is related to an Insured Loss
+  default_limit_types:
+  - sublimit
+  carriers: 1
+  note: Fortegra prints `$5,000 Limit for Mold when it is related to an Insured Loss. Must Be Reported Within 6 Months of
+    the Insured Loss.`; the amount is the limit, the reporting condition is wording. No shared X_ fungi code exists (homeowners
+    has HO_FUNGI_REMEDIATION).
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_PERSONAL_PROPERTY_REPLACEMENT_COST
+  name: Personal property replacement cost
+  aliases:
+  - Replacement Cost Provision (Coverage C - Personal Property)
+  - MM FL-55 (7/22) Replacement Cost Provision (Coverage C - Personal Property)
+  - Coverage C- Personal Property Replacement Cost
+  default_limit_types: []
+  carriers: 2
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_PREMISES_LIABILITY_ENDORSEMENT
+  name: Premises liability coverage form (owners, landlords and tenants)
+  aliases:
+  - Premises Liability Coverage
+  - MM FL-OLT (7/22) Premises Liability Coverage
+  default_limit_types: []
+  carriers: 2
+  note: The FL-OLT form row and its premium (as HO_PREMISES_LIABILITY_ENDORSEMENT in homeowners); the Coverage L limit stays DF_COV_L.
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_PRIVATE_STRUCTURES_SPECIFIED
+  name: Related private structures - specified additional amount
+  aliases:
+  - FL-48 (1/92) Related Private Structures
+  default_limit_types:
+  - per_occurrence
+  - per_item
+  carriers: 1
+  note: 'FL-48: scheduled structures with their own limit beside Coverage B (as HO_PRIVATE_STRUCTURES_INCREASED in homeowners). The 26 October alias ''Related Private Structures - Specified'' stays under DF_COV_B (moving it would be a rename).'
 - code: DF_TENANT_VANDALISM
   name: Tenant Vandalism Endorsement
   aliases:
@@ -110,12 +208,30 @@ codes:
   - FL-VC Tenant Vandalism Endorsement - Residence
   default_limit_types: []
   carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_UNDERGROUND_UTILITY_LINE
+  name: Underground utility line
+  aliases:
+  - FL-342 Underground Utility Line
+  - Underground Utility Line Coverage
+  # 29 November 2026 (corpus audit, second pass):
+  - Service Line Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 3
 - code: DF_VALUE_PLUS
   name: Value Plus Endorsement
   aliases:
   - Value Plus Endorsement
   default_limit_types:
   - other
+  carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_VIP_ENDORSEMENT
+  name: Dwelling package VIP enhancement
+  aliases:
+  - Dwelling Package VIP Plus (FL2 and FL3)
+  default_limit_types: []
   carriers: 1
 - code: DF_VMM_LOSS_OF_USE
   name: Vandalism and malicious mischief - Additional Living Expense / Loss of Rent
@@ -141,15 +257,35 @@ codes:
   - VMM - Residence
   default_limit_types: []
   carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: DF_WATER_DAMAGE_HIGHER_LIMITS
+  name: Higher Limits - Water Damage Coverage
+  aliases:
+  - Higher Limits - Water Damage Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: X_ADDITIONAL_INSURED
+  name: Additional insured
+  aliases:
+  - FL-41 Additional Insured
+  - FL-41L Additional Insured
+  - NC-FL-315A 1016-Additional Insured
+  default_limit_types: []
+  shared: true
+  carriers: 2
 - code: X_EQUIPMENT_BREAKDOWN
   name: Equipment breakdown
   aliases:
   - Equipment Breakdown
   - FL-345 Equipment Breakdown
+  # 29 November 2026 (corpus audit, second pass):
+  - Equipment Breakdown Coverage
   default_limit_types:
   - per_occurrence
   shared: true
-  carriers: 1
+  carriers: 2
 - code: X_LOSS_OF_USE
   name: Loss of use / additional living expense / fair rental value
   aliases:
@@ -158,10 +294,18 @@ codes:
   - Coverage D - Additional Living Expense / Loss of Rent
   - Coverage D ADDL LIVING EXP AND LOSS OF RENT FIRE INCL
   - 'Coverage D - Additional Living Expense & Loss of Rent'
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Coverage D - Addl.Living Exp. and Loss of Rent
+  - Coverage D - Additional Living Expense and Loss of Rent
+  - Coverage D - Additional Living Expense or Loss of Rent
+  - Increased Limit (Coverage D)
+  # 29 November 2026 (corpus audit, second pass):
+  - Loss of Rents
+  - Coverage D Fair Rental Value
   default_limit_types:
   - per_occurrence
   shared: true
-  carriers: 4
+  carriers: 6
 - code: X_MED_PAY
   name: Medical payments
   aliases:
@@ -169,21 +313,30 @@ codes:
   - Coverage M - Medical Payments - Per Occurrence
   - Coverage M - Medical Payments - Per Person
   - Medical Payments
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Coverage M - OLT - Premises Med Pay - Per Person
+  - Coverage M - OLT - Premises Med Pay - Per Occurrence
+  - Coverage M - Premises Medical Payments
+  # 29 November 2026 (corpus audit, second pass):
+  - Coverage M - Medical Payments to Others
   default_limit_types:
   - per_person
   - per_accident
   shared: true
-  carriers: 3
+  carriers: 4
 - code: X_WATER_BACKUP
   name: Water or sewer backup
   aliases:
   - ML-WD - Water Backup-Sewers and Drains
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - ML-WD Water Damage
   default_limit_types:
   - per_occurrence
   - sublimit
   shared: true
   carriers: 1
 shared_codes_used:
+- X_ADDITIONAL_INSURED
 - X_EQUIPMENT_BREAKDOWN
 - X_LOSS_OF_USE
 - X_MED_PAY

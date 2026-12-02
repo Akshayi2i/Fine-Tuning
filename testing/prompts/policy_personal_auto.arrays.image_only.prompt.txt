@@ -119,6 +119,10 @@ Coverage
   extended_period: text - Extended period of indemnity or extended business income days, as printed.
   qualifier: text - Printed qualifier of the coverage row that has no typed home ('/48 HOURS', 'per day').
   inflation_guard_percent: percent - Inflation guard percentage that applies to the coverage.
+  cause_of_loss: text - Causes-of-loss form or basis that applies to this coverage (Special, Broad, Basic; a form number) when coverages of one building print different forms.
+  pending_prior_litigation_date: date - Pending or prior litigation date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  retroactive_date: date - Retroactive date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  continuity_date: date - Continuity date of this coverage part when printed per part.
 Deductible - A deductible, inside a coverage or in the top-level deductibles[] when it applies across coverages or perils.
   deductible_type: DeductibleType - Kind of deductible.
   amount: money - Amount of a flat deductible.
@@ -128,6 +132,8 @@ Deductible - A deductible, inside a coverage or in the top-level deductibles[] w
   applies_to_coverages: [CoverageCode] - coverage_codes it applies to (top-level deductibles only).
   applies_to: [string] - unit_ids this element applies to; empty or omitted = the whole policy (or the whole part).
   description: text - Printed wording of a deductible that has no amount ('Property Deductible' when the deductible is the policy's other deductible).
+  aggregate_amount: money - Aggregate cap of a per-claim deductible or retention for the policy period.
+  waived_above: money - Loss amount above which the deductible is waived.
 InterestedParty
   role: one of mortgagee|loss_payee|additional_insured|lienholder|certificate_holder|additional_interest|other - Role of the party.
   rank: number - 1 for first mortgagee, 2 for second...
@@ -177,6 +183,10 @@ Vehicle
   age_group: text - Age group of the vehicle as printed.
   total_premium: money - Total premium of the vehicle across its coverages.
   garaging_address: Address - Garaging address of the vehicle, when printed in full on the vehicle row.
+  principal_driver: text - Driver assigned to the vehicle (principal or rated operator), as printed.
+  purchase_date: date - Date the insured bought the vehicle (a year alone stays in raw).
+  storage_type: text - Where the vehicle is kept (private garage, locked building, driveway), as printed.
+  modified: yesno - Whether the vehicle is printed as modified from factory specification.
 Driver
   unit_id: id - Identifier of this entry, unique in the document: its kind's prefix and its position in printed order, from 1 (e.g. 'loc_1', 'veh_2'). Never printed; other entries refer to it.
   driver_number: number - Driver number as printed on the schedule.
@@ -189,6 +199,9 @@ Driver
   license_number: text - Driver's licence number.
   relationship: text - Relationship to the named insured.
   status: driverstatus - Driver status (rated, excluded, listed).
+  incidents: [DriverIncident] - Accidents, violations and losses printed for the driver or operator.
+  date_first_licensed: date - Date the driver was first licensed.
+  years_experience: number - Years of driving or boating experience printed for the driver or operator.
 RatingModifier
   modifier_type: one of experience_mod|schedule|irpm|multi_policy|protective_device|loss_free|other - Kind of modifier.
   description: text - As printed, e.g. 'Experience Modification', 'Multi-Policy Discount'.
@@ -213,6 +226,13 @@ Address - Postal address.
   state: state - State, two-letter USPS code in `v`.
   postal_code: zip - ZIP code.
   county: text - County.
+DriverIncident - One accident, violation or loss printed for a driver or operator, the basis of a surcharge.
+  incident_date: date - Date of the accident, violation or loss.
+  description: text - The accident, violation or loss as printed (type and description).
+  points: number - Points charged for it, as printed.
+  paid_amount: money - Amount paid on the loss, as printed.
+  incident_type: text - Kind of incident as printed: accident, violation, claim or other ('CHARGEABLE ACCIDENT', 'SPEEDING').
+  at_fault: yesno - Whether the driver was at fault (chargeable), where printed.
 
 ## Value kinds
 Written as `{"r", "v", "p"}`; what `v` holds:
@@ -221,15 +241,15 @@ included: one of included|excluded|not_purchased - Whether the coverage applies 
 money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'); whether the coverage applies is recorded in `included`.
 valuation: one of replacement_cost|actual_cash_value|agreed_value|stated_amount|other - Valuation basis. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 percent: number - A percentage. `v` is a number: 5% -> 5.
+date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 number: number - A count, year or measurement. `v` is a number.
 yesno: boolean - A yes/no fact. `r` is the printed mark or wording ('X', 'Yes', 'Included').
 year: integer - A calendar year (model year, year built). `v` is an integer 1900-2100.
-date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 state: string - A US state or territory. `v` is the two-letter USPS code ('New York' -> 'NY').
 driverstatus: one of rated|excluded|listed|other - Driver status. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 zip: string - A US ZIP code. `v` is 5 digits or ZIP+4 ('12180-1234').
 
 ## Codes
-CoverageCode: PA_ACCIDENTAL_DEATH_BENEFIT = Accidental death benefit (Pennsylvania first party); PA_ADDITIONAL_DEATH_BENEFITS = ADDITIONAL DEATH BENEFITS; PA_ADDITIONAL_PIP = Additional personal injury protection (APIP); PA_AGGREGATE_DEATH_BENEFITS = AGGREGATE DEATH BENEFITS; PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE = Aggregate no-fault benefits available; PA_AGREED_VALUE = Agreed value (classic auto); PA_ASSURANCE_PLUS = Assurance Plus Package; PA_CUSTOMIZING = CUSTOMIZING; PA_EXCESS_EQUIPMENT = EXCESS EQUIPMENT; PA_EXTENDED_NON_OWNED = EXTENDED NON- OWNED; PA_EXTRAORDINARY_MEDICAL_BENEFITS = Extraordinary medical benefits (Pennsylvania first party); PA_FIRST_PARTY_BENEFITS = First party benefits (Pennsylvania); PA_FULL_GLASS = FULL COVERAGE WINDOW GLASS; PA_MEDICAL_EXPENSE_BENEFITS = Medical expense benefits (Pennsylvania first party); PA_NEW_CAR_REPLACEMENT = NEW CAR REPLACEMENT; PA_OEM_PARTS = OEM PARTS; PA_OPTIONAL_BASIC_ECONOMIC_LOSS = Optional basic economic loss (OBEL); PA_OUT_OF_STATE_PERSONAL_INJURY_PROTECTION = OUT OF STATE PERSONAL INJURY PROTECTION (PIP); PA_PERSONAL_ARTICLES = PERSONAL ARTICLES COVERAGE; PA_PET_INJURY = PET INJURY COVERAGE; PA_SPARE_PARTS = Spare parts (classic auto); PA_SUPPLEMENTAL_SPOUSAL_LIABILITY = Supplemental spousal liability; PA_TAPES_DISCS_MEDIA = TAPES/DISCS & MEDIA; PA_TRAVELING_COLLECTOR = Traveling collector endorsement (classic auto); PA_TRIP_INTERRUPTION = TRAVEL - TRIP INTERRUPTION (FAMILY PLUS); PA_UIM_STACKED = Underinsured motorist - stacked (Pennsylvania); PA_UMPD = UNINSURED MOTORISTS PROPERTY DAMAGE; PA_UM_STACKED = Uninsured motorist - stacked (Pennsylvania); PA_UNLICENSED_HOUSEHOLD_MEMBERS_19 = UNLICENSED HOUSEHOLD MEMBERS < 19; PA_VEHICLE_UNDER_CONSTRUCTION = Vehicle under construction endorsement (classic auto); PA_WORK_LOSS_COORDINATION = Work loss coordination (Pennsylvania); X_COLLISION = Physical-damage coverage for the auto's collision with another object or overturn. Collision; other-than-collision is X_COMPREHENSIVE.; X_COMPREHENSIVE = Physical-damage coverage for loss other than collision (fire, theft, glass, weather). Other-than-collision; collision is X_COLLISION; named-peril is AU_SPECIFIED_CAUSES_OF_LOSS.; X_MED_PAY = Pays medical expenses for third parties injured on the insured's premises or by its operations, regardless of fault. No-fault med-pay to others; fault-based bodily-injury liability is the line's main liability code.; X_PIP = Basic mandatory no-fault benefits for the insured's own injuries regardless of fault. Basic PIP; added PIP is AU_ADDITIONAL_PIP; optional basic economic loss is AU_OPTIONAL_BASIC_ECONOMIC_LOSS.; X_RENTAL = Reimburses rental of a substitute auto while a covered auto is being repaired.; X_TOWING = Coverage for towing and labor (roadside assistance) after a disablement.; X_UIM = Covers the insured's injuries caused by an at-fault driver whose limits are too low (underinsured / SUM). Underinsured/SUM; no-insurance is X_UM.; X_UM = Covers the insured's injuries caused by an at-fault driver who has no insurance. Uninsured; underinsured/SUM is X_UIM.; X_VEHICLE_LIABILITY = Liability (bodily injury and property damage) the insured is legally obligated to pay from owning or using a covered auto. The auto liability grant; hired/non-owned is X_HIRED_NONOWNED_AUTO or the line's AU_ hired/non-owned codes.
+CoverageCode: PA_ACCIDENTAL_DEATH_BENEFIT = Accidental death benefit (Pennsylvania first party); PA_ADDITIONAL_DEATH_BENEFITS = ADDITIONAL DEATH BENEFITS; PA_ADDITIONAL_PIP = Additional personal injury protection (APIP); PA_AGGREGATE_DEATH_BENEFITS = AGGREGATE DEATH BENEFITS; PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE = Aggregate no-fault benefits available; PA_AGGREGATE_OTHER_NECESSARY_EXPENSES = Aggregate other necessary expenses (New York no-fault); PA_AGGREGATE_WORK_LOSS = Aggregate work loss (New York no-fault); PA_AGREED_VALUE = Agreed value (classic auto); PA_ASSURANCE_PLUS = Assurance Plus Package; PA_CUSTOMIZING = CUSTOMIZING; PA_DISAPPEARING_DEDUCTIBLE = Disappearing / diminishing deductible (deductible savings benefit); PA_EXCESS_EQUIPMENT = EXCESS EQUIPMENT; PA_EXTENDED_NON_OWNED = EXTENDED NON- OWNED; PA_EXTRAORDINARY_MEDICAL_BENEFITS = Extraordinary medical benefits (Pennsylvania first party); PA_FIRST_PARTY_BENEFITS = First party benefits (Pennsylvania); PA_FULL_GLASS = FULL COVERAGE WINDOW GLASS; PA_MEDICAL_EXPENSE_BENEFITS = Medical expense benefits (Pennsylvania first party); PA_NEW_CAR_REPLACEMENT = NEW CAR REPLACEMENT; PA_OEM_PARTS = OEM PARTS; PA_OPTIONAL_BASIC_ECONOMIC_LOSS = Optional basic economic loss (OBEL); PA_OUT_OF_STATE_PERSONAL_INJURY_PROTECTION = OUT OF STATE PERSONAL INJURY PROTECTION (PIP); PA_PERSONAL_ARTICLES = PERSONAL ARTICLES COVERAGE; PA_PET_INJURY = PET INJURY COVERAGE; PA_SPARE_PARTS = Spare parts (classic auto); PA_SUPPLEMENTAL_SPOUSAL_LIABILITY = Supplemental spousal liability; PA_TAPES_DISCS_MEDIA = TAPES/DISCS & MEDIA; PA_TRAVELING_COLLECTOR = Traveling collector endorsement (classic auto); PA_TRIP_INTERRUPTION = TRAVEL - TRIP INTERRUPTION (FAMILY PLUS); PA_UIM_STACKED = Underinsured motorist - stacked (Pennsylvania); PA_UMPD = UNINSURED MOTORISTS PROPERTY DAMAGE; PA_UM_STACKED = Uninsured motorist - stacked (Pennsylvania); PA_UNLICENSED_HOUSEHOLD_MEMBERS_19 = UNLICENSED HOUSEHOLD MEMBERS < 19; PA_VEHICLE_UNDER_CONSTRUCTION = Vehicle under construction endorsement (classic auto); PA_WORK_LOSS_COORDINATION = Work loss coordination (Pennsylvania); X_COLLISION = Physical-damage coverage for the auto's collision with another object or overturn. Collision; other-than-collision is X_COMPREHENSIVE.; X_COMPREHENSIVE = Physical-damage coverage for loss other than collision (fire, theft, glass, weather). Other-than-collision; collision is X_COLLISION; named-peril is AU_SPECIFIED_CAUSES_OF_LOSS.; X_MED_PAY = Pays medical expenses for third parties injured on the insured's premises or by its operations, regardless of fault. No-fault med-pay to others; fault-based bodily-injury liability is the line's main liability code.; X_PIP = Basic mandatory no-fault benefits for the insured's own injuries regardless of fault. Basic PIP; added PIP is AU_ADDITIONAL_PIP; optional basic economic loss is AU_OPTIONAL_BASIC_ECONOMIC_LOSS.; X_RENTAL = Reimburses rental of a substitute auto while a covered auto is being repaired.; X_TOWING = Coverage for towing and labor (roadside assistance) after a disablement.; X_UIM = Covers the insured's injuries caused by an at-fault driver whose limits are too low (underinsured / SUM). Underinsured/SUM; no-insurance is X_UM.; X_UM = Covers the insured's injuries caused by an at-fault driver who has no insurance. Uninsured; underinsured/SUM is X_UIM.; X_VEHICLE_LIABILITY = Liability (bodily injury and property damage) the insured is legally obligated to pay from owning or using a covered auto. The auto liability grant; hired/non-owned is X_HIRED_NONOWNED_AUTO or the line's AU_ hired/non-owned codes.; PA_ACCIDENT_FORGIVENESS = Accident forgiveness
 DeductibleType: flat | percentage | waiting_period | sir | retention | franchise
 LimitType: per_occurrence | aggregate | products_completed_ops_aggregate | per_person | per_accident | property_damage | combined_single | per_claim | each_employee | policy_limit | per_location | per_item | per_day | per_disablement | sublimit | blanket | scheduled_total | on_premises | off_premises | duration | other

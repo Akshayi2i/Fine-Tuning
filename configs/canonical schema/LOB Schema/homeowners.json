@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - homeowners (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for homeowners (code HO), composing common_model.json 1.0.0 by $ref: the envelope plus locations, buildings, scheduled_items and rating_modifiers. Built from all 37 homeowners seed golds of 11 carriers and the line's registry YAMLs. No LOB block: the policy form (HO-3, HO-5) is policy.policy_type / lob_parts[].coverage_part_form.",
+  "description": "SPEC_21 section 4 canonical schema for homeowners (code HO), composing common_model.json 1.7.0 by $ref: the envelope plus locations, buildings, scheduled_items, rating_modifiers, countersignature and participating_insurers. Built from all 37 homeowners seed golds of 11 carriers and the line's registry YAMLs. No LOB block: the policy form (HO-3, HO-5) is policy.policy_type / lob_parts[].coverage_part_form.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "homeowners",
   "fideon:lob_code": "HO",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.1.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 37 seed golds of 11 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.4.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 37 seed golds of 11 carriers; field list awaiting project-owner approval 1.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 31 homeowners documents of 10 carriers): printed-label aliases of envelope, deductible, limit, interested-party, building and countersignature fields, aliases of 14 coverage codes, three new codes (HO_POLLUTION_LIABILITY, HO_UNIT_OWNERS_COVERAGE_A_SPECIAL, HO_UNIT_OWNERS_RENTAL) and the common countersignature block; nothing is removed or renamed. 1.3.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): the common participating_insurers block (the Lloyd's / MS Transverse participation table), three new codes (HO_FUEL_OIL_RELEASE and HO_LOCKS_REMOTE_DEVICES from State Farm, HO_ECO_UPGRADE from Lloyd's HomeGuard) and printed-name aliases of 13 codes; common model 1.7.0; nothing is removed or renamed. 1.4.0 (30 November 2026, additive): one printed-name alias (Option JF Jewelry and Furs, State Farm) on HO_SPECIAL_LIMITS.",
   "fideon:built_from": {
     "seed_golds": 37,
     "carriers": [
@@ -32,7 +32,9 @@
     "locations",
     "buildings",
     "scheduled_items",
-    "rating_modifiers"
+    "rating_modifiers",
+    "countersignature",
+    "participating_insurers"
   ],
   "fideon:lob_block": "None. Every concept the seeds print has a home in the envelope or a common-model building block (SPEC_21 4.2.4).",
   "fideon:coverage_codes_file": "homeowners.coverage_codes.yaml",
@@ -60,6 +62,7 @@
     "HO_PERSONAL_INJURY",
     "HO_PERSONAL_PROPERTY_REPLACEMENT_COST",
     "HO_PERSONAL_RECORDS_DATA",
+    "HO_POLLUTION_LIABILITY",
     "HO_PREMISES_LIABILITY_ENDORSEMENT",
     "HO_PRIVATE_STRUCTURES_INCREASED",
     "HO_PROPERTY_LIABILITY_ENHANCEMENT",
@@ -71,6 +74,8 @@
     "HO_TREES_SHRUBS_PLANTS",
     "HO_TREE_REMOVAL",
     "HO_UNDERGROUND_UTILITY_LINE",
+    "HO_UNIT_OWNERS_COVERAGE_A_SPECIAL",
+    "HO_UNIT_OWNERS_RENTAL",
     "HO_VALUABLE_ARTICLES",
     "HO_VIP_ENDORSEMENT",
     "HO_WATER_DAMAGE_ADDED",
@@ -83,7 +88,10 @@
     "X_MED_PAY",
     "X_ORDINANCE_LAW",
     "X_PERSONAL_LIABILITY",
-    "X_WATER_BACKUP"
+    "X_WATER_BACKUP",
+    "HO_FUEL_OIL_RELEASE",
+    "HO_LOCKS_REMOTE_DEVICES",
+    "HO_ECO_UPGRADE"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -102,13 +110,21 @@
   "fideon:audit_rules_note": "Rules 1-3 are common_model.json fideon:default_audit_rules without the claims-made rule and without the term rule (no homeowners seed prints a term in months). The premium rule applies only to a document that itemises its premium.",
   "fideon:aliases": {
     "billing.account_number": [
-      "BILLING ACCOUNT #"
+      "BILLING ACCOUNT #",
+      "Your Account Number"
+    ],
+    "billing.bill_type": [
+      "Paid By"
     ],
     "billing.payment_plan": [
       "Policy Pay Plan"
     ],
     "buildings[].area_sq_ft": [
       "Square Footage"
+    ],
+    "buildings[].cause_of_loss": [
+      "Cause of Loss Form",
+      "Causes of Loss Form"
     ],
     "buildings[].construction": [
       "Construction",
@@ -120,17 +136,22 @@
     "buildings[].heating_type": [
       "Primary Heating Type"
     ],
+    "buildings[].heating_year_updated": [
+      "PRIMARY HEAT INSTALLATION YEAR"
+    ],
     "buildings[].number_of_units": [
       "# of Families"
     ],
     "buildings[].occupancy": [
       "Occupancy",
-      "Residence Type Code"
+      "Residence Type Code",
+      "Occupancy Type"
     ],
     "buildings[].protective_devices[]": [
       "Protective Devices",
       "Premises Alarm",
-      "Fire Alarm"
+      "Fire Alarm",
+      "Protective Device"
     ],
     "buildings[].roof_type": [
       "Roof Type",
@@ -160,9 +181,32 @@
       "Insurer",
       "Your Insurer"
     ],
+    "countersignature.representative_name": [
+      "Our Authorized Representative",
+      "Authorized Company Representative",
+      "Authorized Countersignature"
+    ],
     "coverages[].deductibles[].amount": [
       "Deductible",
-      "Property Coverage Deductible"
+      "Property Coverage Deductible",
+      "Per Occurrence Deductible"
+    ],
+    "coverages[].inflation_guard_percent": [
+      "Inflation Protection Coverage"
+    ],
+    "coverages[].limits[].amount": [
+      "Amount of liability coverage",
+      "Amount of blanket coverage",
+      "Blanket limit per item",
+      "Amount of itemized coverage",
+      "Amount of Increase",
+      "Per Occurrence Limit",
+      "Annual Aggregate Limit"
+    ],
+    "coverages[].limits[].description": [
+      "Description of Structure",
+      "Identification of Structure",
+      "STRUCTURE TYPE"
     ],
     "coverages[].valuation": [
       "Loss Settlement",
@@ -174,10 +218,15 @@
     "deductibles[].amount": [
       "Deductible",
       "All Other Perils Deductible",
-      "All Other Perils"
+      "All Other Perils",
+      "Property Deductible",
+      "Property Coverage Deductible (All Other Perils)",
+      "Windstorm or Hail Deductible",
+      "Base deductible"
     ],
     "deductibles[].percentage": [
-      "Named Storm Deductible"
+      "Named Storm Deductible",
+      "Named Storm Percentage Deductible"
     ],
     "document.endorsement_number": [
       "Term-Seq"
@@ -196,6 +245,9 @@
       "Printed on",
       "Process Date"
     ],
+    "document.quote_number": [
+      "QUOTE #"
+    ],
     "document.transaction_date": [
       "TRANSACTION DATE"
     ],
@@ -204,13 +256,19 @@
       "Amended Declarations Page as of"
     ],
     "document.transaction_reason": [
-      "Transaction Reason"
+      "Transaction Reason",
+      "Summary of Changes",
+      "Changes made to your policy are as follows"
     ],
     "document.transaction_type": [
       "Transaction Type"
     ],
+    "interested_parties[].address": [
+      "Address of Person or Organization"
+    ],
     "interested_parties[].is_payor": [
-      "Payor"
+      "Payor",
+      "Billed"
     ],
     "interested_parties[].loan_number": [
       "Loan Number",
@@ -221,7 +279,21 @@
       "First Mortgagee",
       "ADDITIONAL INTEREST(S)",
       "Name and Address of Person or Organization",
-      "Loc Mortgagee or Secured Party"
+      "Loc Mortgagee or Secured Party",
+      "Mortgagee Information",
+      "MORTGAGEE(S)",
+      "Mortgagee Name and Address",
+      "Mortgagee Name",
+      "Name of Person or Organization",
+      "Additional Insured Information",
+      "ADDITIONAL INTEREST INFORMATION"
+    ],
+    "interested_parties[].party_type": [
+      "Interest"
+    ],
+    "locations[].address": [
+      "Insured Location of Residence Premises",
+      "PROPERTY LOCATION"
     ],
     "locations[].address.county": [
       "County",
@@ -232,7 +304,8 @@
     ],
     "locations[].distance_to_fire_station": [
       "Distance to Station",
-      "Miles From Fire Dept"
+      "Miles From Fire Dept",
+      "Miles to Fire Department"
     ],
     "locations[].distance_to_hydrant": [
       "Distance to Hydrant",
@@ -257,19 +330,23 @@
       "Named Insured",
       "Named Insured and Mailing Address",
       "Insured Name",
-      "APPLICANT NAME AND ADDRESS"
+      "APPLICANT NAME AND ADDRESS",
+      "Name and address of Insured",
+      "Insured Name and Mailing Address"
     ],
     "policy.effective_date": [
       "Policy Effective Date",
       "Effective Date",
       "Policy Term Effective Date",
       "EFFECTIVE DATE",
-      "POLICY PERIOD FROM"
+      "POLICY PERIOD FROM",
+      "Policy Period"
     ],
     "policy.expiration_date": [
       "Policy Expiration Date",
       "EXPIRATION DATE",
-      "Expiration Date"
+      "Expiration Date",
+      "Policy Period"
     ],
     "policy.original_inception_date": [
       "Policyholder Since",
@@ -287,19 +364,38 @@
       "POLICY TYPE"
     ],
     "premium.change": [
-      "Premium adjustment for this change"
+      "Premium adjustment for this change",
+      "Total return premium",
+      "Pro-Rata Change in Premium"
     ],
     "premium.surcharges[].amount": [
       "NJ Property-Liability Guaranty Association Surcharge"
     ],
     "premium.taxes_fees[].amount": [
-      "Fees"
+      "Fees",
+      "Broker Fee",
+      "Inspection Fee",
+      "NYS Fire Insurance Fee",
+      "Paper Handling Fee"
     ],
     "premium.total": [
       "Total Policy Premium",
       "Annual Policy Premium",
       "PREMIUM AT INCEPTION",
       "Premium Amount"
+    ],
+    "premium.total_due": [
+      "TOTAL DUE"
+    ],
+    "producer.address": [
+      "Agency Address"
+    ],
+    "producer.agency_name": [
+      "Agency Information",
+      "AGENCY NAME AND ADDRESS",
+      "Broker/Agent Name and Address",
+      "Your Agency’s Name and Address",
+      "If you have any questions, please contact"
     ],
     "producer.email": [
       "Email Address"
@@ -375,6 +471,12 @@
     },
     "rating_modifiers": {
       "$ref": "../common/common_model.json#/$defs/rating_modifiers"
+    },
+    "countersignature": {
+      "$ref": "../common/common_model.json#/$defs/countersignature"
+    },
+    "participating_insurers": {
+      "$ref": "../common/common_model.json#/$defs/participating_insurers"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

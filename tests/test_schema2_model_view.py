@@ -163,8 +163,14 @@ def test_the_view_stays_within_its_prompt_budget(lob):
     a model view that grows past this has started carrying what the model never
     writes. Common model 1.5.0 (2026-11-12) added optional fields to blocks every
     line uses: homeowners 42,460 characters, personal_auto 43,205, motorcycle
-    41,114, recreational_vehicle 41,908, so the bound moved from 40,000 to 45,000."""
-    assert len(_text(lob)) < 45_000
+    41,114, recreational_vehicle 41,908, so the bound moved from 40,000 to 45,000.
+    Common model 1.7.0 (2026-12-02) added more of them (driver incidents, vehicle,
+    building and claims-made fields, package part fields): homeowners 50,321,
+    personal_auto 50,507, ocean_marine 49,097, recreational_vehicle 49,070,
+    motorcycle 48,294, dwelling_fire 47,956, so the bound moved to 52,000 (raise,
+    not trim, as for 1.5.0). What a window is sent is its slice, sized against the
+    real budget (contracts.window_sizing), not this whole view."""
+    assert len(_text(lob)) < 52_000
 
 
 def test_alias_lists_never_reach_the_model():

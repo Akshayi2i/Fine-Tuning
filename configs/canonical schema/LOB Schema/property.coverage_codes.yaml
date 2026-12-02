@@ -9,9 +9,17 @@
 # (CR-PROP-02). Rows that print an exclusion or a credit against a form are not coverages: their premium is
 # forms_and_endorsements[].premium.
 # carriers: how many of the 2 native seed carriers print one of the code's names.
+# 2.2.0 (29 November 2026, additive): the commercial property parts of the package (CPKGE) declarations of the source data Final and
+# UAT I&K Final sets (Dryden Mutual, North Country, Utica First, National Union (VFIS), Arch, Main Street America, Fortegra).
+# Printed names of an existing concept became aliases; a limit or coverage grant no code covered got a PR_ code; the shared
+# X_WATER_BACKUP, X_LOSS_OF_USE, X_TERRORISM and X_IDENTITY_THEFT are listed for the line. Nothing is removed or renamed.
+# 2.3.0 (29 November 2026, additive, corpus audit second pass on top of 2.2.0: UAT I&K, 24K GOLD, Source_Data Sorted package
+# property parts): new codes PR_SQUATTERS_EVICTION, PR_BED_BUG_EXTERMINATION, PR_CIVIL_AUTHORITY; aliases on existing codes
+# (bundled property extension endorsements on PR_BUSINESS_EXTENDER, `Electronic Data` on PR_COMPUTER_COVERAGE). Nothing is
+# removed or renamed.
 lob: property
-schema_version: 2.1.0
-common_model_version: 1.5.0
+schema_version: 2.3.0
+common_model_version: 1.7.0
 code_prefix: PR_
 codes:
 - code: PR_BUILDING
@@ -22,6 +30,12 @@ codes:
   - Building
   - Coverage A - Building
   - Building Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Real Property
+  - Coverage A - Maximum Amount of Insurance
+  # 2.3.0: National Union (VFIS) and @Edge package property parts
+  - A. Real Property
+  - Real Property Limit
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -41,6 +55,12 @@ codes:
   - Cov B - Business Property
   - Coverage B Business Property
   - Contents Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Personal Property
+  - Coverage C - Personal Property of Insured Only
+  # 2.3.0: National Union (VFIS) and @Edge package property parts
+  - B. Personal Property
+  - Personal Property Limit
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -60,6 +80,9 @@ codes:
   - Loss of Earnings
   # 2.1.0
   - Business Income with Extra Expense
+  # 2.3.0: NGM and Republic Franklin package property parts
+  - Business Income & Extra Expense Including Rental Value
+  - BLANKET - BUSINESS INCOME INCL. EXPENSES
   default_limit_types:
   - other
   carriers: 2
@@ -82,6 +105,8 @@ codes:
   name: Accounts receivable
   aliases:
   - Accounts Receivable
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Accounts Receivable Coverage
   default_limit_types:
   - per_occurrence
   - sublimit
@@ -99,6 +124,8 @@ codes:
   - Building Ordinance or Law Coverage
   # 2.1.0
   - Demolition and Increased Cost of Construction
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Ordinance and Law
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -134,6 +161,9 @@ codes:
   - Money and Securities - On Premise
   - Money and Securities - Off Premise
   - Money and Securities and Credit Card Slips
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Money and Securities - On the Insured Premises
+  - Money and Securities - Off the Insured Premises
   default_limit_types:
   - per_occurrence
   - sublimit
@@ -203,6 +233,9 @@ codes:
   aliases:
   - Valuable Papers and Records
   - Valuable Papers
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - 'Valuable Papers & Records'
+  - 'Valuable Papers & Records Coverage'
   default_limit_types:
   - per_occurrence
   - sublimit
@@ -212,6 +245,9 @@ codes:
   aliases:
   - While Away From Insured Premises
   - Business Property Off Premises
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Business Personal Property - Off Premises
+  - ART BPP Off-Premises Coverage
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -363,6 +399,9 @@ codes:
   name: Loss of rents
   aliases:
   - Loss Of Rents
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Coverage D - Loss of Rental Income
+  - Loss of Rental Income
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -400,6 +439,8 @@ codes:
   name: Tools and equipment off premises
   aliases:
   - Tools & Equipment Off Premises
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - 'Tools & Equipment'
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -453,4 +494,176 @@ codes:
   - Data Restoration
   default_limit_types:
   - per_occurrence
+  carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final), new codes.
+- code: PR_EARTHQUAKE
+  name: Earthquake and volcanic eruption
+  aliases:
+  - Earthquake and Volcanic Eruption
+  - Earthquake
+  # 2.3.0: Arch endorsement title
+  - Earthquake and Volcanic Eruption Endorsement
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 2
+- code: PR_FLOOD
+  name: Flood
+  aliases:
+  - Flood Coverage
+  - Flood
+  # 2.3.0: Arch endorsement title
+  - Flood Coverage Endorsement
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 2
+- code: PR_EXTRA_EXPENSE
+  name: Extra expense
+  aliases:
+  - Extra Expense
+  # 2.3.0: National Union (VFIS) (`D. Extra Expense 24 Months Actual Loss Sustained`)
+  - D. Extra Expense
+  default_limit_types:
+  - other
+  carriers: 1
+- code: PR_MINE_SUBSIDENCE
+  name: Mine subsidence
+  aliases:
+  - Mine Subsidence
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: PR_COMPUTER_COVERAGE
+  name: 'Computers, software and electronic data'
+  aliases:
+  - Computer Coverage
+  - Software
+  # 2.3.0: electronic data is this code's concept (the second pass's PR_ELECTRONIC_DATA was not added)
+  - Electronic Data
+  default_limit_types:
+  - per_occurrence
+  carriers: 2
+- code: PR_CRISIS_RESPONSE
+  name: Crisis incident response (crisis response management expense)
+  aliases:
+  - Crisis Incident Response Coverage
+  - Crisis Incident
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: PR_DEMOLITION_COST
+  name: Demolition cost / demolition and debris removal
+  aliases:
+  - Demolition Coverage
+  - Demolition / Debris Removal
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: PR_OTHER_STRUCTURES
+  name: Other structures (dwelling form Coverage B)
+  aliases:
+  - Coverage B - Other Structures
+  - Other Structures
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: PR_BUSINESS_EXTENDER
+  name: Business extender endorsement (SF-500)
+  aliases:
+  - Business Extender
+  # 2.3.0: the other carriers' bundled property extension endorsements (premium or `see form`, no limit): NGM,
+  # Ohio Security, Philadelphia, Republic Franklin (the second pass's PR_PROPERTY_ENHANCEMENT was not added)
+  - Property Enhancement Endorsement
+  - Property Extension Plus
+  - 'Elite Property Enhancement: Day Care Centers'
+  - Elite Property Enhancement
+  - WHOLESALERS UNIFLEX ENDORSEMENT
+  default_limit_types: []
+  carriers: 1
+- code: PR_BUILDERS_RISK
+  name: Builders risk (renovation) coverage on a property policy
+  aliases:
+  - 'Builder''s Risk'
+  default_limit_types: []
+  carriers: 1
+- code: PR_FUNGI_MOLD
+  name: Mold / fungi limited coverage
+  aliases:
+  - Limit for Mold
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: X_WATER_BACKUP
+  name: Water or sewer backup
+  aliases:
+  - Sewer and Water Backup
+  - 'Discharge from Sewer, Drain, or Sump'
+  - Limited Water Back-up And Sump Discharge Or Overflow Coverage
+  default_limit_types:
+  - per_occurrence
+  - sublimit
+  carriers: 1
+  shared: true
+- code: X_LOSS_OF_USE
+  name: Loss of use / additional living expense
+  aliases:
+  - Coverage E - Additional Living Expense
+  default_limit_types:
+  - per_occurrence
+  - other
+  carriers: 1
+  shared: true
+- code: X_TERRORISM
+  name: Terrorism (TRIA)
+  aliases:
+  - Commercial Property TRIA
+  - Terrorism Coverage
+  # 2.3.0: Ohio Security, Concert property parts
+  - Certified Acts of Terrorism Coverage
+  default_limit_types:
+  - other
+  carriers: 2
+  shared: true
+- code: X_IDENTITY_THEFT
+  name: Identity theft / fraud expense
+  aliases:
+  - Identity Fraud
+  # 2.3.0: Ohio Security property part
+  - Identity Theft Administrative Services and Expense Coverage
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+  shared: true
+# 2.3.0 (29 November 2026, corpus audit second pass), new codes.
+# @Edge Case (Proper Insurance, Lloyd's/Convex) and Concert vacation-rental property parts.
+- code: PR_SQUATTERS_EVICTION
+  name: Squatters and eviction expenses (plus business revenue)
+  aliases:
+  - Squatters & Eviction Expenses Plus Business Revenue - No Deductible
+  - Squatters & Eviction Expenses Plus Business Revenue
+  - Squatters Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 2
+- code: PR_BED_BUG_EXTERMINATION
+  name: Bed bug and flea extermination (plus business revenue)
+  aliases:
+  - Bed Bug & Flea Extermination Plus Business Revenue - No Deductible
+  - Bed Bug & Flea Extermination Plus Business Revenue
+  - Bed Bug and Flea Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 2
+# No property code covered civil authority (PR_LOSS_OF_INCOME is the business income grant itself).
+- code: PR_CIVIL_AUTHORITY
+  name: Civil authority (business income; including civil authority for off-premises flood)
+  aliases:
+  - Civil Authority for Flood
+  - Civil Authority Coverage for Off Premise Flood
+  - Civil Authority
+  default_limit_types:
+  - per_occurrence
+  - sublimit
   carriers: 1

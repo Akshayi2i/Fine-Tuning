@@ -8,7 +8,7 @@ Core field list of the ocean_marine SPEC_21 schema, built from all 4 seed golds 
 | Core leaves | 167 (budget 80-300; `python -m fideon.synth_core.tools leaves`) |
 | Printed on the current seeds | 79 of the 167 |
 | Seeds | 4 seed golds, 3 carriers: Markel American Insurance Company, Progressive, Travelers |
-| Blocks besides the envelope | `watercraft`, `drivers`, `rating_modifiers` |
+| Blocks besides the envelope | `watercraft`, `vehicles` (boat trailer, from 1.2.0), `drivers`, `rating_modifiers` |
 | LOB block | none |
 | Coverage codes | 22 (`ocean_marine.coverage_codes.yaml`), of them 6 shared `X_` codes |
 | Mandatory fields | `carrier.name`, `named_insured.primary_name`, `policy.policy_number`, `policy.effective_date`, `policy.expiration_date`, `coverages[].limits[].amount` |

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - bopgl (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for bopgl, businessowners liability (L1 code bopgl), composing common_model.json 1.5.0 by $ref: the envelope plus the locations and buildings blocks. Built from the 13 single-LOB documents of the source-data bopgl folder (5 folders, read in place): the 8 with a native text layer (coterie 6, Leatherstocking 2) print the whole businessowners declarations, Section I property beside Section II liability, so the line's coverage codes name both; the other 5 are page images under an OCR text layer (4 agency-system prints and one coterie policy). Every field of the pre-SPEC_21 bopgl.json (bopgl.crosswalk.yaml). Package documents (bopgl_boppr) are not read for this schema. No LOB block. 2.2.0 adds the G1/bop review: the two businessowners declarations of that folder (Utica First, NYCM) were read for coverage names and field captions.",
+  "description": "SPEC_21 section 4 canonical schema for bopgl, businessowners liability (L1 code bopgl), composing common_model.json 1.7.0 by $ref: the envelope plus the locations and buildings blocks. Built from the 13 single-LOB documents of the source-data bopgl folder (5 folders, read in place): the 8 with a native text layer (coterie 6, Leatherstocking 2) print the whole businessowners declarations, Section I property beside Section II liability, so the line's coverage codes name both; the other 5 are page images under an OCR text layer (4 agency-system prints and one coterie policy). Every field of the pre-SPEC_21 bopgl.json (bopgl.crosswalk.yaml). Package documents (bopgl_boppr) are not read for this schema. No LOB block. 2.2.0 adds the G1/bop review: the two businessowners declarations of that folder (Utica First, NYCM) were read for coverage names and field captions.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "bopgl",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "property_pkg",
-  "fideon:schema_version": "2.5.0",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 8 native seed documents of 2 carriers; replaces the pre-SPEC_21 bopgl.json (_common-shaped). Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (23 October 2026, additive, DECISIONS row 114/115): composes common model 1.4.0; adds Section I coverage codes that businessowners declarations print and the line lacked (collapse, glass expense, lease assessment, theft damage to building, spoilage, utility services, water damage, the two percentage increases), cross-copies printed row names between bopgl and boppr, and four field captions. No path, code or alias is removed or renamed, so the 2.0.0 golds, varmaps and readers keep working; each seed's review stamp is for the seed reviewer to renew. 2.2.0 (25 October 2026, additive, G1/bop folder): coverage-code names printed by the Utica First Businessowners Special Policy (with its Maximizer package endorsement) and the NYCM BP 00 03 declarations become aliases of the existing codes, ten concepts no code covered get a code on both lines, bopgl gets the counterparts of fifteen boppr codes, and distinctive field captions are added. No path, code or alias is removed or renamed, so the 2.1.0 golds, varmaps and readers keep working. 2.3.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 2.4.0 (26 October 2026, additive): aliases and twelve codes for rows printed by the Leatherstocking, Madison Mutual, Utica First, NYCM and CNA registry entries. No path, code or alias is removed or renamed. 2.5.0 (27 October 2026, additive, commercial-line template audit): six new codes with boppr counterparts (BOPGL_CONTRACTORS_INSTALLATION, BOPGL_CONTRACTORS_TOOLS_UNSCHEDULED, BOPGL_COMPUTER_FRAUD, BOPGL_EPL_FIDUCIARY, BOPGL_ERISA_COMPLIANCE, BOPGL_MONEY_SECURITIES_OFF_PREMISES); aliases `General Aggregate` (BOPGL_LIABILITY), `Sewer or Drain Back Up`, `Business Income for Interruption of Practice`, `Enhanced Replacement Cost`, the two `Motel Guests Property Liability Coverage (...)` rows and `Money And Securities (Inside Premises)`; the alias `Money and Securities - Off Premise` MOVED from BOPGL_MONEY_SECURITIES to the new BOPGL_MONEY_SECURITIES_OFF_PREMISES (a name two codes claim is read by neither); the block `rating_exposures` is adopted (CNA rating worksheet, Leatherstocking rating information). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed.",
+  "fideon:schema_version": "2.7.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 8 native seed documents of 2 carriers; replaces the pre-SPEC_21 bopgl.json (_common-shaped). Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (23 October 2026, additive, DECISIONS row 114/115): composes common model 1.4.0; adds Section I coverage codes that businessowners declarations print and the line lacked (collapse, glass expense, lease assessment, theft damage to building, spoilage, utility services, water damage, the two percentage increases), cross-copies printed row names between bopgl and boppr, and four field captions. No path, code or alias is removed or renamed, so the 2.0.0 golds, varmaps and readers keep working; each seed's review stamp is for the seed reviewer to renew. 2.2.0 (25 October 2026, additive, G1/bop folder): coverage-code names printed by the Utica First Businessowners Special Policy (with its Maximizer package endorsement) and the NYCM BP 00 03 declarations become aliases of the existing codes, ten concepts no code covered get a code on both lines, bopgl gets the counterparts of fifteen boppr codes, and distinctive field captions are added. No path, code or alias is removed or renamed, so the 2.1.0 golds, varmaps and readers keep working. 2.3.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 2.4.0 (26 October 2026, additive): aliases and twelve codes for rows printed by the Leatherstocking, Madison Mutual, Utica First, NYCM and CNA registry entries. No path, code or alias is removed or renamed. 2.5.0 (27 October 2026, additive, commercial-line template audit): six new codes with boppr counterparts (BOPGL_CONTRACTORS_INSTALLATION, BOPGL_CONTRACTORS_TOOLS_UNSCHEDULED, BOPGL_COMPUTER_FRAUD, BOPGL_EPL_FIDUCIARY, BOPGL_ERISA_COMPLIANCE, BOPGL_MONEY_SECURITIES_OFF_PREMISES); aliases `General Aggregate` (BOPGL_LIABILITY), `Sewer or Drain Back Up`, `Business Income for Interruption of Practice`, `Enhanced Replacement Cost`, the two `Motel Guests Property Liability Coverage (...)` rows and `Money And Securities (Inside Premises)`; the alias `Money and Securities - Off Premise` MOVED from BOPGL_MONEY_SECURITIES to the new BOPGL_MONEY_SECURITIES_OFF_PREMISES (a name two codes claim is read by neither); the block `rating_exposures` is adopted (CNA rating worksheet, Leatherstocking rating information). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.6.0 (29 November 2026, additive, source data Final and UAT I&K Final businessowners documents): printed names become aliases of existing codes (Hartford Spectrum liability limits, Leatherstocking, Madison Mutual, Merchants, Travelers and CNA rows), six counterparts of boppr codes, three cyber endorsement sublimit codes and the shared X_TERRORISM code are added, field captions are added, and the blocks countersignature and claims_made_terms are adopted (Hartford and Merchants employment practices and cyber retroactive dates; countersigned declarations). Nothing is removed or renamed. 2.7.0 (29 November 2026, additive, corpus audit second pass on top of 2.6.0): new codes BOPGL_TENANT_MOVE_BACK, BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY, BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY, BOPGL_AWNINGS, BOPGL_BI_CLOUD_SERVICE_INTERRUPTION, BOPGL_BI_ELECTRONIC_VANDALISM, BOPGL_TELEPHONE_FRAUD (Nor-Guard apartment buildings coverage rows; Hartford Property Coverages Added), with boppr counterparts, and the counterpart key BOPGL_BPP_ENHANCEMENT -> BOPPR_BPP_ENHANCEMENT; three aliases on BOPGL_SPOILAGE, BOPGL_SUMP_BACKUP and BOPGL_THEFT_DAMAGE_BUILDING. Composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 8,
     "carriers": [
@@ -47,12 +47,15 @@
   "fideon:blocks_used": [
     "locations",
     "buildings",
-    "rating_exposures"
+    "rating_exposures",
+    "countersignature",
+    "claims_made_terms"
   ],
   "fideon:lob_block": "None. Every concept the seeds print has a home in the envelope or a common-model building block (SPEC_21 4.2.4). Section I property rows a businessowners declarations prints beside its liability are coverages of this line under BOPGL_ codes; the business liability rows use BOPGL_ codes. The common model 1.3.0 releases the shared liability codes CR-BOPGL-01 asked for (X_BI_PD_LIABILITY, X_PRODUCTS_COMPLETED_OPS, X_DAMAGE_TO_PREMISES_RENTED, X_PERSONAL_ADVERTISING_INJURY); the rename to them is a major version of the line (CHANGE_REQUESTS_bopgl.md CR-BOPGL-01). bopgl and boppr print the same Section I property beside Section II liability: every row both lines print has a counterpart code on the other line (the `counterpart` key of the coverage-code file) and the same printed names.",
   "fideon:coverage_codes_file": "bopgl.coverage_codes.yaml",
   "fideon:coverage_codes": [
     "BOPGL_ACCOUNTS_RECEIVABLE",
+    "BOPGL_ADDED_WATER_DAMAGE",
     "BOPGL_ADDITIONAL_EXPENSE",
     "BOPGL_ADDITIONAL_INSURED_OWNER_LEASED_LAND",
     "BOPGL_ADDITIONAL_INSURED_VENDORS",
@@ -62,6 +65,7 @@
     "BOPGL_APPURTENANT_STRUCTURES",
     "BOPGL_ARSON_REWARD",
     "BOPGL_AUTOMOBILE_LIABILITY",
+    "BOPGL_AUTO_INCREASE_BPP",
     "BOPGL_AUTO_INCREASE_BUILDING",
     "BOPGL_BI_DEPENDENT_PROPERTIES",
     "BOPGL_BI_OFF_PREMISES_OPERATIONS",
@@ -78,6 +82,7 @@
     "BOPGL_BRANDS_LABELS",
     "BOPGL_BROADENED_WIND",
     "BOPGL_BUILDING",
+    "BOPGL_BUILDING_GLASS",
     "BOPGL_BUILDING_OFF_PREMISES",
     "BOPGL_BUILDING_PROPERTY_OF_OTHERS",
     "BOPGL_CIVIL_AUTHORITY",
@@ -96,12 +101,16 @@
     "BOPGL_COUNTERFEIT_MONEY",
     "BOPGL_CREDIT_CARD_FORGERY",
     "BOPGL_CREDIT_CARD_RECEIPTS",
+    "BOPGL_CYBER_BUSINESS_INTERRUPTION",
     "BOPGL_CYBER_FIRST_PARTY",
     "BOPGL_CYBER_LIABILITY",
+    "BOPGL_CYBER_PCI",
+    "BOPGL_CYBER_REGULATORY_FINES",
     "BOPGL_CYBER_VIRUS_MALWARE",
     "BOPGL_DAMAGE_TO_PREMISES_RENTED",
     "BOPGL_DATA_BREACH_DEFENSE",
     "BOPGL_DATA_BREACH_RESPONSE",
+    "BOPGL_DATA_DESTRUCTION",
     "BOPGL_DATA_RECORDS",
     "BOPGL_DATA_RESTORATION",
     "BOPGL_DEBRIS_REMOVAL",
@@ -144,6 +153,7 @@
     "BOPGL_MOTEL_GUESTS_PROPERTY",
     "BOPGL_NEWLY_ACQUIRED_BPP",
     "BOPGL_NEWLY_ACQUIRED_BUILDINGS",
+    "BOPGL_NEWLY_ACQUIRED_LOI",
     "BOPGL_NEWLY_ACQUIRED_PROPERTY",
     "BOPGL_ORDINANCE_OR_LAW",
     "BOPGL_OUTDOOR_PROPERTY",
@@ -178,13 +188,15 @@
     "BOPGL_UTILITY_INTERRUPTION",
     "BOPGL_UTILITY_SERVICES_DIRECT",
     "BOPGL_VALUABLE_PAPERS",
+    "BOPGL_VALUATION_CHANGES_STOCK",
     "BOPGL_WATER_DAMAGE",
     "X_ADDITIONAL_INSURED",
     "X_CYBER",
     "X_EQUIPMENT_BREAKDOWN",
     "X_HIRED_NONOWNED_AUTO",
     "X_MED_PAY",
-    "X_WAIVER_OF_SUBROGATION"
+    "X_TERRORISM",
+    "X_WAIVER_OF_SUBROGATION",    "BOPGL_TENANT_MOVE_BACK",    "BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY",    "BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY",    "BOPGL_AWNINGS",    "BOPGL_BI_CLOUD_SERVICE_INTERRUPTION",    "BOPGL_BI_ELECTRONIC_VANDALISM",    "BOPGL_TELEPHONE_FRAUD"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -216,48 +228,86 @@
     "buildings[].building_number": [
       "BUILDING NUMBER"
     ],
+    "buildings[].cause_of_loss": [
+      "Building Peril Cause of Loss",
+      "Business Property Peril Cause of Loss",
+      "Cause of Loss"
+    ],
     "buildings[].construction": [
       "Construction Type"
     ],
+    "buildings[].description": [
+      "Building Description"
+    ],
     "buildings[].occupancy": [
-      "Description of Building Occupancies"
+      "Description of Building Occupancies",
+      "Insured Occupancy Type"
     ],
     "buildings[].protective_devices": [
       "Protective Safeguard Credit (SF-53)"
     ],
     "buildings[].year_built": [
-      "Year Constructed"
+      "Year Constructed",
+      "Year of Construction"
     ],
     "carrier.fax": [
       "Fax"
     ],
     "carrier.name": [
       "UNDERWRITING COMPANY",
-      "Insurance Provided By"
+      "Insurance Provided By",
+      "COVERAGE PROVIDED BY"
     ],
     "carrier.phone": [
       "Phone"
     ],
+    "claims_made_terms.retroactive_date": [
+      "EPL Retroactive Date"
+    ],
+    "countersignature.date": [
+      "Our Authorized Representative and Countersignature Date"
+    ],
+    "countersignature.representative_name": [
+      "Our Authorized Representative"
+    ],
     "coverages[].deductibles[].amount": [
       "DEDUCTIBLE",
       "Deductible"
+    ],
+    "coverages[].extended_period": [
+      "Extended Business Income"
     ],
     "coverages[].limits[].amount": [
       "LIMIT OF INSURANCE/EXTENDED NUMBER OF DAYS",
       "LIMIT",
       "COVERAGE LIMIT"
     ],
+    "coverages[].period_of_restoration": [
+      "Period of Restoration",
+      "Max Period of Restoration",
+      "Duration of Coverage",
+      "Business Income Period of Restoration",
+      "Period of Restoration-Time Period"
+    ],
     "coverages[].premium": [
       "PREMIUM"
     ],
     "coverages[].valuation": [
       "Settlement - Building",
-      "ACTUAL CASH VALUE OF BUILDING OPTION (YES OR NO)"
+      "ACTUAL CASH VALUE OF BUILDING OPTION (YES OR NO)",
+      "Building Coverage",
+      "Business Personal Property Coverage"
+    ],
+    "coverages[].waiting_period": [
+      "Waiting Period",
+      "Business Income & Extra Expense Waiting Period"
     ],
     "deductibles[].amount": [
       "PROPERTY DEDUCTIBLE",
       "Property Damage Liability Deductible",
-      "Deductible"
+      "Deductible",
+      "Optional Coverage/Glass Deductible",
+      "OPTIONAL COVERAGE DEDUCTIBLE (OTHER THAN EQUIPMENT BREAKDOWN PROTECTION COVERAGE"
     ],
     "deductibles[].percentage": [
       "WINDSTORM OR HAIL % DEDUCTIBLE"
@@ -265,26 +315,50 @@
     "document.issue_date": [
       "Policy Issued"
     ],
+    "document.print_date": [
+      "Date Prepared"
+    ],
     "document.transaction_effective_date": [
-      "Transaction Effective"
+      "Transaction Effective",
+      "Amended Date"
     ],
     "interested_parties[].address": [
       "LIENHOLDER ADDRESS/MORTGAGEE ADDRESS"
     ],
+    "interested_parties[].description": [
+      "Description Of Leased Equipment",
+      "Location(s) Of Leased Equipment",
+      "Designation Of Premises (Part Leased To You)"
+    ],
     "interested_parties[].loan_number": [
-      "Loan Number"
+      "Loan Number",
+      "MORTGAGEE/ LOAN #"
     ],
     "interested_parties[].name": [
       "LIENHOLDER NAME/MORTGAGEE NAME",
       "1st Mortgagee",
       "Lenders Loss Payable",
-      "LOSS PAYEE NAME/ADDRESS"
+      "LOSS PAYEE NAME/ADDRESS",
+      "ADDITIONAL INTEREST NAME AND ADDRESS",
+      "Additional Insured Name",
+      "Name Of Additional Insured Person(s) Or Organization(s)",
+      "Name Of Person(s) Or Organization(s) (Additional Insured)",
+      "2nd Mortgagee"
+    ],
+    "interested_parties[].party_type": [
+      "ADDITIONAL INTEREST TYPE",
+      "Type of Loss Payee"
+    ],
+    "lob_parts[].premium": [
+      "BUSINESS LIABILITY COVERAGE PREMIUM",
+      "Liability Premium"
     ],
     "locations[].address": [
       "PREMISE ADDRESS"
     ],
     "locations[].distance_to_fire_station": [
-      "Miles to Fire Department"
+      "Miles to Fire Department",
+      "Miles to Fire District"
     ],
     "locations[].distance_to_hydrant": [
       "Feet to Hydrant"
@@ -294,7 +368,8 @@
       "Property"
     ],
     "locations[].protection_class": [
-      "Protection Class"
+      "Protection Class",
+      "Fire Protection Class"
     ],
     "locations[].territory": [
       "Zone"
@@ -310,7 +385,8 @@
       "EMAIL"
     ],
     "named_insured.entity_type": [
-      "Insured Is"
+      "Insured Is",
+      "The Named Insured is"
     ],
     "named_insured.mailing_address": [
       "BUSINESS ADDRESS"
@@ -320,7 +396,11 @@
     ],
     "named_insured.primary_name": [
       "NAMED INSURED (Business or Individual)",
-      "Named Insured(s)"
+      "Named Insured(s)",
+      "Named Insured and Mailing Address",
+      "Name Insured and Mailing Address",
+      "INSURED NAME AND ADDRESS",
+      "Named Insured & Address"
     ],
     "policy.effective_date": [
       "POLICY PERIOD",
@@ -331,7 +411,8 @@
       "Policy Term Expiration Date"
     ],
     "policy.original_inception_date": [
-      "Inception Date"
+      "Inception Date",
+      "Policyholder Since"
     ],
     "policy.policy_number": [
       "POLICY NUMBER",
@@ -339,26 +420,47 @@
       "Policy ID"
     ],
     "policy.policy_type": [
-      "Policy Type"
+      "Policy Type",
+      "Businessowners Plan",
+      "Policy Form"
     ],
     "policy.term_months": [
       "Term Length"
     ],
+    "premium.discounts[].amount": [
+      "Credits / Debits",
+      "Discounts applied to the policy"
+    ],
     "premium.taxes_fees[].amount": [
       "Fees",
       "NYS INS FEE",
-      "NY FIRE FEE"
+      "NY FIRE FEE",
+      "New York Fire Fee",
+      "New York State Fire Fee",
+      "New York State Fire Insurance Fee",
+      "Includes New York Fire Fee Of"
     ],
     "premium.total": [
       "POLICY PREMIUM",
       "Policy Premium",
       "Total",
       "Total Premium",
-      "Annual Premium"
+      "Annual Premium",
+      "The Estimated Policy Premium Is",
+      "Provisional Premium",
+      "Provisional Premium at Inception"
+    ],
+    "premium.total_due": [
+      "Total Policy Charges"
     ],
     "producer.agency_name": [
       "Agency",
-      "Mail To"
+      "Mail To",
+      "Name of Agency/Broker",
+      "Name of Agent/Broker",
+      "Agent Name and Mailing Address",
+      "NAME AND ADDRESS OF AGENT OR BROKER",
+      "AGENCY NAME AND ADDRESS"
     ],
     "producer.contact_name": [
       "Licensed Producer",
@@ -369,6 +471,20 @@
     ],
     "producer.phone": [
       "Work"
+    ],
+    "producer.producer_code": [
+      "AGENCY NUMBER"
+    ],
+    "rating_exposures[].class_code": [
+      "BPP Class Code"
+    ],
+    "rating_exposures[].class_description": [
+      "Class Desc",
+      "Rating Classification",
+      "CLASS DESCRIPTION/CODE NUMBER"
+    ],
+    "rating_exposures[].exposure_basis": [
+      "PREMIUM BASE"
     ]
   },
   "type": "object",
@@ -426,6 +542,12 @@
     },
     "rating_exposures": {
       "$ref": "../common/common_model.json#/$defs/rating_exposures"
+    },
+    "countersignature": {
+      "$ref": "../common/common_model.json#/$defs/countersignature"
+    },
+    "claims_made_terms": {
+      "$ref": "../common/common_model.json#/$defs/claims_made_terms"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

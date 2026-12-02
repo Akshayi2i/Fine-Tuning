@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - ocean_marine (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for ocean_marine (code OM; the personal boat / watercraft line), composing common_model.json 1.0.0 by $ref: the envelope plus watercraft, drivers (operators) and rating_modifiers. Built from all 4 boat seed golds of 3 carriers and the ocean_marine and watercraft registry YAMLs. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for ocean_marine (code OM; the personal boat / watercraft line), composing common_model.json 1.7.0 by $ref: the envelope plus watercraft, vehicles (boat trailers), drivers (operators) and rating_modifiers. Built from all 4 boat seed golds of 3 carriers and the ocean_marine and watercraft registry YAMLs. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "ocean_marine",
   "fideon:lob_code": "OM",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 4 seed golds of 3 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.2.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 4 seed golds of 3 carriers; field list awaiting project-owner approval. 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): printed coverage names as aliases of existing codes and printed field captions in fideon:aliases; no new code or field. Nothing is removed or renamed. 1.2.0 (29 November 2026, additive; corpus audit, second pass): composes the common vehicles block for the boat trailer (CR-OM-01) and common model 1.7.0.",
   "fideon:built_from": {
     "seed_golds": 4,
     "carriers": [
@@ -23,6 +23,7 @@
   },
   "fideon:blocks_used": [
     "watercraft",
+    "vehicles",
     "drivers",
     "rating_modifiers"
   ],
@@ -87,7 +88,8 @@
     ],
     "document.transaction_effective_date": [
       "Change Effective",
-      "Policy changes effective"
+      "Policy changes effective",
+      "Effective Date/Transaction"
     ],
     "document.transaction_reason": [
       "Reason For Change"
@@ -103,11 +105,13 @@
     ],
     "drivers[].name": [
       "Operator Information",
-      "Drivers and household residents"
+      "Drivers and household residents",
+      "Named Operators"
     ],
     "named_insured.primary_name": [
       "Named Insured",
-      "Named Insured and Mailing Address"
+      "Named Insured and Mailing Address",
+      "Insured Name and Mailing Address"
     ],
     "policy.effective_date": [
       "Policy Period",
@@ -123,7 +127,8 @@
     ],
     "premium.discounts[].amount": [
       "Discount if paid in full",
-      "Total Savings"
+      "Total Savings",
+      "Savings Reflected in Your Total Premium"
     ],
     "premium.minimum_earned": [
       "Minimum Earned Premium"
@@ -138,10 +143,15 @@
       "Total Premium for this Policy"
     ],
     "producer.agency_name": [
-      "Your Agency"
+      "Your Agency",
+      "Your Agent",
+      "Your Agency's Name and Address"
     ],
     "producer.phone": [
       "For Policy Service"
+    ],
+    "producer.producer_code": [
+      "Agency Number"
     ],
     "watercraft[].hin": [
       "HIN",
@@ -150,7 +160,8 @@
     ],
     "watercraft[].hull_value": [
       "Agreed Value",
-      "Watercraft and Auxiliary Equipment Value"
+      "Watercraft and Auxiliary Equipment Value",
+      "Purchase Price"
     ],
     "watercraft[].length": [
       "Length"
@@ -163,7 +174,9 @@
       "Make"
     ],
     "watercraft[].navigation_area": [
-      "Navigation Limits"
+      "Navigation Limits",
+      "Navigation Territory",
+      "Navigational Information"
     ],
     "watercraft[].year": [
       "Year"
@@ -218,6 +231,9 @@
     },
     "watercraft": {
       "$ref": "../common/common_model.json#/$defs/watercraft"
+    },
+    "vehicles": {
+      "$ref": "../common/common_model.json#/$defs/vehicles"
     },
     "drivers": {
       "$ref": "../common/common_model.json#/$defs/drivers"

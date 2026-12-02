@@ -1,5 +1,13 @@
 # Changelog - commercial_fire canonical schema
 
+## 1.3.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read: the Leatherstocking Cooperative Insurance Company declarations the two sets file under CPKGE (9 documents, 1 carrier, 2 templates: `DECLARATION, Commercial Fire and Liability` x8 including 4 amended declarations, `DECLARATION, Student Housing` x1). Every coverage row already codes; the rows that price an exclusion, a credit, a surcharge, the liability fee or an OLT classification stay as before. Aliases only; nothing is removed or renamed; common model 1.5.0 unchanged (the lead re-pins it).
+
+- **Coverage aliases (2):** `CF_LIABILITY` + `Cov L - LS-1 Premises and Operations (OLT)`; `X_MED_PAY` + `Cov M - Medical Payments` (Student Housing, 1 document; the registry reads both by declared path, the aliases let any other reader code them).
+- **Field aliases (root `fideon:aliases`, 8 labels):** `buildings[].cause_of_loss` `Peril Cause of Loss` (8 documents), `Peril Form` (1); `coverages[].valuation` `Building Loss Settlement` (1); `buildings[].protective_devices` `Protective Safeguard Credit (SF-53)` (1); `locations[].territory` `City/County` (1); `interested_parties[].name` `MORTGAGEE(S)` (7); `rating_exposures[].class_description` `Business Property Classification` (7); `forms_and_endorsements[].form_number` `Policy Subject to the Following Forms and Endorsements` (9).
+- **Left as overflow:** `Construction Date` (an age band, not a year; common-model request), `Business Property Peril Cause of Loss` (Coverage B's own causes of loss form; common-model request for a coverage-level field), `Liability Form (OLT Classification 1)`, `Modifies Coverage(s) at Renewal`, `Building Hazardous Condition` / `Liability Hazardous Condition`, `Business Property SF-4 Occupancy Class`, `Property Total`, `Coverage Premium`, the SF-10D rating lines (`Increased Limit`, `Percent Limitation`, `Number of Employees`, `Additional Months`, `Designated 90 day period`).
+
 ## 1.2.0 - 27 October 2026 (additive; commercial-line template audit: Leatherstocking Student Housing, SMP and Manufacturers and Contractors declarations)
 
 Composes common model 1.5.0 (was 1.1.0); the common model's new optional fields are available to this line without a path change.

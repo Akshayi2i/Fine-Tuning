@@ -192,6 +192,14 @@ coverage codes, not of `coverages[].coverage_name`, and are listed in the covera
 | `buildings[].heating_type` | Type of the primary heating system. | - | not printed on the current seeds | 0 |
 | `buildings[].heating_fuel` | Fuel of the primary heating system. | - | not printed on the current seeds | 0 |
 | `buildings[].heating_year_updated` | Year the primary heating system was last updated. | - | not printed on the current seeds | 0 |
+| `buildings[].cause_of_loss` | Causes-of-loss form of the building, e.g. basic, broad or special form (common model 1.5.0). | Cause of Loss Form; Causes of Loss Form; Basic Form | Dryden Mutual, Madison Mutual, NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `buildings[].description` | Building description as printed (main residence, guest house...; common model 1.5.0). | Structure | North Country Insurance Company, Madison Mutual (29 Nov 2026 corpus) | 0 |
+| `interested_parties[].party_type` | The party's interest as printed (deeded owner, LLC member...; common model 1.5.0). | Interest; Interest Type | Leatherstocking Cooperative Insurance Company, North Country Insurance Company (29 Nov 2026 corpus) | 0 |
+| `rating_exposures[].class_description` | Description of the rating classification (rating_exposures block added in 1.3.0). | Classification | USLI (CPL 150 premium computation; 29 Nov 2026 corpus, second pass) | 0 |
+| `rating_exposures[].class_code` | Rating classification code. | Code No. | USLI (CPL 150 premium computation; 29 Nov 2026 corpus, second pass) | 0 |
+| `rating_exposures[].exposure_amount` | Rating exposure (number of dwellings, units...). | Premium Basis | USLI (CPL 150 premium computation; 29 Nov 2026 corpus, second pass) | 0 |
+| `rating_exposures[].rate` | Rate applied to the exposure. | Rate | USLI (CPL 150 premium computation; 29 Nov 2026 corpus, second pass) | 0 |
+| `rating_exposures[].premium` | Premium of the classification row. | Advance Premium | USLI (CPL 150 premium computation; 29 Nov 2026 corpus, second pass) | 0 |
 
 ## Printed labels with no core field yet (overflow)
 

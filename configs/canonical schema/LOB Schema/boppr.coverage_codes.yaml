@@ -26,9 +26,18 @@
 # had no name or code for (audit requests). Printed names of an existing concept became aliases; a concept no code covered got a code on both lines
 # (counterpart keys). Nothing is removed or renamed.
 
+# 2.7.0 (29 November 2026, additive): the businessowners documents of the source data Final and UAT I&K Final sets (whole
+# businessowners policies and single-part folders; 10 carriers). Printed names of an existing concept became aliases (comment
+# `29 November 2026`); a row the other line already coded got a counterpart code here, with the same printed names; three cyber
+# endorsement sublimits got a code on both lines; the shared X_TERRORISM code is listed for the line. Nothing is removed or renamed.
+
+# 2.8.0 (29 November 2026, additive, corpus audit second pass on top of 2.7.0: UAT I&K, 24K GOLD, Source_Data Sorted): Nor-Guard,
+# Hartford and Benchmark/Spinnaker/Coterie businessowners rows no code covered got a code on both lines (counterpart keys);
+# printed names of an existing concept became aliases. Nothing is removed or renamed.
+
 lob: boppr
-schema_version: 2.6.0
-common_model_version: 1.5.0
+schema_version: 2.8.0
+common_model_version: 1.7.0
 code_prefix: BOPPR_
 codes:
 - code: BOPPR_BUILDING
@@ -107,6 +116,9 @@ codes:
   - Business Income for Interruption of Practice
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - 'Business Income & Extra Expense - Actual Loss Sustained (12 Months)'
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - BUSINESS INCOME AND EXTRA EXPENSE - BILLABLE HOURS OPTION
+  - BUSINESS INCOME/EXTRA EXPENSE LIMIT
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -170,6 +182,11 @@ codes:
   - General Aggregate
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - General Aggregate (Other than Products - Completed Operations)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - General Aggregate Limit
+  - General Aggregate Limit (Other than Products-Completed Operations)
+  - General Aggregate (except Products-Completed Operations Limit)
+  - Business Liability/Occurrence
   default_limit_types:
   - per_occurrence
   - aggregate
@@ -187,6 +204,10 @@ codes:
   - Aggregate Limit – Products/Completed Work
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - Products - Completed Operations Aggregate Limit
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Cov. N - Products/Completed Operations (Aggregate)
+  - Cov. N - Products/Completed Operations (Each Occurrence)
+  - Food or Beverages for Consumption on Premises
   default_limit_types:
   - products_completed_ops_aggregate
   carriers: 2
@@ -210,6 +231,14 @@ codes:
   - Medical Expense Limit -- Per Person
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - Medical Expense Limit (Any One Person)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Medical Expenses Limit
+  - Medical Payments Limit (any one person)
+  - Medical Expense (Any One Person)
+  - Cov. M - Medical Payments (Each Person) - Enhanced
+  - Cov. M - Medical Payments (Each Accident) - Enhanced
+  - Cov. M - Medical Payments (Each Person)
+  - Cov. M - Medical Payments (Each Accident)
   default_limit_types:
   - per_person
   carriers: 3
@@ -228,6 +257,9 @@ codes:
   - Fire Legal Liability - Classic
   # G1/bop review, 2.2.0 (businessowners declarations of Utica First and NYCM; labels only):
   - Fire Legal Liability Limit
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Damage To Premises Rented To You Limit
+  - Fire Legal Liability Limit (Damage to Premises Rented to You)
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -247,6 +279,8 @@ codes:
   - Personal and Advertising Injury
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - Personal and Advertising Injury Limit (Any One Person or Organization)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Personal and Advertising Injury Limit
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -286,6 +320,7 @@ codes:
   default_limit_types:
   - other
   carriers: 1
+  counterpart: BOPGL_AUTO_INCREASE_BPP
 - code: BOPPR_REPLACEMENT_COST
   name: Replacement cost provision
   aliases:
@@ -328,6 +363,8 @@ codes:
   - Accounts Receivable
   # Cross-copied from BOPGL_ACCOUNTS_RECEIVABLE (same row on the businessowners declarations), 2.1.0:
   - Accounts Receivable (on premises/off premises)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Accounts Receivable (On Premises)
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -347,6 +384,7 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+  counterpart: BOPGL_BUILDING_GLASS
 - code: BOPPR_BUILDING_OFF_PREMISES
   name: Building property off premises
   aliases:
@@ -398,6 +436,7 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+  counterpart: BOPGL_DATA_DESTRUCTION
 - code: BOPPR_DEPENDENT_LOCATIONS
   name: Business income from dependent properties
   aliases:
@@ -430,6 +469,8 @@ codes:
   - Forgery and Alteration
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - Forgery or Alteration - Optional Coverage Deductible Applies
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - FORGERY COVERAGE (INCLUDING CREDIT CARDS, CURRENCY AND MONEY ORDERS)
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -447,6 +488,9 @@ codes:
   - Increased Cost - Ordinance or Law
   # 2.4.0 (CNA Connect businessowners):
   - Ordinance or Law - Demolition Cost, Increased Cost of Construction
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - ORDINANCE OR LAW COVERAGE - NEW YORK
+  - ORDINANCE OR LAW COVERAGE
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -493,6 +537,8 @@ codes:
   # G1/bop review, 2.2.0 (businessowners declarations of Utica First and NYCM; labels only):
   - Business Property At Newly Acquired Locations
   - Business Property - Newly Acquired
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Newly Acquired or Constructed BPP Limit
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -501,9 +547,12 @@ codes:
   name: Loss of income at newly acquired locations
   aliases:
   - Newly Acquired Locations - Loss Of Income
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Newly Acquired or Constructed BI/EE Limit
   default_limit_types:
   - per_occurrence
   carriers: 1
+  counterpart: BOPGL_NEWLY_ACQUIRED_LOI
 - code: BOPPR_PERIOD_OF_LOSS_EXTENSION
   name: Extended period of loss of income
   aliases:
@@ -535,6 +584,8 @@ codes:
   - Pollutant Clean Up And Removal
   # Leatherstocking's Businessowner's Policy, Preferred form (SF-10P): DECISIONS row 87, 22 Oct 2026.
   - Pollutant Cleanup and Removal
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - POLLUTANTS AND CONTAMINANTS CLEAN UP AND REMOVAL
   default_limit_types:
   - aggregate
   carriers: 1
@@ -545,6 +596,8 @@ codes:
   - Recharge Of Fire Extinguishing Equipment
   # G1/bop review, 2.2.0 (businessowners declarations of Utica First and NYCM; labels only):
   - Fire Protective Devices Recharge
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - FIRE EXTINGUISHER RECHARGE
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -578,6 +631,9 @@ codes:
   - Valuable Papers and Records (on/off premises)
   # 2.4.0 (CNA Connect businessowners):
   - Valuable Papers & Records
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Valuable Papers
+  - Valuable Papers And Records (On Premises)
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -589,6 +645,7 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+  counterpart: BOPGL_ADDED_WATER_DAMAGE
 - code: BOPPR_APPURTENANT_STRUCTURES
   name: Garages, storage buildings, and other appurtenant structures
   aliases:
@@ -683,6 +740,8 @@ codes:
   name: Interruption of computer operations
   aliases:
   - INTERRUPTION OF COMPUTER OPERATIONS
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Business Income and Extra Expense Interruption of Computers
   default_limit_types:
   - aggregate
   carriers: 1
@@ -720,6 +779,8 @@ codes:
   - EMPLOYEE DISHONESTY COVERAGE
   # Leatherstocking's Businessowner's Policy, Preferred form (SF-10P): DECISIONS row 87, 22 Oct 2026.
   - Employee Dishonesty
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Employee Dishonesty - Per Occurrence
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -738,6 +799,8 @@ codes:
   name: Fine arts coverage - new york
   aliases:
   - FINE ARTS COVERAGE - NEW YORK
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Fine Arts
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -746,6 +809,8 @@ codes:
   name: Fraudulent transfer coverage
   aliases:
   - FRAUDULENT TRANSFER COVERAGE
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Funds Transfer Fraud (Sublimit)
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -807,6 +872,9 @@ codes:
   - Money and Securities (on/off premises)
   # 2.5.0
   - Money And Securities (Inside Premises)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Money and Securities and Credit Card Slips
+  - Inside the Premises Limit
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -931,6 +999,8 @@ codes:
   - Spoilage And Contaminated Food Coverage
   # 2.5.0 (27 October 2026): Preferred Mutual BP DS 01 10 14 PM
   - Spoilage - $500 Deductible
+  # 2.8.0 (29 November 2026): NYCM equipment breakdown row
+  - PERISHABLE GOODS/SPOILAGE
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -956,6 +1026,8 @@ codes:
   name: Sump overflow or sump pump failure
   aliases:
   - SUMP OVERFLOW OR SUMP PUMP FAILURE
+  # 2.8.0 (29 November 2026): Nor-Guard (BPM 1110 / BP 04 53)
+  - Water Back-up and Sump Overflow
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -964,6 +1036,8 @@ codes:
   name: Theft damage to building
   aliases:
   - THEFT DAMAGE TO BUILDING
+  # 2.8.0 (29 November 2026): State Farm businessowners declarations
+  - 'Damage To Non-Owned Buildings From Theft, Burglary Or Robbery'
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -1018,6 +1092,7 @@ codes:
   default_limit_types:
   - other
   carriers: 1
+  counterpart: BOPGL_VALUATION_CHANGES_STOCK
 - code: BOPPR_WATER_DAMAGE
   name: Water damage, other liquid, powder or molten material damage
   aliases:
@@ -1046,6 +1121,10 @@ codes:
   # 2.4.0 (CNA Connect businessowners prints the two on separate rows):
   - Hired Auto Liability
   - Nonowned Auto Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Hired Auto & Non-Owned Auto Liability
+  - HIRED AUTO AND NON-OWNED AUTO LIABILITY - NEW YORK
+  - HIRED AUTO AND NON-OWNED AUTO LIABILITY
   default_limit_types:
   - per_occurrence
   - combined_single
@@ -1070,6 +1149,8 @@ codes:
   # G1/bop review, 2.2.0 (businessowners declarations of Utica First and NYCM; labels only):
   - Cyber Liability
   - Cyber Insurance Endorsement - New York
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Cyber Insurance
   default_limit_types:
   - per_claim
   - aggregate
@@ -1199,6 +1280,8 @@ codes:
   - Employment practices liability
   - Coverage Part B. Employment Practices LIMITS OF LIABILITY (EACH CLAIM)
   - Coverage Part B. Employment Practices LIMITS OF LIABILITY (IN THE AGGREGATE)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Employment Practices Liability Insurance
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -1368,6 +1451,8 @@ codes:
   aliases:
   - Money and Securities - Off Premise
   - Money And Securities (Outside Premises)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Outside the Premises Limit
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -1419,3 +1504,154 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 2.7.0 (29 November 2026): rows printed by the source data Final / UAT I&K Final businessowners documents that this line
+# had no code for (counterparts of the other line's codes, cyber endorsement sublimits, the shared terrorism code).
+- code: BOPPR_DESIGNATED_PREMISES
+  name: Coverage applicable to designated premises or project only
+  aliases:
+  - Coverage Applicable to Designated Premises or Project Only
+  default_limit_types: []
+  carriers: 2
+  counterpart: BOPGL_DESIGNATED_PREMISES
+- code: BOPPR_BLANKET_ADDITIONAL_INSURED
+  name: Blanket additional insured by contract
+  aliases:
+  - BLANKET ADDITIONAL INSURED BY CONTRACT
+  default_limit_types:
+  - other
+  carriers: 1
+  counterpart: BOPGL_BLANKET_ADDITIONAL_INSURED
+- code: BOPPR_UMBRELLA_LIABILITY
+  name: Umbrella liability
+  aliases:
+  - Umbrella
+  - Umbrella Liability Supplemental Policy
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_UMBRELLA_LIABILITY
+- code: BOPPR_TENANTS_LEGAL_LIABILITY
+  name: Tenant's legal liability
+  aliases:
+  - TENANT'S LEGAL LIABILITY COVERAGE
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_TENANTS_LEGAL_LIABILITY
+- code: BOPPR_EXTORTION_THREATS
+  name: Extortion threats
+  aliases:
+  - EXTORTION THREATS SUB-LIMIT
+  - Extortion Threat (Sublimit)
+  - Digital Ransom and Extortion Threats - Sublimit
+  default_limit_types:
+  - per_occurrence
+  carriers: 2
+  counterpart: BOPGL_EXTORTION_THREATS
+- code: BOPPR_CYBER_REGULATORY_FINES
+  name: Cyber regulatory fines and penalties (sublimit of the cyber endorsement)
+  aliases:
+  - Regulatory Fines (Sublimit)
+  - Coverage C - Privacy Regulatory Defense Coverage
+  default_limit_types:
+  - sublimit
+  carriers: 2
+  counterpart: BOPGL_CYBER_REGULATORY_FINES
+- code: BOPPR_CYBER_PCI
+  name: Payment card industry fines and assessments (sublimit of the cyber endorsement)
+  aliases:
+  - Payment Card Industry (Sublimit)
+  - Coverage D - PCI DSS Liability Coverage
+  default_limit_types:
+  - sublimit
+  carriers: 2
+  counterpart: BOPGL_CYBER_PCI
+- code: BOPPR_CYBER_BUSINESS_INTERRUPTION
+  name: Cyber business interruption (sublimit of the cyber endorsement)
+  aliases:
+  - Business Interruption (Sublimit)
+  default_limit_types:
+  - sublimit
+  carriers: 1
+  counterpart: BOPGL_CYBER_BUSINESS_INTERRUPTION
+- code: X_TERRORISM
+  name: Terrorism (TRIA)
+  aliases:
+  - Terrorism Premium
+  - Terrorism Premium (Certified Acts)
+  - Terrorism Risk Insurance Act Premium
+  - Includes Terrorism Risk Insurance Act Premium Of
+  - Terrorism Coverage
+  default_limit_types:
+  - other
+  carriers: 5
+  counterpart: X_TERRORISM
+  shared: true
+# 2.8.0 (29 November 2026): counterpart of BOPGL_BPP_ENHANCEMENT (Benchmark, Spinnaker, Coterie businessowners declarations; tier in qualifier)
+- code: BOPPR_BPP_ENHANCEMENT
+  name: Businessowners personal property enhancement endorsement (tier as printed)
+  aliases:
+  - Businessowners Personal Property Enhancement
+  default_limit_types: []
+  carriers: 3
+  counterpart: BOPGL_BPP_ENHANCEMENT
+# 2.8.0 (29 November 2026): Nor-Guard apartment buildings coverage rows (Dec_01, Dec_03 p15, Policy_01 p9, Renewal_01 p7).
+# BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY is the landlord's liability for its tenants' property; it is not BOPPR_TENANTS_LEGAL_LIABILITY
+# (the insured tenant's liability for damage to the premises it rents, SL 30 22).
+- code: BOPPR_TENANT_MOVE_BACK
+  name: Tenant move back expenses
+  aliases:
+  - Tenant Move Back Expenses
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_TENANT_MOVE_BACK
+- code: BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY
+  name: 'Tenants'' property legal liability (landlord''s liability for tenants'' property)'
+  aliases:
+  - 'Tenants'' Property Legal Liability Coverage'
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY
+- code: BOPPR_LOCKOUT_SALE_REMOVAL_LIABILITY
+  name: Lock-out or sale, removal and disposal liability
+  aliases:
+  - Lock-Out or Sale, Removal and Disposal Liability Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY
+- code: BOPPR_AWNINGS
+  name: Awnings
+  aliases:
+  - Awnings Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_AWNINGS
+# 2.8.0 (29 November 2026): Hartford quote summary, Property Coverages Added (Policy_02 p6); waiting period is coverages[].waiting_period
+- code: BOPPR_BI_CLOUD_SERVICE_INTERRUPTION
+  name: Business income for cloud service interruption
+  aliases:
+  - Business Income for Cloud Service Interruption
+  default_limit_types:
+  - other
+  carriers: 1
+  counterpart: BOPGL_BI_CLOUD_SERVICE_INTERRUPTION
+- code: BOPPR_BI_ELECTRONIC_VANDALISM
+  name: Business income for electronic vandalism
+  aliases:
+  - Business Income for Electronic Vandalism
+  default_limit_types:
+  - other
+  carriers: 1
+  counterpart: BOPGL_BI_ELECTRONIC_VANDALISM
+- code: BOPPR_TELEPHONE_FRAUD
+  name: Telephone fraud
+  aliases:
+  - Telephone Fraud
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  counterpart: BOPGL_TELEPHONE_FRAUD

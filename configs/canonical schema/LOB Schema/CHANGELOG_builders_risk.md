@@ -1,5 +1,12 @@
 # Changelog - builders_risk canonical schema
 
+## 3.3.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read: the builders risk folder (1 document, Zurich: the builders risk coverage declarations and the New York supplemental declarations, forms U-GU / HBIS). Every coverage row already codes. Nothing is removed or renamed; common model 1.5.0 unchanged (the lead re-pins it).
+
+- **Field aliases (root `fideon:aliases`, 2 labels):** `producer.field_office_name` `Field Office Name`, `producer.field_office_code` `Field Office Code` (the common model 1.5.0 fields, printed as captions E and F of the Zurich declarations; 1 document, 1 carrier).
+- **Left as overflow:** `Anticipated Project Completion Date` (a project fact, CR-BR-03), `LEED® Building Rating`, `Per Report` (reporting form rate and premium), the `One Shot` / `Reporting Form` check boxes (the value of `policy.policy_type`).
+
 ## 3.2.0 - 27 October 2026 (additive; commercial-line template audit)
 
 - Alias `VE - BuildersRisk` (BR_BUILDING_UNDER_CONSTRUCTION; the policy type column of the Vacant Express invoice); composes common model 1.5.0.

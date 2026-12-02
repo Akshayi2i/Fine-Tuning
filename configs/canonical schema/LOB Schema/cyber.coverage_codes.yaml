@@ -7,9 +7,13 @@
 # carriers: how many of the seed carrier folders print one of the code's names.
 # 2.1.0 (26 October 2026, additive): the insuring clauses of State National's CFC cyber declarations (`SECTION x: <name>`, aggregate limit and deductible
 # each): printed names of an existing concept became aliases; a concept no code covered got a code. Nothing is removed or renamed.
+# 2.3.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): 13 aliases on existing codes, 4 new codes. Nothing is removed or renamed.
+# 2.4.0 (29 November 2026, additive; corpus audit, second pass on top of 2.3.0): Beazley MediaTech's coverage schedule (filed
+# under PL): 13 printed names of existing concepts became aliases, and CY_TECH_PRODUCTS (`Tech Product`) got a code.
+# Nothing is removed or renamed.
 lob: cyber
-schema_version: 2.2.0
-common_model_version: 1.5.0
+schema_version: 2.4.0
+common_model_version: 1.7.0
 code_prefix: CY_
 codes:
 - code: CY_POLICY_AGGREGATE
@@ -33,6 +37,8 @@ codes:
   - Network Security and Privacy Liability
   # 2.1.0 (State National / CFC):
   - PRIVACY LIABILITY
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Data & Network
   default_limit_types:
   - aggregate
   carriers: 4
@@ -52,6 +58,8 @@ codes:
   - 'Regulatory Investigations, Fines and Penalties'
   # 2.1.0 (State National / CFC):
   - REGULATORY INVESTIGATION COSTS
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Regulatory Defense & Penalties
   default_limit_types:
   - aggregate
   carriers: 4
@@ -64,6 +72,8 @@ codes:
   - PCI DSS Assessment Expenses
   # 2.1.0 (State National / CFC):
   - MERCHANT SERVICES LIABILITY
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Payment Card Liabilities & Costs
   default_limit_types:
   - aggregate
   carriers: 4
@@ -83,6 +93,8 @@ codes:
   # 2.1.0 (State National / CFC):
   - DEFAMATION
   - INTELLECTUAL PROPERTY RIGHTS INFRINGEMENT
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Media
   default_limit_types:
   - aggregate
   carriers: 4
@@ -141,6 +153,11 @@ codes:
   - Cyber Extortion and Ransomware Coverage
   # 2.1.0 (State National / CFC):
   - EXTORTION
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Ransomware Event Sub-Limit
+  - Ransomware Sublimit
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Cyber Extortion Loss
   default_limit_types:
   - aggregate
   carriers: 4
@@ -152,6 +169,8 @@ codes:
   - Business Interruption
   # 2.1.0 (State National / CFC):
   - INCOME LOSS AND EXTRA EXPENSE
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Business Interruption Loss
   default_limit_types:
   - aggregate
   carriers: 3
@@ -161,6 +180,8 @@ codes:
   - Contingent Business Interruption
   # 2.1.0 (State National / CFC):
   - DEPENDENT BUSINESS INTERRUPTION
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Dependent Business Loss
   default_limit_types:
   - aggregate
   carriers: 3
@@ -172,6 +193,9 @@ codes:
   - Direct System Failure
   - Contingent System Failure
   - Contingent and Direct System Failure
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Direct System Failure Limit
+  - Contingent System Failure Limit
   default_limit_types:
   - aggregate
   carriers: 4
@@ -182,6 +206,8 @@ codes:
   - PROOF OF LOSS PREPARATION EXPENSES
   # 2.1.0 (State National / CFC):
   - CLAIM PREPARATION COSTS
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Forensic Accounting Coverage
   default_limit_types:
   - aggregate
   carriers: 1
@@ -193,6 +219,8 @@ codes:
   - 'Digital Asset Destruction, Data Retrieval and System Restoration'
   # 2.1.0 (State National / CFC):
   - SYSTEM DAMAGE AND RECTIFICATION COSTS
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Data Recovery Costs
   default_limit_types:
   - aggregate
   carriers: 2
@@ -242,6 +270,8 @@ codes:
   - 'Social Engineering & Cyber Crime Coverage'
   # 2.1.0 (State National / CFC):
   - AUTHORIZED PUSH PAYMENT FRAUD
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Fraudulent Instruction
   default_limit_types:
   - aggregate
   carriers: 4
@@ -261,6 +291,8 @@ codes:
   - SERVICE FRAUD INCLUDING CRYPTOJACKING
   # 2.1.0 (State National / CFC):
   - UNAUTHORIZED USE OF COMPUTER RESOURCES
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Utility Fraud Coverage
   default_limit_types:
   - aggregate
   carriers: 1
@@ -293,6 +325,8 @@ codes:
   name: 'Direct business interruption: security failure'
   aliases:
   - Security Failure
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Resulting from Security Breach
   default_limit_types:
   - aggregate
   carriers: 1
@@ -300,6 +334,8 @@ codes:
   name: 'Direct business interruption: systems failure'
   aliases:
   - Systems Failure
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Resulting from System Failure
   default_limit_types:
   - aggregate
   carriers: 1
@@ -328,6 +364,10 @@ codes:
   name: 'Contingent business interruption: non-IT provider security failure'
   aliases:
   - Non-IT Provider Security Failure
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Contingent Non-IT Provider Business Interruption Limit
+  - Contingent Non-IT Provider Business Interruption
+  - Non-IT Contingent Business Interruption Coverage Sublimit
   default_limit_types:
   - aggregate
   carriers: 1
@@ -335,6 +375,9 @@ codes:
   name: 'Contingent business interruption: non-IT provider systems failure'
   aliases:
   - Non-IT Provider Systems Failure
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Contingent Non-IT Provider System Failure Limit
+  - Contingent Non-IT Provider System Failure
   default_limit_types:
   - aggregate
   carriers: 1
@@ -378,6 +421,9 @@ codes:
   name: Post breach remediation costs
   aliases:
   - POST BREACH REMEDIATION COSTS
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Post-Cyber Event Hardening
+  - Betterment
   default_limit_types:
   - aggregate
   carriers: 1
@@ -399,6 +445,8 @@ codes:
   name: Telephone hacking
   aliases:
   - TELEPHONE HACKING
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Telephone Fraud
   default_limit_types:
   - aggregate
   carriers: 1
@@ -413,6 +461,8 @@ codes:
   name: Technology errors and omissions
   aliases:
   - TECHNOLOGY ERRORS AND OMISSIONS
+  # 2.4.0 (29 November 2026): Beazley MediaTech
+  - Tech & Professional Services
   default_limit_types:
   - aggregate
   carriers: 1
@@ -426,3 +476,49 @@ codes:
   - other
   carriers: 1
   shared: true
+# 2.3.0 (29 November 2026): coverages the new declarations and endorsement schedules limit that no code covered
+- code: CY_FIRST_PARTY_BI_PD
+  name: First party bodily injury and property damage from a cyber event
+  aliases:
+  - Property Damage – 1st Party
+  - Bodily Injury and Property Damage – 1st Party
+  - Property Damage
+  default_limit_types:
+  - aggregate
+  carriers: 3
+- code: CY_THIRD_PARTY_BI_PD
+  name: Third party bodily injury and property damage liability from a cyber event
+  aliases:
+  - Bodily Injury and Property Damage – 3rd Party
+  - Property Damage – 3rd Party
+  - Bodily Injury Claims
+  - Contingent Bodily Injury Coverage
+  default_limit_types:
+  - per_claim
+  - aggregate
+  carriers: 3
+- code: CY_SOLICITATION_CLAIMS
+  name: Solicitation claims (unsolicited communications statutes)
+  aliases:
+  - Solicitation Claims
+  default_limit_types:
+  - aggregate
+  carriers: 1
+- code: CY_BREACH_RESPONSE_SEPARATE_LIMIT
+  name: Separate (additional) limit for breach response costs
+  aliases:
+  - Optional Separate Limit of Liability for Breach Response Costs
+  - Optional Additional Limit of Liability for Breach Response Costs
+  default_limit_types:
+  - aggregate
+  carriers: 1
+# 2.4.0 (29 November 2026): Beazley MediaTech coverage schedule (`Tech Product`, printed beside
+# `Tech & Professional Services` with its own limit and retention)
+- code: CY_TECH_PRODUCTS
+  name: Technology products liability
+  aliases:
+  - Tech Product
+  default_limit_types:
+  - per_claim
+  - aggregate
+  carriers: 1

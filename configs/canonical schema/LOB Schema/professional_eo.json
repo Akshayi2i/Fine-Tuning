@@ -6,9 +6,9 @@
   "fideon:lob": "professional_eo",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "exec_specialty",
-  "fideon:schema_version": "2.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from the single-LOB professional liability seed documents of the pl folder, extended 12 October 2026 by the eo folder's; replaces the pre-SPEC_21 professional_eo.json 1.5.0. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off.",
+  "fideon:schema_version": "2.2.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from the single-LOB professional liability seed documents of the pl folder, extended 12 October 2026 by the eo folder's; replaces the pre-SPEC_21 professional_eo.json 1.5.0. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): aliases on existing codes and envelope paths (Mount Vernon, Navigators, Swiss Re) and the block countersignature is adopted. 2.2.0 (29 November 2026, additive; corpus audit, second pass on top of 2.1.0: UAT I&K, 24K GOLD, Source_Data Sorted): code PL_DISCRIMINATION (CNA's `B. Discrimination Limits of Liability` sublimit), as pl 1.2.0; composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 30,
     "carriers": [
@@ -34,7 +34,8 @@
     ]
   },
   "fideon:blocks_used": [
-    "claims_made_terms"
+    "claims_made_terms",
+    "countersignature"
   ],
   "fideon:lob_block": "None. Each insuring agreement, coverage part or extension the declarations limit is a coverage with its per-claim and aggregate limits and its retention (deductibles[] deductible_type retention or flat, as printed); the policy's claims-made dates and extended reporting terms are claims_made_terms; a coverage part's own retroactive date goes to additional_fields (SPEC_21 4.2.4).",
   "fideon:coverage_codes_file": "professional_eo.coverage_codes.yaml",
@@ -60,7 +61,8 @@
     "PL_SUBPOENA",
     "PL_SUPPLEMENTARY_PAYMENTS",
     "X_CYBER",
-    "X_TERRORISM"
+    "X_TERRORISM",
+    "PL_DISCRIMINATION"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -87,6 +89,9 @@
       "EXTENDED REPORTING PERIOD",
       "Optional Extended Reporting Period"
     ],
+    "claims_made_terms.extended_reporting_premium_percent": [
+      "EXTENDED REPORTING PERIOD PREMIUM"
+    ],
     "claims_made_terms.pending_prior_litigation_date": [
       "PRIOR or PENDING DATE",
       "Pending and Prior Litigation Date"
@@ -107,6 +112,9 @@
       "Limits of Liability",
       "Each Claim",
       "Aggregate"
+    ],
+    "named_insured.additional_named_insureds": [
+      "Scheduled Insured(s)"
     ],
     "named_insured.business_description": [
       "BUSINESS DESCRIPTION",
@@ -138,7 +146,9 @@
     ],
     "policy.prior_policy_number": [
       "Prior Policy Number",
-      "Renewal of"
+      "Renewal of",
+      "Renewal of Number",
+      "Renewal of Policy"
     ],
     "premium.total": [
       "PREMIUM",
@@ -150,7 +160,8 @@
       "PRODUCER",
       "Producer",
       "Broker",
-      "Agent"
+      "Agent",
+      "PRODUCER NAME & ADDRESS"
     ]
   },
   "type": "object",
@@ -202,6 +213,9 @@
     },
     "claims_made_terms": {
       "$ref": "../common/common_model.json#/$defs/claims_made_terms"
+    },
+    "countersignature": {
+      "$ref": "../common/common_model.json#/$defs/countersignature"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

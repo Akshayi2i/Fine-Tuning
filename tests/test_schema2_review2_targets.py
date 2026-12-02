@@ -69,7 +69,7 @@ def _named_on_page_3(index):
 
 
 @pytest.mark.format_profile("standard")
-def test_a_coverage_split_at_the_window_boundary_keeps_its_values(no_window_overlap):
+def test_a_coverage_split_at_the_window_boundary_keeps_its_values(no_window_overlap, three_page_schedule_windows):
     """The liability's limits and $410 premium are printed only on page 4. Left
     out of the 4-6 window as a nameless fragment, they were taught nowhere."""
     targets, report = _targets(_named_on_page_3(0))
@@ -85,7 +85,7 @@ def test_a_coverage_split_at_the_window_boundary_keeps_its_values(no_window_over
 
 
 @pytest.mark.format_profile("standard")
-def test_a_collision_split_at_the_window_boundary_keeps_its_deductible(no_window_overlap):
+def test_a_collision_split_at_the_window_boundary_keeps_its_deductible(no_window_overlap, three_page_schedule_windows):
     targets, report = _targets(_named_on_page_3(1))
     _assert_writable(targets)
     assert report.orphaned == []
@@ -96,7 +96,7 @@ def test_a_collision_split_at_the_window_boundary_keeps_its_deductible(no_window
 
 
 @pytest.mark.format_profile("standard")
-def test_a_fragment_holding_one_value_printed_only_here_is_kept():
+def test_a_fragment_holding_one_value_printed_only_here_is_kept(three_page_schedule_windows):
     """Collision's premium is also printed on page 4, where its row is taught
     whole; its deductible only on page 2. The deductible would be lost."""
     gold = copy.deepcopy(AUTO)

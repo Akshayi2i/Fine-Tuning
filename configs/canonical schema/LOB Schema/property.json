@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - property (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for property, commercial property (L1 code property), composing common_model.json 1.5.0 by $ref: the envelope plus the locations, buildings and rating_modifiers blocks. Built from the single-LOB documents of the source-data prop folder (3 carriers, read in place): the commercial property and businessowners declarations the folder files under property (Leatherstocking's Businessowner's Policy SF-10P and Commercial Fire and Liability forms, Merchants' businessowners declarations), which print the property coverages beside the liability ones, so the line's coverage codes name both. Every field of the pre-SPEC_21 property.json (property.crosswalk.yaml). Package documents (cgl_prop) are not read for this schema. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for property, commercial property (L1 code property), composing common_model.json 1.7.0 by $ref: the envelope plus the locations, buildings, rating_modifiers, countersignature, rating_exposures and participating_insurers blocks. Built from the single-LOB documents of the source-data prop folder (3 carriers, read in place): the commercial property and businessowners declarations the folder files under property (Leatherstocking's Businessowner's Policy SF-10P and Commercial Fire and Liability forms, Merchants' businessowners declarations), which print the property coverages beside the liability ones, so the line's coverage codes name both. Every field of the pre-SPEC_21 property.json (property.crosswalk.yaml). Package documents (cgl_prop) are not read for this schema. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "property",
   "fideon:lob_code": "PR",
   "fideon:layout_family": "property_pkg",
-  "fideon:schema_version": "2.1.0",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 6 native seed documents of 2 carriers; replaces the pre-SPEC_21 property.json (fideon.canonical.commercial_property 1.5.0). Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (27 October 2026, additive, commercial-line template audit): new code PR_CONDO_COVERED_PROPERTY; alias `Business Income with Extra Expense` (PR_LOSS_OF_INCOME). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.1.0 also adopts the block countersignature (Westchester authorization date) and lists eight further codes (Renovations/Building Improvements and the equipment breakdown coverages).",
+  "fideon:schema_version": "2.3.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 6 native seed documents of 2 carriers; replaces the pre-SPEC_21 property.json (fideon.canonical.commercial_property 1.5.0). Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (27 October 2026, additive, commercial-line template audit): new code PR_CONDO_COVERED_PROPERTY; alias `Business Income with Extra Expense` (PR_LOSS_OF_INCOME). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.1.0 also adopts the block countersignature (Westchester authorization date) and lists eight further codes (Renovations/Building Improvements and the equipment breakdown coverages). 2.2.0 (29 November 2026, additive, source data Final / UAT I&K Final package documents): eleven new codes (earthquake, flood, extra expense, mine subsidence, computers and software, crisis incident response, demolition cost, other structures, business extender, builders risk, mold) and four shared codes listed for the line (X_WATER_BACKUP, X_LOSS_OF_USE, X_TERRORISM, X_IDENTITY_THEFT); coverage and field aliases printed by the commercial property parts of the package declarations (CHANGELOG_property.md). Nothing is removed or renamed. 2.3.0 (29 November 2026, additive, corpus audit second pass on top of 2.2.0): three new codes (PR_SQUATTERS_EVICTION, PR_BED_BUG_EXTERMINATION, PR_CIVIL_AUTHORITY), aliases on existing codes, and the blocks rating_exposures (Dryden and North Country class code, rate group, classification) and participating_insurers (@Edge Case schedule of participating underwriters) adopted; composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 6,
     "carriers": [
@@ -27,7 +27,9 @@
     "locations",
     "buildings",
     "rating_modifiers",
-    "countersignature"
+    "countersignature",
+    "rating_exposures",
+    "participating_insurers"
   ],
   "fideon:lob_block": "None. Every concept the seeds print has a home in the envelope or a common-model building block (SPEC_21 4.2.4). Liability rows a businessowners or fire-and-liability declarations prints beside its property are coverages of this line under PR_ codes until shared codes exist (CR-PROP-02).",
   "fideon:coverage_codes_file": "property.coverage_codes.yaml",
@@ -36,9 +38,12 @@
     "PR_ADDITIONAL_EXPENSE",
     "PR_AUTO_INCREASE",
     "PR_BPP",
+    "PR_BUILDERS_RISK",
     "PR_BUILDING",
     "PR_BUILDING_EC",
     "PR_BUILDING_IMPROVEMENTS",
+    "PR_BUSINESS_EXTENDER",
+    "PR_COMPUTER_COVERAGE",
     "PR_COMPUTER_FRAUD",
     "PR_COMPUTER_INTERRUPTION",
     "PR_CONDOMINIUM_LOSS",
@@ -46,24 +51,32 @@
     "PR_COUNTERFEIT_MONEY",
     "PR_CRAFTS_PAK_BASIC",
     "PR_CREDIT_CARD_FORGERY",
+    "PR_CRISIS_RESPONSE",
     "PR_DEBRIS_REMOVAL",
+    "PR_DEMOLITION_COST",
+    "PR_EARTHQUAKE",
     "PR_EB_CFC_REFRIGERANTS",
     "PR_EB_COMPUTER_EQUIPMENT",
     "PR_EB_DATA_RESTORATION",
     "PR_EB_HAZARDOUS_SUBSTANCE",
     "PR_EB_PERISHABLE_GOODS",
     "PR_EMPLOYEE_DISHONESTY",
+    "PR_EXTRA_EXPENSE",
     "PR_FINE_ARTS",
     "PR_FIRE_LEGAL_LIABILITY",
+    "PR_FLOOD",
     "PR_FORGERY",
+    "PR_FUNGI_MOLD",
     "PR_LIABILITY",
     "PR_LOSS_OF_INCOME",
     "PR_LOSS_OF_INCOME_DEPENDENT",
     "PR_LOSS_OF_INCOME_LIMIT",
     "PR_LOSS_OF_RENTS",
+    "PR_MINE_SUBSIDENCE",
     "PR_MONEY_SECURITIES",
     "PR_NEWLY_ACQUIRED_BPP",
     "PR_NEWLY_ACQUIRED_BUILDING",
+    "PR_OTHER_STRUCTURES",
     "PR_PERSONAL_ARTICLES",
     "PR_PERSONAL_INJURY",
     "PR_POLLUTANT_CLEANUP",
@@ -83,8 +96,15 @@
     "X_EPL",
     "X_EQUIPMENT_BREAKDOWN",
     "X_HIRED_NONOWNED_AUTO",
+    "X_IDENTITY_THEFT",
+    "X_LOSS_OF_USE",
     "X_MED_PAY",
-    "X_ORDINANCE_LAW"
+    "X_ORDINANCE_LAW",
+    "X_TERRORISM",
+    "X_WATER_BACKUP",
+    "PR_SQUATTERS_EVICTION",
+    "PR_BED_BUG_EXTERMINATION",
+    "PR_CIVIL_AUTHORITY"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -105,8 +125,32 @@
     "billing.bill_type": [
       "Billing Type"
     ],
+    "buildings[].area_sq_ft": [
+      "Square Foot"
+    ],
     "buildings[].building_number": [
       "Bldg. No."
+    ],
+    "buildings[].cause_of_loss": [
+      "Cause of Loss",
+      "Covered Causes of Loss"
+    ],
+    "buildings[].occupancy": [
+      "Risk Occupancy"
+    ],
+    "buildings[].year_built": [
+      "Year Constructed"
+    ],
+    "countersignature.date": [
+      "Our Authorized Representative and Countersignature Date"
+    ],
+    "coverages[].coinsurance_percent": [
+      "Contribution Clause",
+      "Bldg Co-Ins",
+      "BPP Co-Ins"
+    ],
+    "coverages[].extended_period": [
+      "Extended Period Of Indemnity"
     ],
     "coverages[].limits[].amount": [
       "Limit of Insurance",
@@ -115,12 +159,25 @@
     "coverages[].premium": [
       "PREMIUM"
     ],
+    "coverages[].valuation": [
+      "Valuation Clause",
+      "Valuation Method"
+    ],
     "deductibles[].amount": [
       "Property Deductible",
-      "Deductible"
+      "Deductible",
+      "Policy Deductible",
+      "Earthquake Deductible",
+      "Flood Deductible",
+      "Mine Subsidence Deductible",
+      "Dwelling Deductible",
+      "Windstorm & Hail Deductible"
     ],
     "document.print_date": [
       "Date Prepared"
+    ],
+    "document.transaction_reason": [
+      "Change Reason(s)"
     ],
     "document.transaction_type": [
       "Transaction Type"
@@ -128,11 +185,32 @@
     "interested_parties[].name": [
       "LOSS PAYEE(S)",
       "ADDITIONAL INSURED(S)",
-      "1st Mortgagee"
+      "1st Mortgagee",
+      "Mortgageholder Name And Mailing Address",
+      "Special Interests",
+      "Mortgagee Information"
+    ],
+    "interested_parties[].rank": [
+      "Rank"
+    ],
+    "lob_parts[].premium": [
+      "Property Premium",
+      "Property Insurance Section",
+      "Estimated Coverage Part Premium"
+    ],
+    "locations[].address": [
+      "Property Insured"
+    ],
+    "locations[].distance_to_fire_station": [
+      "Miles From Fire Department"
     ],
     "locations[].location_number": [
       "Loc. No.",
-      "Property"
+      "Property",
+      "Prem. No."
+    ],
+    "named_insured.entity_type": [
+      "Type of Entity"
     ],
     "named_insured.primary_name": [
       "Named Insured(s)",
@@ -152,14 +230,27 @@
       "Policy ID"
     ],
     "policy.prior_policy_number": [
-      "Previous Policy Number"
+      "Previous Policy Number",
+      "Renewed from"
+    ],
+    "premium.change": [
+      "Additional/Return Premium"
     ],
     "premium.minimum": [
       "Minimum Retained Premium"
     ],
+    "premium.surcharges[].amount": [
+      "New York State Fire Surcharge"
+    ],
+    "premium.taxes_fees[].amount": [
+      "New York Fire Fee",
+      "NY Fire Insurance Fee"
+    ],
     "premium.total": [
       "TOTAL POLICY PREMIUM",
-      "Total"
+      "Total",
+      "Estimated Total Premium",
+      "Total Cost"
     ],
     "producer.agency_name": [
       "Agency",
@@ -228,6 +319,12 @@
     },
     "countersignature": {
       "$ref": "../common/common_model.json#/$defs/countersignature"
+    },
+    "rating_exposures": {
+      "$ref": "../common/common_model.json#/$defs/rating_exposures"
+    },
+    "participating_insurers": {
+      "$ref": "../common/common_model.json#/$defs/participating_insurers"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

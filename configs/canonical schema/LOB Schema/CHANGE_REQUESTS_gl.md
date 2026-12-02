@@ -196,3 +196,17 @@ second line; CR-GL-11 - no V3 caption survives the filter (the per-project / per
 and the owners and contractors protective coverage part have gl codes.
 
 **CR-GL-ALIAS. Coverage-code aliases from the G1 scanned and hybrid seeds. Approved by the project owner and resolved in gl 3.2.0 (26 October 2026).** 66 codes and 8 aliases; see CHANGELOG_gl.md.
+
+## Corpus audit, second pass (29 November 2026; UAT I&K, 24K GOLD, Source_Data Sorted)
+
+**CR-GL-24. A retroactive date per coverage - RESOLVED by common model 1.6.0 (`Coverage.retroactive_date`).** The Rivington
+Environmental Partners package (Certain Underwriters at Lloyd's and Palomar paper: Dec_01 p3, Policy_01 p3, Renewal_01 p3,
+binder policy_03 p5) prints a `RETROACTIVE DATE` table with a different value per coverage (`Commercial General Liability ... N/A`,
+`Contractors Pollution Liability(Occurrence) ... N/A`, `Professional Liability ... 6/1/2021`, `Named Insured Location Pollution
+Liability ... INCEPTION`; binder `BOUND COVERAGES AND RETROACTIVE DATES`). Each coverage's date goes in
+`coverages[].retroactive_date`; `claims_made_terms.retroactive_date` keeps the policy-level date.
+
+**CR-GL-25. Applied in gl 3.5.0:** codes `GL_TRANSPORTATION_POLLUTION`, `GL_PREMISES_POLLUTION`, `GL_NON_OWNED_DISPOSAL_SITE`,
+`GL_TECHNOLOGY_LIABILITY`; shared `X_PERSONAL_LIABILITY` listed; aliases on `GL_ABUSE_MOLESTATION`,
+`GL_CONTRACTORS_POLLUTION_LIABILITY`, `GL_BI_PD`; block `participating_insurers` composed (lob_schema_map.yaml `blocks_used`
+to be updated by the main session). See CHANGELOG_gl.md.

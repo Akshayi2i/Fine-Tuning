@@ -6,9 +6,9 @@
   "fideon:lob": "health",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "benefits_misc",
-  "fideon:schema_version": "1.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 4 native seed documents of 2 carriers; the first health schema. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off.",
+  "fideon:schema_version": "1.1.0",
+  "fideon:common_model_version": "1.6.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 4 native seed documents of 2 carriers; the first health schema. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): two envelope aliases (the VFIS schedule of policyholders' additional entities, ShelterPoint's claim address).",
   "fideon:built_from": {
     "seed_golds": 4,
     "carriers": [
@@ -98,8 +98,14 @@
     "billing.payment_plan": [
       "Billing Cycle"
     ],
+    "carrier.claims_address": [
+      "Submit Claims to"
+    ],
     "forms_and_endorsements[].form_number": [
       "POLICY FORMS ATTACHED AT ISSUANCE"
+    ],
+    "named_insured.additional_named_insureds": [
+      "Additional Entities"
     ],
     "named_insured.mailing_address": [
       "Address",

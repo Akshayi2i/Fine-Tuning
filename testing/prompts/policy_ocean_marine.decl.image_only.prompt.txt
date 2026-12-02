@@ -122,6 +122,9 @@ carrier - The insurer.
   financial_rating: text - Financial-strength rating of the writing company as printed, e.g. the A.M. Best rating and size class 'A+ XV'.
   company_type: text - How the writing company describes itself where the declarations print it beside the company name: 'A Stock Company', 'A Mutual Company', 'A Reciprocal Exchange'.
   claims_notice_recipient: text - Department or person claims are noticed to, as printed.
+  officers: [InsurerOfficer] - Officers of the insurer whose facsimile signatures the policy prints, with their titles (CR-WC-08 item 3, CR-GL-22 item 3).
+  administrator_name: text - Program administrator or managing general agent that administers the policy for the insurer (not the producer).
+  service_of_suit_designee: text - Person or company designated for service of suit, as printed.
 producer - The agency or broker of record.
   agency_name: text - Name of the agency or broker of record.
   producer_code: text - Code the carrier assigns to the agency.
@@ -135,6 +138,9 @@ producer - The agency or broker of record.
   field_office_name: text - Name of the carrier's field office that services the producer ('Field Office Name').
   field_office_code: text - Code of the carrier's field office ('Field Office Code').
   commission_percent: percent - Producer commission as a percentage, when printed.
+  general_agent_name: text - Wholesale or general agent printed beside the retail producer; producer.agency_name holds the retail producer.
+  license_number: text - Licence number of the producer or surplus lines broker, as printed.
+  surplus_lines_producer_name: text - Surplus lines producer (broker) placing the risk when it differs from the agent.
 named_insured - The insured. date_of_birth, gender, marital_status and occupation apply to an individual insured (personal lines insured summaries).
   primary_name: text - First named insured.
   additional_named_insureds: [AdditionalNamedInsured] - Every insured named besides the primary named insured, in printed order.
@@ -151,6 +157,7 @@ named_insured - The insured. date_of_birth, gender, marital_status and occupatio
   occupation: text - Occupation as printed.
   naics_code: text - NAICS industry code of the named insured as printed.
   sic_code: text - SIC industry code of the named insured as printed.
+  web_address: text - Web address of the named insured.
 policy
   policy_number: text - Policy number.
   prior_policy_number: text - Number of the policy this one renews or replaces.
@@ -166,6 +173,8 @@ policy
   subject_to_audit: yesno - Whether the premium is subject to audit.
   effective_time: text - Time of day coverage starts, as printed (e.g. '12:01 a.m. Standard Time at the address of the named insured').
   expiration_time: text - Time of day coverage ends, as printed.
+  rating_tier: text - Rating tier the carrier assigned to the policy, as printed (a code or a name).
+  unique_market_reference: text - Lloyd's unique market reference (UMR) of the binding authority or contract under which the policy or certificate is issued.
 lob_parts: [LobPart] - At least one part: a single-LOB policy has one.
 premium
   total: money - Total premium for the policy.
@@ -180,6 +189,10 @@ premium
   discounts: [Charge] - Discounts and credits applied.
   total_class: money - Total class premium (the sum of the classification premiums before the state build-up lines).
   total_due: money - Total amount due, when the document prints it apart from the policy total (taxes, fees and installments included).
+  standard_premium: money - Standard premium: the class premium after experience, merit and schedule rating, before the premium discount, expense constant, terrorism and catastrophe charges and surcharges (between premium.total_class and premium.total).
+  prior_total: money - Annual premium before the change, printed on a policy-change document.
+  annual_change: money - Change of the full-term annual premium caused by a policy change (premium.change holds the pro-rata amount charged).
+  pay_in_full_total: money - Total premium when the policy is paid in full (after a pay-in-full discount); differs from premium.total.
 billing
   payment_plan: text - Payment plan as printed (annual, 2-pay, 12-pay EFT...).
   bill_type: text - As printed: Direct Bill, Agency Bill.
@@ -189,6 +202,8 @@ billing
   due_date: date - Date payment is due.
   installments: [Installment] - Scheduled installments.
   bill_to_address: Address - Address the bill is sent to, when it differs from the insured's mailing address.
+  installment_fee: money - Fee charged per installment when the premium is not paid in full.
+  payable_to: text - Payee named for the premium payment.
 Address - Postal address.
   street: text - Street address line.
   street_2: text - Second address line: suite, unit, attention line.
@@ -196,6 +211,9 @@ Address - Postal address.
   state: state - State, two-letter USPS code in `v`.
   postal_code: zip - ZIP code.
   county: text - County.
+InsurerOfficer - An officer of the insurer whose (facsimile) signature the policy jacket, declarations or an endorsement prints. Not the countersignature.
+  name: text - Name of the officer as printed under the signature.
+  title: text - Title printed with the signature.
 AdditionalNamedInsured
   name: text - Name of the additional named insured.
   relationship: text - As printed, e.g. 'Spouse', 'Subsidiary'.
@@ -209,6 +227,9 @@ LobPart - One line of business of the document. A single-line policy has one par
   title: text - Title of the coverage part as printed.
   coverage_part_form: text - Coverage-part declarations form number.
   premium: money - Premium for the part.
+  carrier_name: text - Writing company of this part when it differs from the policy's carrier.
+  policy_number: text - Policy number of this part when the package prints one per part.
+  minimum_premium: money - Minimum premium of this part.
 PremiumItem - A premium line: per coverage, per unit or per part.
   description: text - Description of the premium line as printed.
   amount: money - Premium amount of the line.

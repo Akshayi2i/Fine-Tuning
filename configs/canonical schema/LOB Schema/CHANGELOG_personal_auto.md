@@ -1,5 +1,34 @@
 # Changelog - personal_auto canonical schema
 
+## 1.3.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
+
+`personal_auto.coverage_codes.yaml`:
+- New code `PA_ACCIDENT_FORGIVENESS` (no default limit type): printed `Accident Forgiveness` (`YES (PLUS)`) with the form `ACCIDENT FORGIVENESS PLUS` (NYCM renewal declarations p2) and `Small Accident Forgiveness` / `Large Accident Forgiveness` (Progressive loyalty rewards, renewal p5); 2 carriers. No code of the line or of the shared `X_` codes held it. Presence goes in `included`, a printed level (`PLUS`) in `qualifier`. A line code, not a shared one: motorcycle uses `MC_ACCIDENT_FORGIVENESS`, as the disappearing deductible is `PA_` / `OM_` coded.
+- The disappearing deductible is not changed: `PA_DISAPPEARING_DEDUCTIBLE` (1.2.0) already holds `Deductible Savings Benefit` / `Deductible Savings Benefit (DSB)` (Farmers). `Safe Driving Deductible Reward` is printed only on Allstate motorcycle and goes to `MC_DISAPPEARING_DEDUCTIBLE` there.
+
+`personal_auto.json`: `fideon:schema_version` 1.2.0 -> 1.3.0; `fideon:common_model_version` 1.6.0 -> 1.7.0 (description updated to match); the code appended to `fideon:coverage_codes`; one sentence added to `fideon:status`. `personal_auto.crosswalk.yaml` `to_schema` 1.3.0. No field, block or `personal_auto.fields.md` change.
+
+## 1.2.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read: 23 personal auto documents of 9 carriers (10 templates: Essentia / Hagerty classic auto, Atlantic Employers (Chubb), Farmers GrandProtect, Mercury, NYCM declarations and the NYCM automobile endorsement summary NYC 79A, Plymouth Rock, Progressive, Travelers PL-50014 and PL-7782). One MAPFRE agency-system print (HawkSoft) is not a policy document and was not used. Counts below are distinct documents / carriers that print the label.
+
+`personal_auto.coverage_codes.yaml`:
+- New code `PA_AGGREGATE_WORK_LOSS` (`AGGREGATE WORK LOSS`, default `aggregate`): NYCM prints the aggregate of the basic and additional PIP monthly work loss as a row of its own with a limit (6 documents, 1 carrier), as it prints `AGGREGATE DEATH BENEFITS`.
+- New code `PA_AGGREGATE_OTHER_NECESSARY_EXPENSES` (`AGGREGATE OTHER NECESSARY EXPENSES`, default `aggregate`): same NYCM table (6 documents, 1 carrier).
+- New code `PA_DISAPPEARING_DEDUCTIBLE` (`Deductible Savings Benefit (DSB)`, `Deductible Savings Benefit`, default `other`): Farmers GrandProtect (1 document, 1 carrier); a deductible concept, so core under SPEC_21 4.3. Shared code requested (`X_DISAPPEARING_DEDUCTIBLE`).
+- Aliases of existing codes:
+  - `X_PIP` + the New York no-fault sub-limits printed under PIP: `Maximum Monthly Work Loss` (16 documents, 5 carriers), `Monthly Work Loss` (17, 6), `Work Loss - 3 Year Limit` (1, 1), `Other Necessary Expenses` (16, 5), `Other Necessary Expenses (per day)` (10, 4), `Other Reasonable & Necessary Expenses (per day)` (1, 1), `Other Expenses` (2, 2); and the basic PIP names `Mandatory (Basic) PIP` (Farmers), `Mandatory Personal Protection (PIP)` (Mercury), `Mandatory Basic Economic Loss` (Travelers, 2 documents). The sub-limits are limits of the PIP coverage (`sublimit`, `per_day` or `other` with the printed description), as the commercial auto line already codes them.
+  - `PA_ADDITIONAL_PIP` + `APIP` (Mercury), `ADDITIONAL MONTHLY WORK LOSS`, `ADDITIONAL OTHER NECESSARY EXPENSES` (NYCM, 6 documents each).
+  - `PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE` + `Total Aggregate PIP`, `Aggregate PIP Benefits` (Plymouth, 3 documents).
+  - `PA_FULL_GLASS` + `Comprehensive Window Glass` (Progressive), `Glass Deductible` (Mercury, Travelers).
+  - `X_VEHICLE_LIABILITY` + `Liab BI`, `Liab PD` (Essentia per-vehicle grid), `BODILY INJURY - EACH PERSON` (5 documents, 3 carriers), `PROPERTY DAMAGE - EACH ACCIDENT` (4, 2).
+  - `X_UIM` + `Supp UM/UIM` (Essentia), `Uninsured/Underinsured Motorist (SUM)` (Mercury, Progressive).
+  - `X_MED_PAY` + `Med Payments` (Essentia). `X_RENTAL` + `TRANSPORTATION EXPENSES COVERAGE` (NYCM, 5 documents).
+
+`personal_auto.json`: `fideon:schema_version` 1.1.0 -> 1.2.0; the three codes added to `fideon:coverage_codes`; one sentence added to `fideon:status`; printed captions added to `fideon:aliases` (no new path): `billing.account_number` (`Client Number`), `billing.payment_plan`, `carrier.claims_phone`, `document.mailing_date` (`Mailed`), `document.print_date` (`Generated`), `document.quote_number` (`QUOTE #`), `document.transaction_effective_date` (4), `drivers[].name` (6), `interested_parties[].name` (6 lienholder / interest captions), `named_insured.primary_name` (2), `policy.effective_date` (`Policy Term`), `policy.original_inception_date` (`Valued customer since`), `policy.policy_number`, `premium.change`, `premium.discounts[].amount` (3), `premium.surcharges[].amount` (2), `premium.taxes_fees[].amount` (`DMV FEE`, `NEW YORK MOTOR VEHICLE LAW ENFORCEMENT FEE`), `premium.total` (3), `producer.agency_name` (4), `vehicles[].class_code`, `vehicles[].garaging_address` (3), `vehicles[].symbols[]` (11 symbol captions, NYCM, Farmers, Plymouth), `vehicles[].total_premium` (4), `vehicles[].use`, `vehicles[].vehicle_number`, `vehicles[].vin` (2). `personal_auto.crosswalk.yaml` `to_schema` 1.2.0. No field, block or `personal_auto.fields.md` change; `fideon:common_model_version` is left for the common-model release.
+
+Not changed here (requested from the common model, findings of 29 November 2026): policy rating tier (7 carriers), driver accidents and violations, driver date first licensed / years licensed, principal driver of a vehicle, vehicle purchase date, vehicle storage type, modified flag, pay-in-full total, installment fee; shared codes for the no-fault sub-limits, supplemental spousal liability, OBEL / additional PIP, trip interruption and disappearing deductible.
+
 ## 1.1.0 - 26 October 2026 (new coverage codes; minor version)
 
 `personal_auto.coverage_codes.yaml` and `personal_auto.json`: seven new Pennsylvania first-party codes, read by `progressive/personal_auto.yaml`: `PA_FIRST_PARTY_BENEFITS`, `PA_MEDICAL_EXPENSE_BENEFITS` (`Medical Expenses`), `PA_ACCIDENTAL_DEATH_BENEFIT` (`Accidental Death`), `PA_EXTRAORDINARY_MEDICAL_BENEFITS`, `PA_UM_STACKED` (`Uninsured Motorist - Stacked`), `PA_UIM_STACKED` (`Underinsured Motorist - Stacked`) and `PA_WORK_LOSS_COORDINATION`. `fideon:schema_version` 1.0.0 -> 1.1.0. No field, crosswalk or `personal_auto.fields.md` change; the common model is untouched. Prompt schema, section files and fine-tuning parity fixtures regenerated; the fine-tuning repository must regenerate from the same canonical files.

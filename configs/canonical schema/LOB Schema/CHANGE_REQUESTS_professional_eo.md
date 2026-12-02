@@ -36,3 +36,7 @@ escalates. Neither has a gold.
 Mount Vernon renewal's front bundle prints the USLI companies' legal names (one of them United States Liability
 Insurance Company). Decide whether a group-level entry should replace the copy, or whether the router should prefer
 the declarations page's letterhead.
+
+**CR-PL-07. Discrimination sublimit (applied in 2.2.0, 29 November 2026).**
+CNA's Real Estate Professionals E&O declarations print `B. Discrimination Limits of Liability` with its own premium
+line; applied as the code `PL_DISCRIMINATION` (also in pl 1.2.0).

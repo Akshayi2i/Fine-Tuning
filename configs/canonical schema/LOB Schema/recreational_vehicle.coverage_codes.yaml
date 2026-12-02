@@ -5,9 +5,11 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.1.0 (29 November 2026, additive; source data Final / UAT I&K Final): new codes RV_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE and
+# RV_WORK_LOSS_COORDINATION, the shared X_RENTAL adopted, and the no-fault sub-limits printed under PIP as aliases of X_PIP.
 lob: recreational_vehicle
-schema_version: 1.0.0
-common_model_version: 1.0.0
+schema_version: 1.1.0
+common_model_version: 1.6.0
 code_prefix: RV_
 codes:
 - code: RV_ACCESSORY_COVERAGE
@@ -30,6 +32,16 @@ codes:
   - other
   carriers: 2
   note: See CR-PA-01 (split X_PIP).
+# 29 November 2026 (source data Final / UAT I&K Final): new code.
+- code: RV_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE
+  name: Aggregate no-fault benefits available
+  aliases:
+  - Aggregate No-Fault Benefits Available
+  - AGGREGATE NO-FAULT LIMITS AVAILABLE
+  default_limit_types:
+  - aggregate
+  carriers: 2
+  note: As PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE; shared code requested (X_AGGREGATE_NO_FAULT_BENEFITS).
 - code: RV_EMERGENCY_EXPENSE
   name: EMERGENCY EXPENSE
   aliases:
@@ -150,6 +162,15 @@ codes:
   - per_occurrence
   - other
   carriers: 2
+# 29 November 2026 (source data Final / UAT I&K Final): new code.
+- code: RV_WORK_LOSS_COORDINATION
+  name: Work loss coordination
+  aliases:
+  - Work Loss Coordination
+  default_limit_types:
+  - other
+  carriers: 1
+  note: As PA_WORK_LOSS_COORDINATION; shared code requested (X_WORK_LOSS_COORDINATION).
 - code: RV_WRONGFUL_DEATH
   name: Wrongful Death
   aliases:
@@ -197,6 +218,11 @@ codes:
   - MANDATORY PERSONAL INJURY PROTECTION
   - Mandatory Personal Injury Protection
   - Personal Injury Protection/Basic Economic Loss
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Death Benefit
+  - Maximum Monthly Work Loss
+  - Other Reasonable & Necessary Expenses (per day)
+  - OTHER EXPENSES PER DAY
   default_limit_types:
   - aggregate
   - per_person
@@ -205,6 +231,16 @@ codes:
   - other
   shared: true
   carriers: 2
+# 29 November 2026 (source data Final / UAT I&K Final): new code (shared code adopted by the line).
+- code: X_RENTAL
+  name: Rental reimbursement / transportation expense
+  aliases:
+  - RENTAL VEHICLE COVERAGE
+  default_limit_types:
+  - per_day
+  - aggregate
+  shared: true
+  carriers: 1
 - code: X_TOWING
   name: Towing and roadside assistance
   aliases:
@@ -265,6 +301,7 @@ shared_codes_used:
 - X_COMPREHENSIVE
 - X_MED_PAY
 - X_PIP
+- X_RENTAL
 - X_TOWING
 - X_UIM
 - X_UM

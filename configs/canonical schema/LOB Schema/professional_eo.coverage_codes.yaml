@@ -6,9 +6,12 @@
 # are the common model's shared codes. A coverage part's limit is per_claim / aggregate as printed; an extension
 # printed with one amount inside the policy limit is a sublimit.
 # carriers: how many of the seed carrier folders print one of the code's names.
+# 2.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): 1 alias on existing codes. Nothing is removed or renamed.
+# 2.2.0 (29 November 2026, additive; corpus audit, second pass on top of 2.1.0): PL_DISCRIMINATION, CNA's Real Estate Professionals
+# E&O declarations' discrimination sublimit (`B. Discrimination Limits of Liability`, its own premium line).
 lob: professional_eo
-schema_version: 2.0.0
-common_model_version: 1.1.0
+schema_version: 2.2.0
+common_model_version: 1.7.0
 code_prefix: PL_
 codes:
 - code: PL_PROFESSIONAL
@@ -169,6 +172,8 @@ codes:
   name: Pro bono services
   aliases:
   - Pro Bono Services Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Pro-Bono Services Liability Coverage
   default_limit_types:
   - sublimit
   carriers: 2
@@ -203,3 +208,13 @@ codes:
   - other
   carriers: 3
   shared: true
+# 2.2.0 (29 November 2026): CNA Real Estate Professionals E&O declarations; not PL_REGULATORY_PROCEEDINGS
+- code: PL_DISCRIMINATION
+  name: Discrimination claims (sublimit)
+  aliases:
+  - Discrimination Limits of Liability
+  - Discrimination
+  default_limit_types:
+  - sublimit
+  - aggregate
+  carriers: 1

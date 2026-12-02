@@ -107,6 +107,13 @@ claims_made_terms
   extended_reporting_period: text - Length, as printed.
   extended_reporting_premium_percent: percent - Premium for the extended reporting period, as a percentage of the annual premium.
   defense_within_limits: yesno - Whether defence costs reduce the limit of liability.
+  extended_reporting_premium: money - Premium of the extended reporting (discovery) period when printed as an amount (extended_reporting_premium_percent holds a percentage).
+  extended_reporting_options: [ExtendedReportingOption] - Every optional extended reporting period offered, with its premium, when more than one is printed (extended_reporting_period and extended_reporting_premium_percent hold a single one).
+ExtendedReportingOption - One optional extended reporting period the policy offers, with its additional premium.
+  period: text - Length of the extended reporting period, as printed ('One (1) year', '36 months').
+  premium_percent: percent - Additional premium as a percent of the basis (75 for '75% of the annual premium').
+  premium: money - Additional premium as an amount, when printed.
+  basis: text - What the percent applies to ('annual policy premium', 'full annual premium').
 
 ## Value kinds
 Written as `{"r", "v", "p"}`; what `v` holds:
@@ -114,3 +121,4 @@ text: string/number/boolean
 date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 percent: number - A percentage. `v` is a number: 5% -> 5.
 yesno: boolean - A yes/no fact. `r` is the printed mark or wording ('X', 'Yes', 'Included').
+money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'); whether the coverage applies is recorded in `included`.

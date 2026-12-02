@@ -15,6 +15,13 @@ golds.
    seed gold. A text-layer copy is needed before the carrier can have an L1 seed.
 
 **CR-FL-03. Flood rating facts in the common model (common-model owner).**
+Resolution (29 November 2026): applied as the flood LOB block `flood` (`$defs.FloodRatingTerms`), not as common
+fields (no other line prints them): flood 2.1.0 added flood_zone, elevator, primary_residence, first_floor_height and
+its method, construction_date, replacement_cost_value, prior_claims_count, nfip_policy_number, rate_category and the
+NFIP full-risk and discounted premiums; flood 2.2.0 added base_flood_elevation, lowest_floor_elevation and
+elevation_difference (Lloyd's / Sterling). Held back: the enclosure (one carrier family) stays an `additional_fields`
+label. Promote to `Building` if homeowners or dwelling fire print them.
+Original request:
 The `locations` and `buildings` blocks have no fields for the flood zone, the base flood and lowest floor elevations
 and their difference, the first floor height and how it was determined, the enclosure, the elevator, the NFIP policy
 number, the replacement cost value, the prior NFIP claims count or the primary-residence flag. They are

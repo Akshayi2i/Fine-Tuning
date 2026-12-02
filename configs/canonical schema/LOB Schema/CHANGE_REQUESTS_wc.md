@@ -71,5 +71,17 @@ Proposal: `RatingModifier.premium` (MoneyValue). Held for a second line.
 only line among those read that prints the officers schedule at 3 or more carriers, so it is a LOB block; promoted unchanged if a
 second line prints it, CR-WC-04 rule). A group number and a total standard premium are printed by 2 carriers only in V3 and stay
 in `additional_fields`.
+Update (29 November 2026, corpus audit second pass): the total standard premium is now the common `premium.standard_premium`
+(common model 1.6.0; wc 2.4.0 adds two printed captions as line aliases) and the total modified premium is `wc.total_modified_premium`
+(wc 2.4.0; NYSIF, Markel, Travelers). The group number (NYSIF only) stays in `additional_fields`.
+
+**CR-WC-11. Common alias `Total Modified Premium` of `premium.standard_premium` (29 November 2026). Resolved in common model 1.7.0: the alias is removed from `premium.standard_premium` (aliases are not part of the prompt schema; `check_common_compat.py` reports compatible), so `TOTAL MODIFIED PREMIUM` names only `wc.total_modified_premium`. The request as raised:**
+Common model 1.6.0 lists `Total Modified Premium` among the aliases of `premium.standard_premium`. NYSIF prints the two as
+different lines with different amounts on one premium calculation page (`8. TOTAL MODIFIED PREMIUM 115.22`, `9. BALANCE TO
+MINIMUM PREMIUM 1,634.78`, `10. TOTAL STANDARD PREMIUM 1,750.00`; with a NYSIF discount the standard premium is not printed at
+all and the modified premium is the amount the discount applies to). wc 2.4.0 adds `wc.total_modified_premium` with the
+alias `TOTAL MODIFIED PREMIUM`, which normalises to the common alias: the two now clash. Request: drop `Total Modified Premium`
+from `premium.standard_premium` at the next major version of the common model (removing an alias is not additive), and until
+then let the line alias win for wc documents (the line's `fideon:aliases` is the more specific map).
 
 **CR-WC-ALIAS. `Limits Emp Liability` alias. Approved by the project owner and resolved in wc 2.2.0 (26 October 2026).**

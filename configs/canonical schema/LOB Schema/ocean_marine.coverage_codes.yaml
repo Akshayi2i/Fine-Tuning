@@ -5,9 +5,12 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.1.0 (29 November 2026, additive; source data Final / UAT I&K Final): printed coverage names as aliases of existing codes.
+# 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.6.0; common model 1.7.0): no code change;
+# the schema composes the vehicles block for the boat trailer (CR-OM-01).
 lob: ocean_marine
-schema_version: 1.0.0
-common_model_version: 1.0.0
+schema_version: 1.2.0
+common_model_version: 1.7.0
 code_prefix: OM_
 codes:
 - code: OM_AGREED_VALUE_HULL
@@ -48,6 +51,9 @@ codes:
   - Accidental Fuel Spill Liability Coverage
   - Fuel Spill Liability
   - Oil Pollution Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Accidental Fuel Spill
+  - Includes Fuel Spill Liability
   default_limit_types:
   - per_occurrence
   carriers: 3
@@ -64,6 +70,8 @@ codes:
   name: Marine Electronics
   aliases:
   - Marine Electronics
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Electronic Navigation and Communication Equipment Deductible
   default_limit_types: []
   carriers: 1
 - code: OM_NEW_BOAT_REPLACEMENT
@@ -83,6 +91,8 @@ codes:
   aliases:
   - Personal Effects
   - Personal Property Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Personal Property
   default_limit_types:
   - per_occurrence
   - other
@@ -104,6 +114,8 @@ codes:
   name: Trailer
   aliases:
   - Trailer
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Trailer Deductible
   default_limit_types: []
   carriers: 1
 - code: OM_WATERCRAFT_EQUIPMENT
@@ -111,6 +123,8 @@ codes:
   aliases:
   - Watercraft & Equipment, Agreed Value
   - Watercraft and Auxiliary Equipment Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Watercraft & Auxiliary Equipment
   default_limit_types:
   - per_occurrence
   - other
@@ -154,6 +168,8 @@ codes:
   - Commercial Towing and Assistance Coverage
   - Emergency Towing and Assist
   - Roadside Assistance
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Commercial Towing & Assistance
   default_limit_types:
   - per_occurrence
   - sublimit

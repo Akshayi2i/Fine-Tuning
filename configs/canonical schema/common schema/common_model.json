@@ -3,8 +3,8 @@
   "$id": "common_model.json",
   "title": "Fideon canonical common model",
   "description": "SPEC_21 §4.2. The shared envelope and building blocks every policy_check LOB schema composes by $ref ('../common/common_model.json#/$defs/<name>'). This file is a $defs library, not a schema a document is validated against directly. Field names here are fixed: a LOB schema never renames or adds to them; a missing concept is a change request to the common-model owner. Every limit lives in coverages[].limits[].",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "field list approved by the project owner, 3 October 2026; 1.1.0 (8 October 2026) adds change requests CR-GL-02, CR-GL-03, CR-GL-12 and CR-GL-17; 1.2.0 (15 October 2026) adds $defs/ValueState and $defs/AbsenceReason, referenced by no LOB property (SPEC amendment of 15 October 2026, items 1 and 5); 1.3.0 (23 October 2026) adds the shared business-liability coverage codes X_BI_PD_LIABILITY, X_PRODUCTS_COMPLETED_OPS, X_DAMAGE_TO_PREMISES_RENTED, X_PERSONAL_ADVERTISING_INJURY and X_LIQUOR_LIABILITY (CR-GL-03 follow-up, CR-BOPGL-01, CR-BOPPR-01; DECISIONS rows 114 and 115); no field, block or definition changes; 1.4.0 (23 October 2026, DECISIONS row 116) adds the optional fields policy.effective_time, policy.expiration_time, carrier.company_type, document.copy_designation, named_insured.naics_code and named_insured.sic_code (printed by two or more of the gl, wc, bopgl, boppr and health lines); 1.5.0 (27 October 2026, commercial-line template audit) adds optional fields on existing blocks (document quote number and endorsement period, producer field office and commission, premium item rating basis and rate, charge applies_to and included, installment plan, interested party description and type, form sequence and limit, building valuation, cause of loss and description, vehicle rating fields, coverage waiting period and qualifier, rating exposure qualifier, schedule number and change kind, and others) and the block participating_insurers",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "field list approved by the project owner, 3 October 2026; 1.1.0 (8 October 2026) adds change requests CR-GL-02, CR-GL-03, CR-GL-12 and CR-GL-17; 1.2.0 (15 October 2026) adds $defs/ValueState and $defs/AbsenceReason, referenced by no LOB property (SPEC amendment of 15 October 2026, items 1 and 5); 1.3.0 (23 October 2026) adds the shared business-liability coverage codes X_BI_PD_LIABILITY, X_PRODUCTS_COMPLETED_OPS, X_DAMAGE_TO_PREMISES_RENTED, X_PERSONAL_ADVERTISING_INJURY and X_LIQUOR_LIABILITY (CR-GL-03 follow-up, CR-BOPGL-01, CR-BOPPR-01; DECISIONS rows 114 and 115); no field, block or definition changes; 1.4.0 (23 October 2026, DECISIONS row 116) adds the optional fields policy.effective_time, policy.expiration_time, carrier.company_type, document.copy_designation, named_insured.naics_code and named_insured.sic_code (printed by two or more of the gl, wc, bopgl, boppr and health lines); 1.5.0 (27 October 2026, commercial-line template audit) adds optional fields on existing blocks (document quote number and endorsement period, producer field office and commission, premium item rating basis and rate, charge applies_to and included, installment plan, interested party description and type, form sequence and limit, building valuation, cause of loss and description, vehicle rating fields, coverage waiting period and qualifier, rating exposure qualifier, schedule number and change kind, and others) and the block participating_insurers; 1.6.0 (29 November 2026) adds optional fields on existing blocks and the item definitions InsurerOfficer and DriverIncident, from the audit of the source data Final and UAT I&K Final documents (owner's instruction of 29 November 2026); additions only, nothing renamed, removed, retyped or made required; 1.7.0 (29 November 2026, second pass of the corpus audit: UAT I&K, 24K GOLD and Source_Data Sorted) adds the package part fields lob_parts carrier_name, policy_number and minimum_premium, participating insurer part, claims-made extended reporting options (definition ExtendedReportingOption), driver incident type and at-fault flag, building garage type, and printed-label aliases.",
   "fideon:envelope_blocks": [
     "document",
     "carrier",
@@ -284,7 +284,8 @@
         "Terrorism",
         "Certified Acts of Terrorism",
         "TRIA",
-        "Terrorism Risk Insurance Act"
+        "Terrorism Risk Insurance Act",
+        "Terrorism & Political Violence Coverage"
       ],
       "default_limit_types": [
         "other"
@@ -331,7 +332,8 @@
       "aliases": [
         "Products-Completed Operations",
         "Cov. N - Products/Completed Operations",
-        "Coverage N - Products/Completed Operations"
+        "Coverage N - Products/Completed Operations",
+        "Products and Completed Operations"
       ],
       "default_limit_types": [
         "products_completed_ops_aggregate"
@@ -2183,6 +2185,21 @@
         "description": {
           "$ref": "#/$defs/FieldValue",
           "description": "Printed wording of a deductible that has no amount ('Property Deductible' when the deductible is the policy's other deductible)."
+        },
+        "aggregate_amount": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Aggregate for the POLICY PERIOD",
+            "Deductible Aggregate"
+          ],
+          "description": "Aggregate cap of a per-claim deductible or retention for the policy period."
+        },
+        "waived_above": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Waived for losses greater than"
+          ],
+          "description": "Loss amount above which the deductible is waived."
         }
       },
       "required": [
@@ -2297,7 +2314,10 @@
         "coinsurance_percent": {
           "$ref": "#/$defs/PercentValue",
           "fideon:aliases": [
-            "Coinsurance"
+            "Coinsurance",
+            "Co-Ins",
+            "Bldg Co-Ins",
+            "BPP Co-Ins"
           ],
           "description": "Coinsurance percentage that applies to the coverage."
         },
@@ -2330,6 +2350,9 @@
         },
         "extended_period": {
           "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Additional Months"
+          ],
           "description": "Extended period of indemnity or extended business income days, as printed."
         },
         "qualifier": {
@@ -2342,6 +2365,39 @@
             "Inflation Guard (%)"
           ],
           "description": "Inflation guard percentage that applies to the coverage."
+        },
+        "cause_of_loss": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Covered Causes of Loss",
+            "Peril Cause of Loss",
+            "Business Property Peril Cause of Loss",
+            "Peril Form"
+          ],
+          "description": "Causes-of-loss form or basis that applies to this coverage (Special, Broad, Basic; a form number) when coverages of one building print different forms."
+        },
+        "pending_prior_litigation_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "Prior or Pending Date",
+            "Prior and Pending Date",
+            "Pending or Prior Date"
+          ],
+          "description": "Pending or prior litigation date of this coverage part when printed per part (claims_made_terms holds the policy-level date)."
+        },
+        "retroactive_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "Retroactive Date"
+          ],
+          "description": "Retroactive date of this coverage part when printed per part (claims_made_terms holds the policy-level date)."
+        },
+        "continuity_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "Continuity Date"
+          ],
+          "description": "Continuity date of this coverage part when printed per part."
         }
       },
       "required": [
@@ -2373,7 +2429,9 @@
           "fideon:aliases": [
             "Transaction Type",
             "TRANS TYPE",
-            "Transaction"
+            "Transaction",
+            "Declaration Type",
+            "Policy Declarations Type"
           ],
           "description": "Kind of transaction the document records."
         },
@@ -2393,7 +2451,8 @@
             "Endorsement Effective Date",
             "Policy Change Effective Date",
             "Effective Date of Change",
-            "Change Effective"
+            "Change Effective",
+            "Amendment Effective Date"
           ]
         },
         "transaction_reason": {
@@ -2581,6 +2640,9 @@
         },
         "admitted_status": {
           "$ref": "#/$defs/AdmittedStatusValue",
+          "fideon:aliases": [
+            "Admitted / Non-Admitted"
+          ],
           "description": "Whether the writing company is admitted or non-admitted in the state."
         },
         "financial_rating": {
@@ -2603,6 +2665,29 @@
         "claims_notice_recipient": {
           "$ref": "#/$defs/FieldValue",
           "description": "Department or person claims are noticed to, as printed ('Navigators Pro - Claims Department')."
+        },
+        "officers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InsurerOfficer"
+          },
+          "description": "Officers of the insurer whose facsimile signatures the policy prints, with their titles (CR-WC-08 item 3, CR-GL-22 item 3)."
+        },
+        "administrator_name": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Program Administrator",
+            "Administered by"
+          ],
+          "description": "Program administrator or managing general agent that administers the policy for the insurer (not the producer)."
+        },
+        "service_of_suit_designee": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Service of Suit",
+            "Service of Suit made upon"
+          ],
+          "description": "Person or company designated for service of suit, as printed."
         }
       }
     },
@@ -2704,7 +2789,37 @@
         },
         "commission_percent": {
           "$ref": "#/$defs/PercentValue",
+          "fideon:aliases": [
+            "Agent Commission",
+            "Retail Producer Commission"
+          ],
           "description": "Producer commission as a percentage, when printed."
+        },
+        "general_agent_name": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "General Agent"
+          ],
+          "description": "Wholesale or general agent printed beside the retail producer; producer.agency_name holds the retail producer."
+        },
+        "license_number": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Surplus Lines Producer License Number",
+            "Broker License No.",
+            "PC License #",
+            "ES License #",
+            "Producer License Number"
+          ],
+          "description": "Licence number of the producer or surplus lines broker, as printed."
+        },
+        "surplus_lines_producer_name": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Surplus Lines Producer Name and Address",
+            "Surplus Lines Broker"
+          ],
+          "description": "Surplus lines producer (broker) placing the risk when it differs from the agent."
         }
       }
     },
@@ -2774,7 +2889,10 @@
             "Policyholder",
             "Applicant",
             "Named Insured(s)",
-            "Applicant Name"
+            "Applicant Name",
+            "Named Insured and Mailing Address",
+            "Named Insured & Address",
+            "INSURED NAME AND ADDRESS"
           ],
           "description": "First named insured."
         },
@@ -2800,7 +2918,10 @@
             "Form of Business",
             "Entity Type",
             "Business Type",
-            "Organization Type"
+            "Organization Type",
+            "Entity",
+            "Entity of Insured",
+            "Type of Entity"
           ]
         },
         "fein": {
@@ -2808,7 +2929,10 @@
           "fideon:aliases": [
             "FEIN",
             "Federal Employer ID",
-            "FEIN Number"
+            "FEIN Number",
+            "Federal Tax ID",
+            "Federal Identification Number",
+            "Federal Employer's ID"
           ],
           "description": "Federal employer identification number."
         },
@@ -2894,6 +3018,15 @@
             "SIC",
             "SIC Code"
           ]
+        },
+        "web_address": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "BUSINESS WEBSITE ADDRESS",
+            "Internet Address",
+            "Website"
+          ],
+          "description": "Web address of the named insured."
         }
       }
     },
@@ -2920,7 +3053,11 @@
             "Prior Policy Number",
             "Previous Policy Number",
             "Renewal of",
-            "Replaces Policy"
+            "Replaces Policy",
+            "Previous Number",
+            "Renewed from",
+            "Renewal of Number",
+            "Renewal/Rewrite of"
           ],
           "description": "Number of the policy this one renews or replaces."
         },
@@ -2974,7 +3111,8 @@
             "Policy Expiration Date",
             "Policy Term Expiration Date",
             "Proposed Expiration",
-            "ExpirationDate"
+            "ExpirationDate",
+            "End Date"
           ],
           "description": "Date coverage ends."
         },
@@ -2983,7 +3121,8 @@
           "description": "Term length in months; 'Annual' -> 12.",
           "fideon:aliases": [
             "Policy Term",
-            "Term"
+            "Term",
+            "Term Length"
           ]
         },
         "coverage_trigger": {
@@ -3006,14 +3145,16 @@
           "fideon:aliases": [
             "Audit Period",
             "Premium Audit Period",
-            "Audit Frequency"
+            "Audit Frequency",
+            "Premium Adjustment Period"
           ]
         },
         "subject_to_audit": {
           "$ref": "#/$defs/BoolValue",
           "fideon:aliases": [
             "Subject to Audit",
-            "Policy may be Subject to Audit"
+            "Policy may be Subject to Audit",
+            "Basis of Premium"
           ],
           "description": "Whether the premium is subject to audit."
         },
@@ -3035,6 +3176,26 @@
           "fideon:aliases": [
             "Expiration Time"
           ]
+        },
+        "rating_tier": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Tier",
+            "Policy Tier",
+            "Rating Tier",
+            "Policy Rating Tier",
+            "Tier Code"
+          ],
+          "description": "Rating tier the carrier assigned to the policy, as printed (a code or a name)."
+        },
+        "unique_market_reference": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Unique Market Ref",
+            "Unique Market Reference",
+            "UMR"
+          ],
+          "description": "Lloyd's unique market reference (UMR) of the binding authority or contract under which the policy or certificate is issued."
         }
       }
     },
@@ -3073,9 +3234,35 @@
         "premium": {
           "$ref": "#/$defs/MoneyValue",
           "fideon:aliases": [
-            "Coverage Part Premium"
+            "Coverage Part Premium",
+            "Estimated Coverage Part Premium",
+            "Property Premium",
+            "Inland Marine Premium",
+            "General Liability Premium",
+            "Total Premium For This Coverage Part",
+            "Total GL Premium",
+            "Total Property Premium"
           ],
           "description": "Premium for the part."
+        },
+        "carrier_name": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Underwritten by",
+            "Coverage Is Provided In"
+          ],
+          "description": "Writing company of this part when it differs from the policy's carrier."
+        },
+        "policy_number": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "Policy number of this part when the package prints one per part."
+        },
+        "minimum_premium": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Minimum Premium For Coverage Part"
+          ],
+          "description": "Minimum premium of this part."
         }
       },
       "required": [
@@ -3277,7 +3464,12 @@
             "Total Premium for this Policy",
             "Total Annual Premium",
             "Total Quoted Premium",
-            "Term Amount"
+            "Term Amount",
+            "Total Advance Premium",
+            "Total Provisional Charges",
+            "Total Advance Charges",
+            "Estimated Total Premium",
+            "Total Charges for all of the above coverage parts"
           ],
           "description": "Total premium for the policy."
         },
@@ -3292,14 +3484,16 @@
           "$ref": "#/$defs/MoneyValue",
           "description": "The least premium the policy (or part) is written for.",
           "fideon:aliases": [
-            "Minimum Premium"
+            "Minimum Premium",
+            "Minimum Term Premium"
           ]
         },
         "minimum_earned": {
           "$ref": "#/$defs/MoneyValue",
           "description": "The least premium kept on cancellation, as an amount; not the same as `minimum`. A percentage goes to `minimum_earned_percent`.",
           "fideon:aliases": [
-            "Minimum Earned Premium"
+            "Minimum Earned Premium",
+            "Minimum Retained Premium"
           ]
         },
         "minimum_earned_percent": {
@@ -3318,7 +3512,8 @@
             "Return Premium",
             "Premium Difference",
             "Net Change Amount",
-            "Premium Adjustment for this Change"
+            "Premium Adjustment for this Change",
+            "Change in Premium After Amendment"
           ]
         },
         "items": {
@@ -3344,7 +3539,10 @@
             "Taxable Fees",
             "NY Fire Fee",
             "Fire Fee",
-            "Motor Vehicle Law Enforcement Fee"
+            "Motor Vehicle Law Enforcement Fee",
+            "New York Fire Fee",
+            "New York State Fire Fee",
+            "New York State Fire Insurance Fee"
           ],
           "description": "Taxes and fees charged."
         },
@@ -3373,14 +3571,53 @@
         },
         "total_class": {
           "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Manual Premium",
+            "Total Manual Premium"
+          ],
           "description": "Total class premium (the sum of the classification premiums before the state build-up lines)."
         },
         "total_due": {
           "$ref": "#/$defs/MoneyValue",
           "fideon:aliases": [
-            "Total Amount Due"
+            "Total Amount Due",
+            "Total Cost",
+            "Total Quote Amount"
           ],
           "description": "Total amount due, when the document prints it apart from the policy total (taxes, fees and installments included)."
+        },
+        "standard_premium": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Total Standard Premium",
+            "Total Estimated Annual Standard Premium",
+            "Total Estimated Standard Premium"
+          ],
+          "description": "Standard premium: the class premium after experience, merit and schedule rating, before the premium discount, expense constant, terrorism and catastrophe charges and surcharges (between premium.total_class and premium.total)."
+        },
+        "prior_total": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Prior Annual Premium"
+          ],
+          "description": "Annual premium before the change, printed on a policy-change document."
+        },
+        "annual_change": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Change In Annual Premium",
+            "Annual Change in Premium"
+          ],
+          "description": "Change of the full-term annual premium caused by a policy change (premium.change holds the pro-rata amount charged)."
+        },
+        "pay_in_full_total": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Total 12 month policy premium if paid in full",
+            "Total 6 month policy premium if paid in full and fees",
+            "TO PAY IN FULL, PAY"
+          ],
+          "description": "Total premium when the policy is paid in full (after a pay-in-full discount); differs from premium.total."
         }
       }
     },
@@ -3421,7 +3658,8 @@
             "Payment Plan",
             "Pay Plan",
             "Billing Plan",
-            "Bill Plan"
+            "Bill Plan",
+            "Installment Term"
           ],
           "description": "Payment plan as printed (annual, 2-pay, 12-pay EFT...)."
         },
@@ -3479,6 +3717,22 @@
         "bill_to_address": {
           "$ref": "#/$defs/Address",
           "description": "Address the bill is sent to, when it differs from the insured's mailing address."
+        },
+        "installment_fee": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Installment Fee",
+            "INSTALLMENT CHARGE",
+            "Service Charge"
+          ],
+          "description": "Fee charged per installment when the premium is not paid in full."
+        },
+        "payable_to": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Make checks payable to"
+          ],
+          "description": "Payee named for the premium payment."
         }
       }
     },
@@ -3705,7 +3959,10 @@
           "$ref": "#/$defs/YearValue",
           "fideon:aliases": [
             "Year Built",
-            "Year of Construction"
+            "Year of Construction",
+            "Date of Construction",
+            "Year Constructed",
+            "Date of Const/Substantial Imp"
           ],
           "description": "Year the building was built."
         },
@@ -3813,11 +4070,71 @@
         },
         "cause_of_loss": {
           "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Cause of Loss",
+            "Building Peril Cause of Loss"
+          ],
           "description": "Causes of loss form or basis for the building ('BP0100 - Standard', 'Special')."
         },
         "description": {
           "$ref": "#/$defs/FieldValue",
           "description": "Printed description of the building ('Main Building')."
+        },
+        "class_code": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Class Code",
+            "Bldg Class"
+          ],
+          "description": "Property rating class code of the building as printed on the building or location schedule (not a liability class)."
+        },
+        "class_description": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Classification",
+            "Business Property Classification"
+          ],
+          "description": "Printed description of the building's property rating class."
+        },
+        "construction_period": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Construction Date"
+          ],
+          "description": "Printed construction-age band ('Since ...') when no year built is printed; year_built holds a year."
+        },
+        "swimming_pool": {
+          "$ref": "#/$defs/BoolValue",
+          "fideon:aliases": [
+            "Swimming Pool",
+            "Pool",
+            "Swimming Pool, Dock or Beach"
+          ],
+          "description": "Whether the premises has a swimming pool (CR-HO-01)."
+        },
+        "foundation_type": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Foundation Type",
+            "Basement Construction"
+          ],
+          "description": "Foundation or basement type of the building (CR-HO-01)."
+        },
+        "roof_year": {
+          "$ref": "#/$defs/YearValue",
+          "fideon:aliases": [
+            "ROOF INSTALLATION YEAR",
+            "Renov Roof",
+            "Renovation - Roof"
+          ],
+          "description": "Year the roof was installed or last replaced."
+        },
+        "garage_type": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Garage Type"
+          ],
+          "description": "Garage type ('Attached', 'Detached', 'Built-in', 'None')."
         }
       },
       "required": [
@@ -3926,7 +4243,8 @@
           "description": "Engine size as printed (e.g. '1,745 cc').",
           "fideon:aliases": [
             "Engine Displacement",
-            "CC"
+            "CC",
+            "Engine Size"
           ]
         },
         "garaging_location_ref": {
@@ -3976,6 +4294,9 @@
         },
         "town_code": {
           "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Town Code"
+          ],
           "description": "Town or territory code the vehicle is rated in."
         },
         "rating_factors": {
@@ -3984,14 +4305,27 @@
         },
         "radius": {
           "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Radius",
+            "Vehicle Radius",
+            "Auto Radius of Operation"
+          ],
           "description": "Radius of operation ('Local up to 50 miles')."
         },
         "size_class": {
           "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Size Class"
+          ],
           "description": "Size class of the vehicle."
         },
         "gross_vehicle_weight": {
           "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "GVW",
+            "GVWR",
+            "Size GVW"
+          ],
           "description": "Gross vehicle weight or GVW class ('10,000 lbs')."
         },
         "seating_capacity": {
@@ -4009,6 +4343,38 @@
         "garaging_address": {
           "$ref": "#/$defs/Address",
           "description": "Garaging address of the vehicle, when printed in full on the vehicle row."
+        },
+        "principal_driver": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Principal Driver",
+            "Rated Driver",
+            "Driver Assigned"
+          ],
+          "description": "Driver assigned to the vehicle (principal or rated operator), as printed."
+        },
+        "purchase_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "PURCHASE DATE",
+            "Purchase Year"
+          ],
+          "description": "Date the insured bought the vehicle (a year alone stays in raw)."
+        },
+        "storage_type": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Storage",
+            "Storage Type"
+          ],
+          "description": "Where the vehicle is kept (private garage, locked building, driveway), as printed."
+        },
+        "modified": {
+          "$ref": "#/$defs/BoolValue",
+          "fideon:aliases": [
+            "Modified"
+          ],
+          "description": "Whether the vehicle is printed as modified from factory specification."
         }
       },
       "required": [
@@ -4113,6 +4479,38 @@
             "Rated Driver"
           ],
           "description": "Driver status (rated, excluded, listed)."
+        },
+        "incidents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DriverIncident"
+          },
+          "fideon:aliases": [
+            "Accident(s) and Violation(s)",
+            "Accident / Violations",
+            "Violations or Losses",
+            "Driving History",
+            "Accident/Violation Record",
+            "Surcharge Information"
+          ],
+          "description": "Accidents, violations and losses printed for the driver or operator."
+        },
+        "date_first_licensed": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "DATE FIRST LICENSED",
+            "LICENSE ISSUE DATE"
+          ],
+          "description": "Date the driver was first licensed."
+        },
+        "years_experience": {
+          "$ref": "#/$defs/NumberValue",
+          "fideon:aliases": [
+            "Years Driving Experience",
+            "Licensed N Years",
+            "Years of Boating Experience"
+          ],
+          "description": "Years of driving or boating experience printed for the driver or operator."
         }
       },
       "required": [
@@ -4248,6 +4646,44 @@
             "Cruising Area"
           ],
           "description": "Waters the watercraft may navigate under the policy."
+        },
+        "propulsion_type": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Propulsion type",
+            "Engine Type"
+          ],
+          "description": "Propulsion or engine type (outboard, inboard, inboard/outdrive)."
+        },
+        "number_of_motors": {
+          "$ref": "#/$defs/NumberValue",
+          "fideon:aliases": [
+            "Number of motors",
+            "Number of Engines"
+          ],
+          "description": "Number of motors or engines of the watercraft."
+        },
+        "total_horsepower": {
+          "$ref": "#/$defs/NumberValue",
+          "fideon:aliases": [
+            "Total Horsepower"
+          ],
+          "description": "Total horsepower of the watercraft when no per-motor figure is printed."
+        },
+        "mooring_location": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Unit Mooring Location",
+            "Summer Mooring Zip"
+          ],
+          "description": "Where the watercraft is moored, as printed (place or ZIP)."
+        },
+        "total_premium": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Unit Premium"
+          ],
+          "description": "Total premium of the watercraft across its coverages (as Vehicle.total_premium)."
         }
       },
       "required": [
@@ -4322,6 +4758,14 @@
         "manufacturer": {
           "$ref": "#/$defs/FieldValue",
           "description": "Manufacturer of the scheduled item (Kubota, Morbark)."
+        },
+        "appraisal_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "APPR. DATE",
+            "Appraisal Date"
+          ],
+          "description": "Date of the appraisal of the scheduled item."
         }
       },
       "required": [
@@ -4375,7 +4819,12 @@
           "fideon:aliases": [
             "Exposure",
             "Estimated Payroll",
-            "Estimated Annual Remuneration"
+            "Estimated Annual Remuneration",
+            "Annual Sales",
+            "Annual Gross Sales",
+            "Annual Liquor Sales",
+            "Liquor Receipts",
+            "Amount of Liquor Receipts"
           ],
           "description": "Rating exposure (payroll, sales, units, area or receipts)."
         },
@@ -4499,7 +4948,9 @@
           "$ref": "#/$defs/DateValue",
           "fideon:aliases": [
             "Continuity Date",
-            "Prior Knowledge Date"
+            "Prior Knowledge Date",
+            "First Coverage Date",
+            "Knowledge Date"
           ],
           "description": "Continuity or prior-knowledge date for claims-made coverage."
         },
@@ -4509,11 +4960,16 @@
           "fideon:aliases": [
             "Extended Reporting Period",
             "ERP",
-            "Discovery Period"
+            "Discovery Period",
+            "Optional Extension Period",
+            "Additional Period"
           ]
         },
         "extended_reporting_premium_percent": {
           "$ref": "#/$defs/PercentValue",
+          "fideon:aliases": [
+            "Optional Extension Premium"
+          ],
           "description": "Premium for the extended reporting period, as a percentage of the annual premium."
         },
         "defense_within_limits": {
@@ -4523,6 +4979,21 @@
             "Defense Costs Inside Limits"
           ],
           "description": "Whether defence costs reduce the limit of liability."
+        },
+        "extended_reporting_premium": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Additional Premium for Optional Extended Reporting Period",
+            "Discovery Period Premium"
+          ],
+          "description": "Premium of the extended reporting (discovery) period when printed as an amount (extended_reporting_premium_percent holds a percentage)."
+        },
+        "extended_reporting_options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtendedReportingOption"
+          },
+          "description": "Every optional extended reporting period offered, with its premium, when more than one is printed (extended_reporting_period and extended_reporting_premium_percent hold a single one)."
         }
       }
     },
@@ -4602,6 +5073,40 @@
         "expiration_date": {
           "$ref": "#/$defs/DateValue",
           "description": "Date the underlying policy ends."
+        },
+        "retroactive_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "Retroactive Date (If Claims Made)"
+          ],
+          "description": "Retroactive date of a scheduled underlying policy written on a claims-made basis."
+        },
+        "coverage_trigger": {
+          "$ref": "#/$defs/CoverageTriggerValue",
+          "description": "Occurrence or claims-made basis of the scheduled underlying policy."
+        },
+        "retention": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Ded/Ret Amount"
+          ],
+          "description": "Deductible or retention of the underlying policy as the schedule prints it."
+        },
+        "attachment_point": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Excess of"
+          ],
+          "description": "Amount the underlying (excess) layer sits above, printed per layer."
+        },
+        "minimum_required": {
+          "$ref": "#/$defs/BoolValue",
+          "fideon:aliases": [
+            "Required Minimum Underlying Limits",
+            "Required Minimum Liability Limits for Underlying Policies",
+            "Required Primary Underlying Insurance Limits"
+          ],
+          "description": "True when the entry states minimum underlying limits the insured must maintain rather than a scheduled underlying policy (CR-PU-01)."
         }
       }
     },
@@ -5028,6 +5533,10 @@
         "premium": {
           "$ref": "#/$defs/MoneyValue",
           "description": "Premium of the insurer's share."
+        },
+        "part": {
+          "type": "string",
+          "description": "lob_parts[].part_id the share applies to, when shares differ by part. Omitted otherwise."
         }
       }
     },
@@ -5035,6 +5544,102 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/ParticipatingInsurer"
+      }
+    },
+    "InsurerOfficer": {
+      "type": "object",
+      "description": "An officer of the insurer whose (facsimile) signature the policy jacket, declarations or an endorsement prints. Not the countersignature.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "Name of the officer as printed under the signature."
+        },
+        "title": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "President",
+            "Secretary",
+            "President and CEO",
+            "Chairman of the Board",
+            "Senior Vice President"
+          ],
+          "description": "Title printed with the signature."
+        }
+      }
+    },
+    "DriverIncident": {
+      "type": "object",
+      "description": "One accident, violation or loss printed for a driver or operator, the basis of a surcharge.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "incident_date": {
+          "$ref": "#/$defs/DateValue",
+          "fideon:aliases": [
+            "Date of Incident",
+            "Incident Date"
+          ],
+          "description": "Date of the accident, violation or loss."
+        },
+        "description": {
+          "$ref": "#/$defs/FieldValue",
+          "fideon:aliases": [
+            "Violation"
+          ],
+          "description": "The accident, violation or loss as printed (type and description)."
+        },
+        "points": {
+          "$ref": "#/$defs/NumberValue",
+          "fideon:aliases": [
+            "Points"
+          ],
+          "description": "Points charged for it, as printed."
+        },
+        "paid_amount": {
+          "$ref": "#/$defs/MoneyValue",
+          "fideon:aliases": [
+            "Amount Paid",
+            "Paid Amount"
+          ],
+          "description": "Amount paid on the loss, as printed."
+        },
+        "incident_type": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "Kind of incident as printed: accident, violation, claim or other ('CHARGEABLE ACCIDENT', 'SPEEDING')."
+        },
+        "at_fault": {
+          "$ref": "#/$defs/BoolValue",
+          "fideon:aliases": [
+            "At Fault"
+          ],
+          "description": "Whether the driver was at fault (chargeable), where printed."
+        }
+      }
+    },
+    "ExtendedReportingOption": {
+      "type": "object",
+      "description": "One optional extended reporting period the policy offers, with its additional premium.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "period": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "Length of the extended reporting period, as printed ('One (1) year', '36 months')."
+        },
+        "premium_percent": {
+          "$ref": "#/$defs/PercentValue",
+          "description": "Additional premium as a percent of the basis (75 for '75% of the annual premium')."
+        },
+        "premium": {
+          "$ref": "#/$defs/MoneyValue",
+          "description": "Additional premium as an amount, when printed."
+        },
+        "basis": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "What the percent applies to ('annual policy premium', 'full annual premium')."
+        }
       }
     }
   }

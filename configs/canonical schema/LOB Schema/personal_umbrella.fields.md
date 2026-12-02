@@ -173,6 +173,15 @@ coverage codes, not of `coverages[].coverage_name`, and are listed in the covera
 | `underlying_insurance[].limits[].description` | Printed qualifier, e.g. 'theft of jewelry'. Required in practice for sublimits. | - | not printed on the current seeds | 0 |
 | `underlying_insurance[].effective_date` | Date the underlying policy starts. | - | not printed on the current seeds | 0 |
 | `underlying_insurance[].expiration_date` | Date the underlying policy ends. | - | not printed on the current seeds | 0 |
+| `locations[].location_number` | Residence number as printed (locations block added in 1.1.0). | - | NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `locations[].address.street` | Street of the insured residence. | - | NYCM Insurance, Plymouth (29 Nov 2026 corpus) | 0 |
+| `locations[].address.city` | City of the insured residence. | - | NYCM Insurance, Plymouth (29 Nov 2026 corpus) | 0 |
+| `locations[].address.state` | State of the insured residence. | - | NYCM Insurance, Plymouth (29 Nov 2026 corpus) | 0 |
+| `locations[].address.postal_code` | ZIP code of the insured residence. | - | NYCM Insurance, Plymouth (29 Nov 2026 corpus) | 0 |
+| `locations[].address.county` | County of the insured residence. | County Name | NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `locations[].territory` | Rating territory of the residence. | - | NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `rating_exposures[].exposure_basis` | Kind of exposure counted (vehicles, operators, residences, watercraft...; rating_exposures block added in 1.1.0). | Included Risk(s) | NYCM Insurance, Plymouth (29 Nov 2026 corpus) | 0 |
+| `rating_exposures[].exposure_amount` | Number of exposures of that kind. | Count | NYCM Insurance, Plymouth (29 Nov 2026 corpus) | 0 |
 
 ## Printed labels with no core field yet (overflow)
 

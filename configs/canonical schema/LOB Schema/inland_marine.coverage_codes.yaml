@@ -5,9 +5,17 @@
 # is the common model's shared code. Each scheduled article is a scheduled_items[] element; the coverage carries
 # the schedule's total (limit_type scheduled_total) or its maximum limit.
 # carriers: how many of the 4 seed carrier folders print one of the code's names.
+# 2.2.0 (29 November 2026, additive): the inland marine parts of the package (CPKGE) declarations of the source data Final and
+# UAT I&K Final sets (Utica First toolbox and contractors equipment lists, National Union (VFIS) portable equipment, Main Street
+# America contractors enhancement). Nothing is removed or renamed.
+# 2.3.0 (29 November 2026, additive, corpus audit second pass on top of 2.2.0: UAT I&K, 24K GOLD, Source_Data Sorted):
+# IM_INFRASTRUCTURE_PROPERTY, IM_DEBRIS_REMOVAL, IM_POLLUTANT_CLEANUP (Falvey's infrastructure property schedule; LOB-prefixed
+# counterparts of builders_risk BR_DEBRIS_REMOVAL / BR_POLLUTANT_CLEANUP, no shared X_ code); aliases on IM_CONTRACTORS_EQUIPMENT,
+# IM_SCHEDULED_EQUIPMENT and IM_CONTRACTORS_IM_ENHANCED (the package inland marine enhancement endorsements). Nothing is removed
+# or renamed.
 lob: inland_marine
-schema_version: 2.1.0
-common_model_version: 1.5.0
+schema_version: 2.3.0
+common_model_version: 1.7.0
 code_prefix: IM_
 codes:
 - code: IM_COMMERCIAL_ARTICLES
@@ -26,6 +34,12 @@ codes:
   - MR-72 Contractors Equipment
   - Contractors Equipment
   - Tools Equipment Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Scheduled Contractors Equipment
+  - 'Blanket Contractor''s Equipment'
+  # 2.3.0 (NGM, Ohio Security package inland marine parts):
+  - Scheduled Tools and Equipment (per occurrence)
+  - Contractors Equipment with Small Tools
   default_limit_types:
   - scheduled_total
   carriers: 1
@@ -40,6 +54,10 @@ codes:
   name: Portable equipment
   aliases:
   - Portable Equipment
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Portable Equipment Coverage
+  - Coverage A Blanket
+  - Coverage B Scheduled
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -56,6 +74,8 @@ codes:
   - Scheduled Property
   - Equipment
   - Inland Marine - Commercial
+  # 2.3.0 (Ohio Security package inland marine part):
+  - Miscellaneous/Scheduled Property Floater
   default_limit_types:
   - scheduled_total
   carriers: 1
@@ -75,3 +95,58 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final), new codes.
+- code: IM_INSTALLATION_FLOATER
+  name: Installation floater
+  aliases:
+  - Installation Floater
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: IM_CONTRACTORS_TOOLS
+  name: Contractors tools
+  aliases:
+  - 'Contractor''s Tools'
+  - Contractors Tools
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: IM_CONTRACTORS_IM_ENHANCED
+  name: Contractors inland marine endorsement - enhanced
+  aliases:
+  - Contractors Inland Marine Endorsement – Enhanced
+  # 2.3.0: Midvale (Main Street America group) row with its limit caption; the NGM wholesalers counterpart endorsement (`SEE FORM` with a premium)
+  - Contractors Inland Marine Endorsement - Enhanced (per occurrence)
+  - Wholesalers Uniflex Endorsement
+  default_limit_types: []
+  carriers: 1
+# 2.3.0 (29 November 2026, corpus audit second pass): Falvey's infrastructure property schedule (IM 7321 / IM 7320).
+- code: IM_INFRASTRUCTURE_PROPERTY
+  name: Infrastructure property (buildings, containers and contents of scheduled infrastructure)
+  aliases:
+  - Infrastructure Property
+  - Infrastructure Property Coverage
+  default_limit_types:
+  - per_location
+  - sublimit
+  - aggregate
+  carriers: 1
+  note: 'The schedule prints a limit per type of covered infrastructure (Building(s), Container(s), Contents; limit_type per_location or sublimit, description the printed type) and a catastrophe limit (aggregate).'
+- code: IM_DEBRIS_REMOVAL
+  name: Debris removal (additional debris removal expenses)
+  aliases:
+  - Additional Debris Removal Expenses
+  default_limit_types:
+  - per_occurrence
+  - sublimit
+  carriers: 1
+  note: 'Counterpart of builders_risk BR_DEBRIS_REMOVAL (LOB-prefixed; no shared X_ code).'
+- code: IM_POLLUTANT_CLEANUP
+  name: Pollutant clean-up and removal
+  aliases:
+  - Pollutant Cleanup and Removal
+  default_limit_types:
+  - per_occurrence
+  - sublimit
+  carriers: 1
+  note: 'Counterpart of builders_risk BR_POLLUTANT_CLEANUP (LOB-prefixed; no shared X_ code).'

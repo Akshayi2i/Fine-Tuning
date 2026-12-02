@@ -6,9 +6,12 @@
 # agreements and extensions it names are the ones these declarations print (per claim / aggregate,
 # retention, the claims-made terms). The owner may prune either table once the two lines' seeds are
 # split (CHANGE_REQUESTS_pl.md CR-PLL-01).
+# 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): 1 new code. Nothing is removed or renamed.
+# 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.1.0): PL_DISCRIMINATION, added with professional_eo
+# 2.2.0 so the two tables keep the code alike until CR-PLL-01 (CNA's `B. Discrimination Limits of Liability` sublimit).
 lob: pl
-schema_version: 1.0.0
-common_model_version: 1.1.0
+schema_version: 1.2.0
+common_model_version: 1.7.0
 code_prefix: PL_
 codes:
 - code: PL_PROFESSIONAL
@@ -203,3 +206,23 @@ codes:
   - other
   carriers: 3
   shared: true
+# 1.1.0 (29 November 2026): the policy aggregate limit a declarations prints for all its liability coverages
+- code: PL_POLICY_AGGREGATE
+  name: Policy aggregate limit (all liability claims)
+  aliases:
+  - Aggregate Limit All Liability Claims
+  - Aggregate Limit of Liability - All Claims
+  default_limit_types:
+  - aggregate
+  carriers: 1
+# 1.2.0 (29 November 2026): CNA Real Estate Professionals E&O declarations (as professional_eo 2.2.0); not
+# PL_POLICY_AGGREGATE (the aggregate over all liability claims) nor PL_REGULATORY_PROCEEDINGS
+- code: PL_DISCRIMINATION
+  name: Discrimination claims (sublimit)
+  aliases:
+  - Discrimination Limits of Liability
+  - Discrimination
+  default_limit_types:
+  - sublimit
+  - aggregate
+  carriers: 1

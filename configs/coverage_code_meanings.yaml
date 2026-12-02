@@ -162,7 +162,8 @@ shared:
     - homeowners
     - boppr
   X_PERSONAL_LIABILITY:
-    meaning: ''
+    # AI-drafted 2026-12-02 when gl 3.5.0 started using it (pending a coverage expert's review).
+    meaning: "Liability for bodily injury or property damage to others for which the insured is legally responsible, printed as personal liability (often Coverage E or L)."
     tell_apart: ''
     shown_today: Personal liability
     printed_as:
@@ -181,6 +182,7 @@ shared:
     - PERSONAL LIABILITY
     used_by:
     - homeowners
+    - gl
   X_PIP:
     meaning: "Basic mandatory no-fault benefits for the insured's own injuries regardless of fault."
     tell_apart: "Basic PIP; added PIP is AU_ADDITIONAL_PIP; optional basic economic loss is AU_OPTIONAL_BASIC_ECONOMIC_LOSS."
@@ -758,6 +760,107 @@ dwelling_fire:
     shown_today: Vandalism and malicious mischief - Residence
     printed_as:
     - VMM - Residence
+  # Added with the line's schema of common model 1.7.0 (2026-12-02). Meanings AI-drafted from the schema's
+  # names, printed labels and notes, as the ones above: pending a coverage expert's review.
+  DF_AUTOMATIC_INCREASE:
+    meaning: "Automatically raises the coverage limits by a set percentage during the policy term (inflation guard)."
+    tell_apart: ""
+    shown_today: Automatic increase in insurance (inflation guard)
+    printed_as:
+    - Auto Increase in Insurance
+    - SM-26 Automatic Increase, ACV
+    - SM-26 Automatic Increase, RC
+    - MM FL-10 (7/22) Automatic Increase in Insurance - 3 Percent
+    - INFLATION GUARD
+  DF_CONDOMINIUM_SHARED_OWNERSHIP:
+    meaning: "Endorsement adapting the dwelling coverage to a condominium or shared-ownership home."
+    tell_apart: ""
+    shown_today: Condominiums and Shared Ownership Housing
+    printed_as:
+    - FL-5 Condominiums and Shared Ownership Housing
+  DF_DISAPPEARING_DEDUCTIBLE:
+    meaning: "The deductible reduces over time while no claim is made."
+    tell_apart: ""
+    shown_today: Disappearing Deductible
+    printed_as:
+    - Disappearing Deductible
+    - MM FL-39 (7/22) Disappearing Deductible
+  DF_EARTH_MOVEMENT:
+    meaning: "Coverage for loss caused by earth movement, such as earthquake."
+    tell_apart: ""
+    shown_today: Earth Movement Coverage
+    printed_as:
+    - Earth Movement Coverage
+    note: Printed Excluded on the Spinnakar landlord binder (Coverage Selected grid, deductible row).
+  DF_FLOOD:
+    meaning: "Coverage for loss caused by flood."
+    tell_apart: ""
+    shown_today: Flood Coverage
+    printed_as:
+    - Flood Coverage
+    note: Printed Excluded (with a Coverage Selected Y/N grid and a deductible row) on the Spinnakar landlord binder; the excluded state is the comparison value (ValueState excluded). Counterpart of homeowners HO_INLAND_FLOOD.
+  DF_LANDLORDS_CONTENTS:
+    meaning: "Coverage for a landlord's own contents in a rented dwelling."
+    tell_apart: "The landlord's furnishings; the policy's personal property coverage is DF_COV_C."
+    shown_today: Landlords Contents
+    printed_as:
+    - FL-130 Landlords Contents
+  DF_MOLD:
+    meaning: "A limited amount of coverage for mold that results from a covered loss."
+    tell_apart: ""
+    shown_today: Limited mold coverage
+    printed_as:
+    - Limit for Mold when it is related to an Insured Loss
+    note: Fortegra prints `$5,000 Limit for Mold when it is related to an Insured Loss. Must Be Reported Within 6 Months of the Insured Loss.`; the amount is the limit, the reporting condition is wording. No shared X_ fungi code exists (homeowners has HO_FUNGI_REMEDIATION).
+  DF_PERSONAL_PROPERTY_REPLACEMENT_COST:
+    meaning: "Settles personal property losses at replacement cost instead of actual cash value."
+    tell_apart: "The valuation provision; the personal property coverage itself is DF_COV_C."
+    shown_today: Personal property replacement cost
+    printed_as:
+    - Replacement Cost Provision (Coverage C - Personal Property)
+    - MM FL-55 (7/22) Replacement Cost Provision (Coverage C - Personal Property)
+    - Coverage C- Personal Property Replacement Cost
+  DF_PREMISES_LIABILITY_ENDORSEMENT:
+    meaning: "The premises liability coverage form (owners, landlords and tenants) added to the dwelling policy, with its premium."
+    tell_apart: "The form's row; the Coverage L limit is DF_COV_L."
+    shown_today: Premises liability coverage form (owners, landlords and tenants)
+    printed_as:
+    - Premises Liability Coverage
+    - MM FL-OLT (7/22) Premises Liability Coverage
+    note: The FL-OLT form row and its premium (as HO_PREMISES_LIABILITY_ENDORSEMENT in homeowners); the Coverage L limit stays DF_COV_L.
+  DF_PRIVATE_STRUCTURES_SPECIFIED:
+    meaning: "Scheduled related private structures with their own limit, in addition to Coverage B."
+    tell_apart: "A specified additional amount; Coverage B itself is DF_COV_B."
+    shown_today: Related private structures - specified additional amount
+    printed_as:
+    - FL-48 (1/92) Related Private Structures
+    note: 'FL-48: scheduled structures with their own limit beside Coverage B (as HO_PRIVATE_STRUCTURES_INCREASED in homeowners). The 26 October alias ''Related Private Structures - Specified'' stays under DF_COV_B (moving it would be a rename).'
+  DF_UNDERGROUND_UTILITY_LINE:
+    meaning: "Coverage for damage to underground utility or service lines serving the dwelling."
+    tell_apart: ""
+    shown_today: Underground utility line
+    printed_as:
+    - FL-342 Underground Utility Line
+    - Underground Utility Line Coverage
+    - Service Line Coverage
+  DF_VALUE_PLUS:
+    meaning: "A carrier's packaged enhancement endorsement printed as 'Value Plus'."
+    tell_apart: "That package; the dwelling package VIP enhancement is DF_VIP_ENDORSEMENT."
+    shown_today: Value Plus Endorsement
+    printed_as:
+    - Value Plus Endorsement
+  DF_VIP_ENDORSEMENT:
+    meaning: "A carrier's packaged enhancement endorsement for the FL2 and FL3 dwelling forms ('VIP Plus')."
+    tell_apart: "That package; the 'Value Plus' endorsement is DF_VALUE_PLUS."
+    shown_today: Dwelling package VIP enhancement
+    printed_as:
+    - Dwelling Package VIP Plus (FL2 and FL3)
+  DF_WATER_DAMAGE_HIGHER_LIMITS:
+    meaning: "Raises the limit of the water damage coverage."
+    tell_apart: "Higher water-damage limits; water or sewer backup is X_WATER_BACKUP."
+    shown_today: Higher Limits - Water Damage Coverage
+    printed_as:
+    - Higher Limits - Water Damage Coverage
 personal_auto:
   PA_ADDITIONAL_DEATH_BENEFITS:
     meaning: ''
@@ -1230,6 +1333,9 @@ personal_umbrella:
 # Added 2026-11-24 (review P2): the lines cycle 2 trained on - fill these first. Each code's
 # shown_today is the code file's name (what the model sees now), printed_as its printed names.
 gl:
+  X_PERSONAL_LIABILITY:
+    # gl's own look-alike, added 2026-12-02 (AI-drafted, pending review); the meaning is the shared one.
+    tell_apart: "Printed as personal liability in a package's liability part; commercial general liability Coverage A is GL_BI_PD."
   GL_BI_PD:
     meaning: "Coverage A: pays damages the insured is legally liable to pay for third-party bodily injury or property damage caused by a covered occurrence."
     tell_apart: "Coverage A (BI/PD); Coverage B personal & advertising injury is GL_PERSONAL_ADVERTISING_INJURY."
@@ -1887,6 +1993,92 @@ gl:
     shown_today: Garagekeepers liability
     printed_as:
     - Garagekeepers Liability
+  # Added with the line's schema of common model 1.7.0 (2026-12-02). Meanings AI-drafted from the schema's
+  # names, printed labels and notes, as the ones above: pending a coverage expert's review.
+  GL_EMPLOYERS_LIABILITY:
+    meaning: "Employers liability (stop gap) written with the general liability: the insured's liability for bodily injury by accident or disease to its own employees."
+    tell_apart: "Injury to the insured's own employees; errors in administering employee benefits are GL_EMPLOYEE_BENEFITS_LIABILITY."
+    shown_today: Employers liability written with the general liability (stop gap)
+    printed_as:
+    - Employers' Liability
+    - Employers Liability
+    - Bodily Injury by Accident
+    - Bodily Injury by Disease
+  GL_EQUIPMENT_RENTAL_REIMBURSEMENT:
+    meaning: "Pays for renting substitute equipment while the insured contractor's own equipment is out of service after a covered loss."
+    tell_apart: "The rental cost; the scheduled equipment itself is GL_CONTRACTORS_EQUIPMENT, and equipment leased or rented from others is GL_LEASED_RENTED_EQUIPMENT."
+    shown_today: Equipment rental reimbursement (contractor's equipment out of service)
+    printed_as:
+    - Equipment Rental Reimbursement
+    - Rental Reimbursement
+  GL_LEASED_RENTED_EQUIPMENT:
+    meaning: "Coverage for equipment the insured leases or rents from others."
+    tell_apart: "Equipment rented from others; borrowed equipment is GL_PD_BORROWED_EQUIPMENT, the insured's own scheduled equipment GL_CONTRACTORS_EQUIPMENT."
+    shown_today: Leased and rented equipment
+    printed_as:
+    - Leased And Rented Equipment
+  GL_NON_OWNED_DISPOSAL_SITE:
+    meaning: "Pollution liability arising from waste the insured sent to a disposal site it does not own or operate."
+    tell_apart: "A disposal site; the insured's own location is GL_PREMISES_POLLUTION, transport GL_TRANSPORTATION_POLLUTION."
+    shown_today: Non-owned disposal site pollution liability
+    printed_as:
+    - Non-Owned Disposal Site Pollution Liability
+    - Non-Owned Disposal Site Liability
+    - Non-Owned Disposal Site Pollution Liability Coverage
+  GL_PD_BORROWED_EQUIPMENT:
+    meaning: "Coverage for property damage to equipment the insured has borrowed, with its own occurrence and aggregate limits."
+    tell_apart: "Borrowed equipment; customers' goods are GL_PD_CUSTOMERS_GOODS."
+    shown_today: Property damage to borrowed equipment
+    printed_as:
+    - Property Damage - Borrowed Equipment
+    - Property Damage - Borrowed Equipment Occurrence Limit
+    - Property Damage - Borrowed Equipment Aggregate Limit
+  GL_PD_CUSTOMERS_GOODS:
+    meaning: "Coverage for property damage to customers' goods, with its own occurrence and aggregate limits."
+    tell_apart: "Customers' goods; borrowed equipment is GL_PD_BORROWED_EQUIPMENT, other personal property of others GL_PROPERTY_OF_OTHERS."
+    shown_today: Property damage to customers' goods
+    printed_as:
+    - Property Damage - Customers' Goods
+    - Property Damage - Customers' Goods Occurrence Limit
+    - Property Damage - Customers' Goods Aggregate Limit
+  GL_PREMISES_POLLUTION:
+    meaning: "Pollution liability arising at the named insured's own location."
+    tell_apart: "The insured's location; a disposal site is GL_NON_OWNED_DISPOSAL_SITE, transport GL_TRANSPORTATION_POLLUTION, contracting work GL_CONTRACTORS_POLLUTION_LIABILITY."
+    shown_today: Premises (named insured location) pollution liability
+    printed_as:
+    - Named Insured Location Pollution Liability
+    - Named Insured Location Pollution Liability Coverage
+  GL_PROPERTY_OF_OTHERS:
+    meaning: "Coverage for personal property of others in the insured's care."
+    tell_apart: "Others' personal property; others' buildings are GL_BUILDING_PROPERTY_OF_OTHERS."
+    shown_today: Personal property of others
+    printed_as:
+    - Property of Others
+  GL_TECHNOLOGY_LIABILITY:
+    meaning: "Technology errors and omissions liability written with the general liability: claims arising from the insured's technology products or services."
+    tell_apart: "Errors in technology work; data breach liability is GL_DATA_BREACH_DEFENSE."
+    shown_today: Technology liability (technology errors and omissions written with the general liability)
+    printed_as:
+    - Tech Liability
+    - Technology Services
+  GL_TRANSPORTATION_POLLUTION:
+    meaning: "Pollution liability arising while pollutants are transported by or for the insured."
+    tell_apart: "In transit; the insured's location is GL_PREMISES_POLLUTION, a disposal site GL_NON_OWNED_DISPOSAL_SITE."
+    shown_today: Transportation pollution liability
+    printed_as:
+    - Transportation Pollution Liability
+    - Transportation of Pollution Liability
+    - Transportation Pollution Liability Coverage
+    - Broadform Transportation Pollution Liability Coverage
+  GL_VOLUNTARY_LOSS:
+    meaning: "Pays for damage to others' property whether or not the insured is legally liable, with per-loss and aggregate limits."
+    tell_apart: "Paid without legal liability; liability for property damage is GL_BI_PD."
+    shown_today: Voluntary loss (voluntary property damage) coverage
+    printed_as:
+    - New York Voluntary Loss Coverage
+    - Voluntary Loss Coverage
+    - Voluntary Loss Coverage Per Loss Limit
+    - Voluntary Loss Aggregate Limit
 bopgl:
   BOPGL_ACCOUNTS_RECEIVABLE:
     meaning: "Coverage for sums owed to the insured when receivable records are damaged or destroyed."
@@ -2809,6 +3001,108 @@ bopgl:
     shown_today: Water damage, other liquid, powder or molten material damage
     printed_as:
     - Water Damage, Other Liquid, Powder or Molten Material Damage
+  # Added with the line's schema of common model 1.7.0 (2026-12-02). Meanings AI-drafted from the schema's
+  # names, printed labels and notes, as the ones above: pending a coverage expert's review.
+  BOPGL_ADDED_WATER_DAMAGE:
+    meaning: "Broadens the policy's water-damage coverage."
+    tell_apart: "A broadening add-on; the base water-damage grant is BOPGL_WATER_DAMAGE."
+    shown_today: Added water damages coverage
+    printed_as:
+    - Added Water Damages Coverage
+  BOPGL_AUTO_INCREASE_BPP:
+    meaning: "Automatically raises the business-personal-property limit by a set percentage."
+    tell_apart: "BPP limit; building limit is BOPGL_AUTO_INCREASE_BUILDING."
+    shown_today: Automatic increase in the business personal property limit
+    printed_as:
+    - Automatic Increase - Business Personal Property - 3 Percent
+  BOPGL_AWNINGS:
+    meaning: "Coverage for awnings attached to the insured building."
+    tell_apart: "Awnings; outdoor antennas, fences and signs are BOPGL_ANTENNAS_SIGNS."
+    shown_today: Awnings
+    printed_as:
+    - Awnings Coverage
+  BOPGL_BI_CLOUD_SERVICE_INTERRUPTION:
+    meaning: "Business income lost when a cloud service the insured relies on is interrupted."
+    tell_apart: "A cloud provider's outage; interruption of the insured's own computer operations is BOPGL_COMPUTER_OPERATIONS."
+    shown_today: Business income for cloud service interruption
+    printed_as:
+    - Business Income for Cloud Service Interruption
+  BOPGL_BI_ELECTRONIC_VANDALISM:
+    meaning: "Business income lost because of electronic vandalism of the insured's computer systems."
+    tell_apart: "The income lost; repairing systems after a virus or malware is BOPGL_CYBER_VIRUS_MALWARE."
+    shown_today: Business income for electronic vandalism
+    printed_as:
+    - Business Income for Electronic Vandalism
+  BOPGL_BUILDING_GLASS:
+    meaning: "Coverage for building glass, including breakage."
+    tell_apart: ""
+    shown_today: Building glass
+    printed_as:
+    - Building Glass (Including Breakage)
+    - Building Glass
+  BOPGL_CYBER_BUSINESS_INTERRUPTION:
+    meaning: "Sublimit of the cyber endorsement for business income lost because of a cyber event."
+    tell_apart: "A sublimit inside the cyber endorsement; its first-party grant is BOPGL_CYBER_FIRST_PARTY."
+    shown_today: Cyber business interruption (sublimit of the cyber endorsement)
+    printed_as:
+    - Business Interruption (Sublimit)
+  BOPGL_CYBER_PCI:
+    meaning: "Sublimit of the cyber endorsement for payment card industry fines, penalties and assessments after a breach."
+    tell_apart: "Card-industry assessments; government regulatory fines are BOPGL_CYBER_REGULATORY_FINES."
+    shown_today: Payment card industry fines and assessments (sublimit of the cyber endorsement)
+    printed_as:
+    - Payment Card Industry (Sublimit)
+    - Coverage D - PCI DSS Liability Coverage
+  BOPGL_CYBER_REGULATORY_FINES:
+    meaning: "Sublimit of the cyber endorsement for regulatory fines and penalties, and the defense of regulatory proceedings, after a privacy breach."
+    tell_apart: "Government fines; payment card industry assessments are BOPGL_CYBER_PCI."
+    shown_today: Cyber regulatory fines and penalties (sublimit of the cyber endorsement)
+    printed_as:
+    - Regulatory Fines (Sublimit)
+    - Coverage C - Privacy Regulatory Defense Coverage
+  BOPGL_DATA_DESTRUCTION:
+    meaning: "Coverage for destruction of the insured's electronic data records and programs."
+    tell_apart: "Destruction of data; restoration cost is BOPGL_DATA_RESTORATION; the records grant is BOPGL_DATA_RECORDS."
+    shown_today: Destruction of electronic data records and programs
+    printed_as:
+    - Destruction of Data Records And Programs
+  BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY:
+    meaning: "Liability arising from locking a tenant out, or from selling, removing or disposing of a tenant's property."
+    tell_apart: ""
+    shown_today: Lock-out or sale, removal and disposal liability
+    printed_as:
+    - Lock-Out or Sale, Removal and Disposal Liability Coverage
+  BOPGL_NEWLY_ACQUIRED_LOI:
+    meaning: "Automatic loss-of-income coverage at newly acquired locations."
+    tell_apart: ""
+    shown_today: Loss of income at newly acquired locations
+    printed_as:
+    - Newly Acquired Locations - Loss Of Income
+    - Newly Acquired or Constructed BI/EE Limit
+  BOPGL_TELEPHONE_FRAUD:
+    meaning: "Loss from unauthorized use of the insured's telephone system."
+    tell_apart: "The telephone system; computer and funds transfer fraud is BOPGL_COMPUTER_FRAUD."
+    shown_today: Telephone fraud
+    printed_as:
+    - Telephone Fraud
+  BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY:
+    meaning: "A landlord's liability for damage to tenants' property in the insured building."
+    tell_apart: "The landlord's liability for tenants' property; a tenant's liability for the rented premises is BOPGL_TENANTS_LEGAL_LIABILITY."
+    shown_today: Tenants' property legal liability (landlord's liability for tenants' property)
+    printed_as:
+    - Tenants' Property Legal Liability Coverage
+  BOPGL_TENANT_MOVE_BACK:
+    meaning: "Pays the cost of moving tenants back into the insured building once it is repaired after a covered loss."
+    tell_apart: ""
+    shown_today: Tenant move back expenses
+    printed_as:
+    - Tenant Move Back Expenses
+  BOPGL_VALUATION_CHANGES_STOCK:
+    meaning: "How commodity, finished, and mercantile stock is valued at the time of loss."
+    tell_apart: ""
+    shown_today: 'Valuation changes: commodity, finished and mercantile stock'
+    printed_as:
+    - 'VALUATION CHANGES: COMMODITY, FINISHED AND MERCANTILE STOCK'
 boppr:
   BOPPR_ACCOUNTS_RECEIVABLE:
     meaning: "Coverage for sums owed to the insured when receivable records are damaged or destroyed."
@@ -3744,6 +4038,109 @@ boppr:
     shown_today: Water damage, other liquid, powder or molten material damage
     printed_as:
     - WATER DAMAGE, OTHER LIQUID, POWDER OR MOLTEN MATERIAL DAMAGE
+  # Added with the line's schema of common model 1.7.0 (2026-12-02). Meanings AI-drafted from the schema's
+  # names, printed labels and notes, as the ones above: pending a coverage expert's review.
+  BOPPR_AWNINGS:
+    meaning: "Coverage for awnings attached to the insured building."
+    tell_apart: "Awnings; outdoor antennas, fences and signs are BOPPR_ANTENNAS_SIGNS."
+    shown_today: Awnings
+    printed_as:
+    - Awnings Coverage
+  BOPPR_BI_CLOUD_SERVICE_INTERRUPTION:
+    meaning: "Business income lost when a cloud service the insured relies on is interrupted."
+    tell_apart: "A cloud provider's outage; interruption of the insured's own computer operations is BOPPR_COMPUTER_OPERATIONS."
+    shown_today: Business income for cloud service interruption
+    printed_as:
+    - Business Income for Cloud Service Interruption
+  BOPPR_BI_ELECTRONIC_VANDALISM:
+    meaning: "Business income lost because of electronic vandalism of the insured's computer systems."
+    tell_apart: "The income lost; repairing systems after a virus or malware is BOPPR_CYBER_VIRUS_MALWARE."
+    shown_today: Business income for electronic vandalism
+    printed_as:
+    - Business Income for Electronic Vandalism
+  BOPPR_BLANKET_ADDITIONAL_INSURED:
+    meaning: "Adds, as additional insureds, parties the insured agreed by written contract to cover."
+    tell_apart: ""
+    shown_today: Blanket additional insured by contract
+    printed_as:
+    - BLANKET ADDITIONAL INSURED BY CONTRACT
+  BOPPR_BPP_ENHANCEMENT:
+    meaning: "A packaged endorsement broadening several business-personal-property coverages."
+    tell_apart: ""
+    shown_today: Businessowners personal property enhancement endorsement (tier as printed)
+    printed_as:
+    - Businessowners Personal Property Enhancement
+  BOPPR_CYBER_BUSINESS_INTERRUPTION:
+    meaning: "Sublimit of the cyber endorsement for business income lost because of a cyber event."
+    tell_apart: "A sublimit inside the cyber endorsement; its first-party grant is BOPPR_CYBER_FIRST_PARTY."
+    shown_today: Cyber business interruption (sublimit of the cyber endorsement)
+    printed_as:
+    - Business Interruption (Sublimit)
+  BOPPR_CYBER_PCI:
+    meaning: "Sublimit of the cyber endorsement for payment card industry fines, penalties and assessments after a breach."
+    tell_apart: "Card-industry assessments; government regulatory fines are BOPPR_CYBER_REGULATORY_FINES."
+    shown_today: Payment card industry fines and assessments (sublimit of the cyber endorsement)
+    printed_as:
+    - Payment Card Industry (Sublimit)
+    - Coverage D - PCI DSS Liability Coverage
+  BOPPR_CYBER_REGULATORY_FINES:
+    meaning: "Sublimit of the cyber endorsement for regulatory fines and penalties, and the defense of regulatory proceedings, after a privacy breach."
+    tell_apart: "Government fines; payment card industry assessments are BOPPR_CYBER_PCI."
+    shown_today: Cyber regulatory fines and penalties (sublimit of the cyber endorsement)
+    printed_as:
+    - Regulatory Fines (Sublimit)
+    - Coverage C - Privacy Regulatory Defense Coverage
+  BOPPR_DESIGNATED_PREMISES:
+    meaning: "Limits coverage to a designated premises or project only."
+    tell_apart: ""
+    shown_today: Coverage applicable to designated premises or project only
+    printed_as:
+    - Coverage Applicable to Designated Premises or Project Only
+  BOPPR_EXTORTION_THREATS:
+    meaning: "Loss from threats of extortion against the insured."
+    tell_apart: ""
+    shown_today: Extortion threats
+    printed_as:
+    - EXTORTION THREATS SUB-LIMIT
+    - Extortion Threat (Sublimit)
+    - Digital Ransom and Extortion Threats - Sublimit
+  BOPPR_LOCKOUT_SALE_REMOVAL_LIABILITY:
+    meaning: "Liability arising from locking a tenant out, or from selling, removing or disposing of a tenant's property."
+    tell_apart: ""
+    shown_today: Lock-out or sale, removal and disposal liability
+    printed_as:
+    - Lock-Out or Sale, Removal and Disposal Liability Coverage
+  BOPPR_TELEPHONE_FRAUD:
+    meaning: "Loss from unauthorized use of the insured's telephone system."
+    tell_apart: "The telephone system; computer and funds transfer fraud is BOPPR_COMPUTER_FRAUD."
+    shown_today: Telephone fraud
+    printed_as:
+    - Telephone Fraud
+  BOPPR_TENANTS_LEGAL_LIABILITY:
+    meaning: "The insured tenant's liability for damage to the rented premises."
+    tell_apart: ""
+    shown_today: Tenant's legal liability
+    printed_as:
+    - TENANT'S LEGAL LIABILITY COVERAGE
+  BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY:
+    meaning: "A landlord's liability for damage to tenants' property in the insured building."
+    tell_apart: "The landlord's liability for tenants' property; a tenant's liability for the rented premises is BOPPR_TENANTS_LEGAL_LIABILITY."
+    shown_today: Tenants' property legal liability (landlord's liability for tenants' property)
+    printed_as:
+    - Tenants' Property Legal Liability Coverage
+  BOPPR_TENANT_MOVE_BACK:
+    meaning: "Pays the cost of moving tenants back into the insured building once it is repaired after a covered loss."
+    tell_apart: ""
+    shown_today: Tenant move back expenses
+    printed_as:
+    - Tenant Move Back Expenses
+  BOPPR_UMBRELLA_LIABILITY:
+    meaning: "Excess liability above the underlying BOP limits."
+    tell_apart: ""
+    shown_today: Umbrella liability
+    printed_as:
+    - Umbrella
+    - Umbrella Liability Supplemental Policy
 wc:
   WC_EMPLOYERS_LIABILITY:
     meaning: "Part Two: liability for a worker's job-related bodily injury by accident or by disease that falls outside the statutory WC benefits (e.g. a lawsuit against the employer), subject to the by-accident and by-disease limits."
@@ -3835,6 +4232,32 @@ auto:
     meaning: "New York mandatory basic economic loss (the required base no-fault benefit)."
     tell_apart: ""
     shown_today: "Mandatory basic economic loss (New York)"
+  # Added with the line's schema of common model 1.7.0 (2026-12-02). Meanings AI-drafted from the schema's
+  # names, printed labels and notes, as the ones above: pending a coverage expert's review.
+  AU_MEDICAL_EXPENSE_INCOME_LOSS:
+    meaning: "Virginia benefit paying the medical expenses and lost income of people injured in an auto accident."
+    tell_apart: "Virginia's own benefit; no-fault personal injury protection is X_PIP and auto medical payments is X_MED_PAY."
+    shown_today: Medical expense and income loss benefits (Virginia)
+    printed_as:
+    - Medical Expense and Income Loss Benefits
+    - Medical Expense And Income Loss Benefits (Virginia Only)
+  AU_NY_MUTUAL_AID:
+    meaning: "New York endorsement (CA 20 25) covering loss to an auto of a municipality, fire district or fire company while it is used in mutual aid."
+    tell_apart: ""
+    shown_today: New York mutual aid (loss to an auto of a municipality, fire district or fire company used in mutual aid, CA 20 25)
+    printed_as:
+    - New York Mutual Aid Endorsement
+    - New York Mutual Aid
+  AU_PROPERTY_PROTECTION_INSURANCE:
+    meaning: "Michigan no-fault benefit paying for damage the insured auto does to other people's property in Michigan."
+    tell_apart: "Property damage under Michigan no-fault; no-fault injury benefits are X_PIP."
+    shown_today: Property protection insurance (Michigan no-fault property damage)
+    printed_as:
+    - Property Protection Insurance
+    - Property Protection Insurance (Michigan Only)
+    - Property Protection
+    - P.P.I. (Mich. only)
+    note: Printed as an Item Two and Item Three row ("Separately stated in the Property Protection Insurance Endorsement").
 
 health:
   HEALTH_DBL:

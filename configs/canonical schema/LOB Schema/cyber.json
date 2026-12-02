@@ -6,9 +6,9 @@
   "fideon:lob": "cyber",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "exec_specialty",
-  "fideon:schema_version": "2.2.0",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (11 October 2026), built from the cyber folder's single-LOB declarations; replaces the pre-SPEC_21 cyber.json. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (26 October 2026, additive): ten codes and aliases for the insuring clauses of State National's CFC cyber declarations. 2.2.0 (27 October 2026, additive, commercial-line template audit): alias `ALL INSURING CLAUSES COMBINED` (CY_POLICY_AGGREGATE); the block `participating_insurers` is adopted (Coalition Item 7 quota-share table: insurer, policy number, share percent, limit, premium). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed.",
+  "fideon:schema_version": "2.4.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (11 October 2026), built from the cyber folder's single-LOB declarations; replaces the pre-SPEC_21 cyber.json. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (26 October 2026, additive): ten codes and aliases for the insuring clauses of State National's CFC cyber declarations. 2.2.0 (27 October 2026, additive, commercial-line template audit): alias `ALL INSURING CLAUSES COMBINED` (CY_POLICY_AGGREGATE); the block `participating_insurers` is adopted (Coalition Item 7 quota-share table: insurer, policy number, share percent, limit, premium). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.3.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): five codes (first- and third-party bodily injury and property damage, solicitation claims, the separate breach response limit), aliases on existing codes and envelope paths (At-Bay, Coalition, Corvus on Travelers paper), and the block countersignature is adopted (the declarations' authorized representative and date). 2.4.0 (29 November 2026, additive; corpus audit, second pass on top of 2.3.0: UAT I&K, 24K GOLD, Source_Data Sorted): code CY_TECH_PRODUCTS (`Tech Product`) and 13 aliases from Beazley MediaTech's coverage schedule; composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 9,
     "carriers": [
@@ -28,7 +28,8 @@
   "fideon:blocks_used": [
     "claims_made_terms",
     "insuring_agreements",
-    "participating_insurers"
+    "participating_insurers",
+    "countersignature"
   ],
   "fideon:lob_block": "None. Each insuring agreement the declarations schedule is a coverage (its sub-limit, its retention, whether it is included); the policy aggregate limit is the CY_POLICY_AGGREGATE coverage; waiting periods and periods of indemnity are deductibles[deductible_type=waiting_period] or additional_fields (SPEC_21 4.2.4).",
   "fideon:coverage_codes_file": "cyber.coverage_codes.yaml",
@@ -79,7 +80,12 @@
     "CY_TELEPHONE_HACKING",
     "CY_THIRD_PARTY_BREACH_MANAGEMENT",
     "CY_THIRD_PARTY_FUNDS_THEFT",
-    "X_TERRORISM"
+    "X_TERRORISM",
+    "CY_FIRST_PARTY_BI_PD",
+    "CY_THIRD_PARTY_BI_PD",
+    "CY_SOLICITATION_CLAIMS",
+    "CY_BREACH_RESPONSE_SEPARATE_LIMIT",
+    "CY_TECH_PRODUCTS"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -98,8 +104,19 @@
   ],
   "fideon:audit_rules_note": "Rules 1-5 are common_model.json fideon:default_audit_rules, the claims-made rule kept: the third-party insuring agreements are claims made. A rule whose values a document does not print is not evaluated.",
   "fideon:aliases": {
+    "carrier.claims_address": [
+      "Notice of Claim or Cyber Event",
+      "Notification of incidents, claims, or potential claims",
+      "NOTICE OF CLAIM"
+    ],
+    "carrier.name": [
+      "Insurance coverage underwritten by"
+    ],
     "claims_made_terms.continuity_date": [
       "Continuity Date"
+    ],
+    "claims_made_terms.extended_reporting_period": [
+      "Optional Extended Reporting Period"
     ],
     "claims_made_terms.pending_prior_litigation_date": [
       "Prior and Pending Litigation Date"
@@ -107,15 +124,35 @@
     "claims_made_terms.retroactive_date": [
       "Retroactive Date"
     ],
+    "countersignature.representative_name": [
+      "Authorized Signature"
+    ],
     "coverages[].deductibles[].amount": [
       "Retentions",
       "Retention / Sub-Retention",
       "Retention"
     ],
+    "coverages[].included": [
+      "Inclusion"
+    ],
     "coverages[].limits[].amount": [
       "Sub-Limits of Insurance",
       "Limit / Sub-Limit",
       "Limit of Liability"
+    ],
+    "coverages[].period_of_restoration": [
+      "Period of Indemnity",
+      "Reputational Harm Indemnity Period"
+    ],
+    "coverages[].waiting_period": [
+      "Waiting Period",
+      "System Failure Waiting Period"
+    ],
+    "document.issue_date": [
+      "Policy Issue Date"
+    ],
+    "named_insured.mailing_address": [
+      "Principal Address"
     ],
     "named_insured.primary_name": [
       "Named Insured",
@@ -133,12 +170,26 @@
     "policy.policy_number": [
       "Policy Number",
       "POLICY NUMBER",
-      "Policy No."
+      "Policy No.",
+      "Filing Policy No."
+    ],
+    "policy.rating_state": [
+      "Home State"
+    ],
+    "premium.taxes_fees[].amount": [
+      "Embedded Security Fee",
+      "Broker Fee",
+      "New York State Tax",
+      "NY Stamping Fee",
+      "Non-Taxable Fees"
     ],
     "premium.total": [
       "Total Policy Cost",
       "Total",
       "PREMIUM"
+    ],
+    "producer.address": [
+      "Agency Address"
     ],
     "producer.agency_name": [
       "Licensed Surplus Lines Producer",
@@ -201,6 +252,9 @@
     },
     "participating_insurers": {
       "$ref": "../common/common_model.json#/$defs/participating_insurers"
+    },
+    "countersignature": {
+      "$ref": "../common/common_model.json#/$defs/countersignature"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

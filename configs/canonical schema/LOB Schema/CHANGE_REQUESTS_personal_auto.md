@@ -19,3 +19,6 @@ Progressive prints 'Liability To Others' as the liability coverage name on auto,
 
 **CR-PA-06. `applies_to` on `Charge` (per-vehicle discounts and surcharges).**
 NYCM, Plymouth, Progressive and Travelers print discounts per vehicle. Same as CR-RV-01.
+
+**CR-PA-07. Accident forgiveness (29 November 2026, corpus audit, second pass).**
+NYCM (`Accident Forgiveness`, form `ACCIDENT FORGIVENESS PLUS`), Progressive (`Small / Large Accident Forgiveness`), Allstate motorcycle (`Accident Waiver Enhancement`). *Applied as line codes: personal_auto 1.3.0 `PA_ACCIDENT_FORGIVENESS`, motorcycle 1.2.0 `MC_ACCIDENT_FORGIVENESS`. A shared `X_ACCIDENT_FORGIVENESS` is not requested (the disappearing deductible is line-coded too: `PA_DISAPPEARING_DEDUCTIBLE`, `OM_DISAPPEARING_DEDUCTIBLE`, `MC_DISAPPEARING_DEDUCTIBLE`).*

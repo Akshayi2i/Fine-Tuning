@@ -6,9 +6,9 @@
   "fideon:lob": "recreational_vehicle",
   "fideon:lob_code": "RV",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 22 seed golds of 4 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.1.0",
+  "fideon:common_model_version": "1.6.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 22 seed golds of 4 carriers; field list awaiting project-owner approval. 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): new codes RV_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE and RV_WORK_LOSS_COORDINATION, the shared X_RENTAL adopted; the no-fault sub-limits printed under PIP as aliases of X_PIP; printed field captions in fideon:aliases. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 22,
     "carriers": [
@@ -32,6 +32,7 @@
   "fideon:coverage_codes": [
     "RV_ACCESSORY_COVERAGE",
     "RV_ADDITIONAL_PIP",
+    "RV_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE",
     "RV_EMERGENCY_EXPENSE",
     "RV_FIRE_DEPARTMENT_SERVICE",
     "RV_GUEST_LIABILITY",
@@ -47,11 +48,13 @@
     "RV_TRAVEL_LOSS",
     "RV_TRIP_INTERRUPTION",
     "RV_VACATION_LIABILITY",
+    "RV_WORK_LOSS_COORDINATION",
     "RV_WRONGFUL_DEATH",
     "X_COLLISION",
     "X_COMPREHENSIVE",
     "X_MED_PAY",
     "X_PIP",
+    "X_RENTAL",
     "X_TOWING",
     "X_UIM",
     "X_UM",
@@ -98,12 +101,16 @@
     "carrier.name": [
       "Underwritten by"
     ],
+    "coverages[].valuation": [
+      "Loss Settlement"
+    ],
     "document.transaction_date": [
       "TRANSACTION DATE"
     ],
     "document.transaction_effective_date": [
       "TRANSACTION EFFECTIVE DATE",
-      "Transaction Effective Date"
+      "Transaction Effective Date",
+      "RENEWAL DECLARATIONS EFFECTIVE"
     ],
     "drivers[].date_of_birth": [
       "Date of Birth"
@@ -119,7 +126,9 @@
       "Marital Status"
     ],
     "drivers[].name": [
-      "Listed Drivers"
+      "Listed Drivers",
+      "OPERATOR INFORMATION",
+      "Drivers and household residents"
     ],
     "drivers[].relationship": [
       "Relationship"
@@ -156,7 +165,8 @@
       "Named Insured(s)",
       "NAMED INSURED(S)",
       "Insured's Name",
-      "PolicyHolder"
+      "PolicyHolder",
+      "YOU AS NAMED INSURED AND YOUR ADDRESS"
     ],
     "policy.effective_date": [
       "Policy Period",
@@ -185,25 +195,33 @@
     ],
     "premium.discounts[].amount": [
       "Discount if paid in full",
-      "Multi-Vehicle Discount"
+      "Multi-Vehicle Discount",
+      "TOTAL DISCOUNTS"
     ],
     "premium.minimum_earned": [
       "MINIMUM EARNED PREMIUM"
     ],
+    "premium.surcharges[].amount": [
+      "TOTAL SURCHARGES"
+    ],
     "premium.taxes_fees[].amount": [
       "LAW ENFORCEMENT FEE",
-      "Motor vehicle law enforcement fee"
+      "Motor vehicle law enforcement fee",
+      "Tax and Fees"
     ],
     "premium.total": [
       "Total 12 month policy premium",
       "Total Policy Premium",
       "Policy Premium",
-      "TERM AMOUNT"
+      "TERM AMOUNT",
+      "TOTAL PREMIUM AND OTHER AMOUNTS FOR THIS POLICY PERIOD",
+      "Total 12 month policy premium and fees"
     ],
     "producer.agency_name": [
       "Agency",
       "Agent Of Record",
-      "Your Agent"
+      "Your Agent",
+      "YOUR POLICY IS SERVICED BY"
     ],
     "producer.phone": [
       "Telephone"
@@ -216,12 +234,26 @@
     "vehicles[].annual_mileage": [
       "Annual Miles"
     ],
+    "vehicles[].engine_displacement": [
+      "Engine Size"
+    ],
+    "vehicles[].garaging_address": [
+      "Storage Address",
+      "Location Address"
+    ],
+    "vehicles[].make": [
+      "Manufacturer"
+    ],
     "vehicles[].model": [
       "YEAR/MAKE/MODEL"
     ],
     "vehicles[].symbols[]": [
       "Price Group",
       "Price Group Symbol"
+    ],
+    "vehicles[].total_premium": [
+      "Total premium for",
+      "UNIT TOTAL PREMIUM AND OTHER AMOUNTS"
     ],
     "vehicles[].use": [
       "Usage Class"

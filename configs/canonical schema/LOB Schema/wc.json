@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - wc (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for wc, workers compensation and employers liability (code WC), composing common_model.json 1.1.0 by $ref: the envelope plus locations, rating_exposures (the Item 4 classification schedule), rating_modifiers (experience, schedule and merit rating) and countersignature, and one LOB-local block (wc: the Item 3.A states, the Item 3.C other-states wording and the rating-bureau identifiers). Built from the labels the line's real workers compensation documents print (the 39 digital documents of the source-data wc folder, 3 carrier folders with digital documents, read in place), every field of the pre-SPEC_21 wc.json 1.6.0 (wc.crosswalk.yaml) and the line's L1 registry YAMLs. Seed golds are DRAFT, not signed off.",
+  "description": "SPEC_21 section 4 canonical schema for wc, workers compensation and employers liability (code WC), composing common_model.json 1.7.0 by $ref: the envelope plus locations, rating_exposures (the Item 4 classification schedule), rating_modifiers (experience, schedule and merit rating) and countersignature, and one LOB-local block (wc: the Item 3.A states, the Item 3.C other-states wording and the rating-bureau identifiers). Built from the labels the line's real workers compensation documents print (the 39 digital documents of the source-data wc folder, 3 carrier folders with digital documents, read in place), every field of the pre-SPEC_21 wc.json 1.6.0 (wc.crosswalk.yaml) and the line's L1 registry YAMLs. Seed golds are DRAFT, not signed off.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "wc",
   "fideon:lob_code": "WC",
   "fideon:layout_family": "casualty_fleet",
-  "fideon:schema_version": "2.2.0",
-  "fideon:common_model_version": "1.4.0",
-  "fideon:status": "SPEC_21 schema built from the wc seed documents and the legacy wc.json 1.6.0; 2.0.0 (10 October 2026) replaces the self-contained 1.6.0 file (fideon.canonical.workers_compensation) with a composition of common model 1.1.0. Draft for the project owner's approval; the wc seed golds are drafted against it (DRAFT, pending reviewer sign-off). Change requests: CHANGE_REQUESTS_wc.md. 2.1.0 (23 October 2026) is additive: two additions to the wc block (total_estimated_cost, officers[]) and printed-name aliases from the recurring wording of the V3 originals; nothing removed or renamed (CHANGE_REQUESTS_wc.md CR-WC-08 to CR-WC-10). 2.2.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed.",
+  "fideon:schema_version": "2.4.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 schema built from the wc seed documents and the legacy wc.json 1.6.0; 2.0.0 (10 October 2026) replaces the self-contained 1.6.0 file (fideon.canonical.workers_compensation) with a composition of common model 1.1.0. Draft for the project owner's approval; the wc seed golds are drafted against it (DRAFT, pending reviewer sign-off). Change requests: CHANGE_REQUESTS_wc.md. 2.1.0 (23 October 2026) is additive: two additions to the wc block (total_estimated_cost, officers[]) and printed-name aliases from the recurring wording of the V3 originals; nothing removed or renamed (CHANGE_REQUESTS_wc.md CR-WC-08 to CR-WC-10). 2.2.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 2.3.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 41 workers compensation documents of 6 carriers): printed-label aliases only (the wc block's bureau file number, NCCI number, total estimated cost and officers schedule, the envelope's premium, surcharge, discount, named insured and policy fields) and the Part Two name `Employer's Liability Insurance`; no field or code is added, removed or renamed. 2.4.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): one addition to the wc block (total_modified_premium: NYSIF, Markel, Travelers), printed-label aliases of wc.ncci_company_number (Markel, EMPLOYERS) and of the common premium.standard_premium (NorGUARD, Markel); common model 1.7.0; nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 0,
     "documents_read": 39,
@@ -17,14 +17,17 @@
       "Hartford Accident and Indemnity Company",
       "Technology Insurance Company, Inc.",
       "The State Insurance Fund (NYSIF)",
-      "Twin City Fire Insurance Company"
+      "Twin City Fire Insurance Company",
+      "Merchants Mutual Insurance Company",
+      "NorGUARD Insurance Company"
     ],
     "legacy_schema": "wc.json 1.6.0 (pre-SPEC_21, fideon.canonical.workers_compensation)",
     "registry_yamls": [
       "wc"
     ],
     "corpora": [
-      "synth_core/fideon/synth_core/data/source data/<Carrier>/wc/ (40 documents of 4 carrier folders: AmTrust 7, Hartford 24, NYSIF 8, Berkshire Hathaway GUARD 1 scanned, not read)"
+      "synth_core/fideon/synth_core/data/source data/<Carrier>/wc/ (40 documents of 4 carrier folders: AmTrust 7, Hartford 24, NYSIF 8, Berkshire Hathaway GUARD 1 scanned, not read)",
+      "source data Final and UAT I&K Final (29 November 2026): 41 workers compensation documents of 6 carriers (AmTrust, Hartford, Merchants, NYSIF, NorGUARD, Technology), read in place for printed labels only (2.3.0)"
     ],
     "v3_recurring_wording": "POLICIES-FINAL-V3 wc folder (83 distinct documents), read in place for RECURRING FORM WORDING only: a caption counts when it prints in at least 5 different documents of at least 3 different carriers; counts only, no document text or value kept (decision 115, 23 October 2026)"
   },
@@ -34,7 +37,7 @@
     "rating_modifiers",
     "countersignature"
   ],
-  "fideon:lob_block": "wc: concepts only the workers compensation Information Page prints and no common block covers (SPEC_21 4.2.4): the states Part One applies to (Item 3.A), the Part Three other-states wording (Item 3.C), the NCCI carrier code and the rating-bureau file number (risk id). Part One, Part Two (employers liability, with its three limits) and Part Three are coverages (wc.coverage_codes.yaml); the classification schedule is rating_exposures and the experience, schedule and merit rating factors are rating_modifiers. 2.1.0 adds total_estimated_cost (the premium plus surcharges total that premium.total does not hold) and officers[] (the officers and owners schedule).",
+  "fideon:lob_block": "wc: concepts only the workers compensation Information Page prints and no common block covers (SPEC_21 4.2.4): the states Part One applies to (Item 3.A), the Part Three other-states wording (Item 3.C), the NCCI carrier code and the rating-bureau file number (risk id). Part One, Part Two (employers liability, with its three limits) and Part Three are coverages (wc.coverage_codes.yaml); the classification schedule is rating_exposures and the experience, schedule and merit rating factors are rating_modifiers. 2.1.0 adds total_estimated_cost (the premium plus surcharges total that premium.total does not hold) and officers[] (the officers and owners schedule). 2.4.0 adds total_modified_premium (the manual premium after the experience modification, before the minimum-premium balance, carrier discounts and the expense constant); the standard premium is the common premium.standard_premium.",
   "fideon:coverage_codes_file": "wc.coverage_codes.yaml",
   "fideon:coverage_codes": [
     "WC_EMPLOYERS_LIABILITY",
@@ -60,11 +63,13 @@
   "fideon:audit_rules_note": "Rules 1-5 are common_model.json fideon:default_audit_rules (SPEC21_TEAM_PROMPT 7.3; the claims-made rule is not evaluable on a workers compensation policy, which prints no retroactive date, and is kept so the LOB file carries the defaults unchanged). Rule 6: Part Two's bodily injury by disease each-employee limit never exceeds the disease policy limit (NCCI WC 00 00 00 C, Part Two D). Rule 5 (a warn) means AT LEAST ONE coverage has a limit: Part One (statutory) and Part Three print no limit; Part Two prints three. The mandatory field is coverages[].coverage_name, a coverage row with or without an amount (M2.9 fix 4, 19 October 2026): the New York State Insurance Fund's Information Page prints no Part Two limits, only the Workers Compensation and Employers Liability policy it attaches to.",
   "fideon:aliases": {
     "billing.payment_plan": [
-      "Installment Term"
+      "Installment Term",
+      "Payment Option"
     ],
     "carrier.name": [
       "INSURER",
-      "NAME OF INSURER"
+      "NAME OF INSURER",
+      "Carrier Name"
     ],
     "countersignature.date": [
       "Countersigned by"
@@ -73,18 +78,22 @@
       "Endorsement Number"
     ],
     "document.issue_date": [
-      "Issue Date"
+      "Issue Date",
+      "Date Prepared"
     ],
     "document.transaction_date": [
       "Process Date"
     ],
     "document.transaction_effective_date": [
-      "Effective Date"
+      "Effective Date",
+      "Endmt Effective",
+      "Endorsement Effective"
     ],
     "locations[].address": [
       "Other workplaces not shown above",
       "WORKPLACES",
-      "Named Insured and Location Address of operations covered by this schedule"
+      "Named Insured and Location Address of operations covered by this schedule",
+      "This Policy Covers the Following Locations"
     ],
     "locations[].location_number": [
       "Location Number"
@@ -94,12 +103,17 @@
     ],
     "named_insured.entity_type": [
       "The Named Insured is",
-      "TYPE OF BUSINESS"
+      "TYPE OF BUSINESS",
+      "Insured is",
+      "Entity"
     ],
     "named_insured.fein": [
       "FEIN Number",
       "Federal Tax ID",
-      "Fein"
+      "Fein",
+      "Federal Identification Number",
+      "Federal Employer's ID",
+      "FEIN #"
     ],
     "named_insured.primary_name": [
       "Named Insured and Mailing Address",
@@ -108,7 +122,8 @@
       "Policy Holder Details"
     ],
     "policy.audit_period": [
-      "Audit Period"
+      "Audit Period",
+      "Interim adjustments of premiums shall be made"
     ],
     "policy.policy_number": [
       "POLICY NUMBER",
@@ -116,7 +131,8 @@
     ],
     "policy.prior_policy_number": [
       "Previous Policy Number",
-      "Renewal of"
+      "Renewal of",
+      "Renewal of Number"
     ],
     "premium.deposit": [
       "Deposit Premium"
@@ -126,7 +142,10 @@
       "Terrorism",
       "Natural Disasters and Catastrophic Industrial Accidents",
       "Terrorism Risk Insurance Program Reauthorization Act Disclosure Endorsement",
-      "Catastrophe (Other Than Certified Acts Of Terrorism)"
+      "Catastrophe (Other Than Certified Acts Of Terrorism)",
+      "Premium for Increased Limits Part Two",
+      "Terrorism Premium",
+      "Natural Disaster and Catastrophe Premium"
     ],
     "premium.minimum": [
       "Policy Minimum Premium",
@@ -135,15 +154,21 @@
     "premium.surcharges[].amount": [
       "Total Estimated Surcharges",
       "STATE ASSESSMENT",
-      "New York State Assessment"
+      "New York State Assessment",
+      "Total Surcharges/Assessments",
+      "NY Assessment",
+      "Assessment Charge",
+      "New York Workers Compensation Security Fund Surcharge"
     ],
     "premium.total": [
       "Total Estimated Annual Premium",
-      "TOTAL ESTIMATED ANNUAL PREMIUM"
+      "TOTAL ESTIMATED ANNUAL PREMIUM",
+      "Total Estimated Policy Premium"
     ],
     "producer.agency_name": [
       "Producer's Name",
-      "REPRESENTATIVE"
+      "REPRESENTATIVE",
+      "Agency/Broker"
     ],
     "producer.producer_code": [
       "Producer's Code"
@@ -167,7 +192,8 @@
     ],
     "rating_exposures[].rate": [
       "Rates Per $100 of Remuneration",
-      "Rate Per $100 of Remuneration"
+      "Rate Per $100 of Remuneration",
+      "Rate per $100"
     ],
     "rating_modifiers[].factor": [
       "Experience modifier",
@@ -175,7 +201,8 @@
       "Merit Rating"
     ],
     "rating_modifiers[].percent": [
-      "Experience Modification"
+      "Experience Modification",
+      "Experience Rating Credit"
     ],
     "billing.installments[].due_date": [
       "Payment Due Date",
@@ -194,11 +221,17 @@
     "wc.bureau_file_number": [
       "Interstate/Intrastate Identification Number",
       "Risk Id",
-      "R.B. File No"
+      "R.B. File No",
+      "Board File Number",
+      "Interstate/Intrastate Risk ID"
     ],
     "wc.ncci_company_number": [
       "NCCI Company Number",
-      "Ncci Code"
+      "Ncci Code",
+      "NCCI No.",
+      "NCCI Carrier Code",
+      "Carrier Code",
+      "NCCI Carrier #"
     ],
     "wc.other_states_insurance": [
       "Other States Insurance"
@@ -210,14 +243,54 @@
       "Premium Due Date"
     ],
     "countersignature.representative_name": [
-      "Authorized Representative"
+      "Authorized Representative",
+      "Authorized Rep"
     ],
     "wc.officers[]": [
-      "Name of Officer(s)"
+      "Name of Officer(s)",
+      "Sole Proprietor",
+      "Partners",
+      "Members"
     ],
     "wc.total_estimated_cost": [
       "Total Estimated Cost",
-      "Total Estimated Policy Cost"
+      "Total Estimated Policy Cost",
+      "Total Estimated Annual Cost",
+      "Total Cost"
+    ],
+    "premium.total_class": [
+      "Manual Premium",
+      "Total Manual Premium"
+    ],
+    "premium.discounts[].amount": [
+      "NYSIF Discount",
+      "Construction Classification Premium Adjustment Policy Credit"
+    ],
+    "premium.discounts[].percentage": [
+      "Average Percentage Discount"
+    ],
+    "policy.effective_date": [
+      "Period Covered"
+    ],
+    "policy.expiration_date": [
+      "Period Covered"
+    ],
+    "named_insured.additional_named_insureds[].name": [
+      "This Policy Covers the Following Entities"
+    ],
+    "premium.change": [
+      "In consideration of an additional premium of"
+    ],
+    "document.transaction_reason": [
+      "It is agreed that the policy is amended as follows"
+    ],
+    "premium.standard_premium": [
+      "Total Estimated Standard Premium for New York",
+      "Standard Premium"
+    ],
+    "wc.total_modified_premium": [
+      "TOTAL MODIFIED PREMIUM",
+      "Modified Premium"
     ]
   },
   "type": "object",
@@ -260,7 +333,11 @@
           "description": "The carrier's NCCI company (carrier) code printed on the Information Page.",
           "fideon:aliases": [
             "NCCI Company Number",
-            "Ncci Code"
+            "Ncci Code",
+            "NCCI No.",
+            "NCCI Carrier Code",
+            "Carrier Code",
+            "NCCI Carrier #"
           ]
         },
         "bureau_file_number": {
@@ -269,7 +346,9 @@
           "fideon:aliases": [
             "Interstate/Intrastate Identification Number",
             "Risk Id",
-            "R.B. File No"
+            "R.B. File No",
+            "Board File Number",
+            "Interstate/Intrastate Risk ID"
           ]
         },
         "total_estimated_cost": {
@@ -277,7 +356,9 @@
           "description": "The total estimated cost of the policy as printed: the total estimated annual premium plus the state assessment and the other surcharges ('Total Estimated Cost', 'Total Estimated Policy Cost'). premium.total stays the premium before the surcharges.",
           "fideon:aliases": [
             "Total Estimated Cost",
-            "Total Estimated Policy Cost"
+            "Total Estimated Policy Cost",
+            "Total Estimated Annual Cost",
+            "Total Cost"
           ]
         },
         "officers": {
@@ -315,7 +396,18 @@
             }
           },
           "fideon:aliases": [
-            "Name of Officer(s)"
+            "Name of Officer(s)",
+            "Sole Proprietor",
+            "Partners",
+            "Members"
+          ]
+        },
+        "total_modified_premium": {
+          "$ref": "../common/common_model.json#/$defs/MoneyValue",
+          "description": "The total modified premium as printed: the manual (class) premium after the experience modification, before the balance to minimum premium, schedule rating, carrier discounts and the expense constant ('TOTAL MODIFIED PREMIUM'; 2.4.0). premium.total_class is the manual premium before the modification and premium.standard_premium the standard premium; not a premium.items[] row (it would double count).",
+          "fideon:aliases": [
+            "TOTAL MODIFIED PREMIUM",
+            "Modified Premium"
           ]
         }
       }

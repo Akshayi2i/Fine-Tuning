@@ -1,5 +1,17 @@
 # Changelog - recreational_vehicle canonical schema
 
+## 1.1.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read: 16 recreational vehicle documents of 3 carriers (American Modern Motorsports declarations, Foremost motor home renewal declarations, Progressive snowmobile / travel trailer / motor home declarations). The six Allstate documents of the folder are agency-portal or agency-system prints and were not used.
+
+`recreational_vehicle.coverage_codes.yaml`:
+- New code `RV_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE` (`Aggregate No-Fault Benefits Available`, `AGGREGATE NO-FAULT LIMITS AVAILABLE`, default `aggregate`): Progressive motor home and Foremost motor home (2 documents, 2 carriers), as `PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE`.
+- New code `RV_WORK_LOSS_COORDINATION` (`Work Loss Coordination`, default `other`): Progressive motor home (1 document, 1 carrier), as `PA_WORK_LOSS_COORDINATION`; a coverage option, core under SPEC_21 4.3.
+- The shared code `X_RENTAL` adopted by the line (`RENTAL VEHICLE COVERAGE`): Foremost motor home (1 document, 1 carrier) prints it as a coverage row.
+- `X_PIP` + the no-fault sub-limits printed under PIP: `Death Benefit`, `Maximum Monthly Work Loss` (Progressive, Foremost), `Other Reasonable & Necessary Expenses (per day)` (Progressive), `OTHER EXPENSES PER DAY` (Foremost).
+
+`recreational_vehicle.json`: `fideon:schema_version` 1.0.0 -> 1.1.0; the three codes added to `fideon:coverage_codes`; one sentence added to `fideon:status`; captions added to `fideon:aliases`: `coverages[].valuation` (`Loss Settlement`), `document.transaction_effective_date`, `drivers[].name` (2), `named_insured.primary_name`, `premium.discounts[].amount`, `premium.surcharges[].amount`, `premium.taxes_fees[].amount` (`Tax and Fees`), `premium.total` (2), `producer.agency_name`, `vehicles[].engine_displacement` (`Engine Size`), `vehicles[].garaging_address` (`Storage Address`, `Location Address`), `vehicles[].make` (`Manufacturer`), `vehicles[].total_premium` (2). `recreational_vehicle.crosswalk.yaml` `to_schema` 1.1.0. No field, block or `recreational_vehicle.fields.md` change.
+
 ## Coverage code aliases - 15 October 2026 (no version change)
 
 Printed names added as aliases in `recreational_vehicle.coverage_codes.yaml`, as agency-management-system printouts (`VEHICLE COVERAGES` grid) print them, under the code the line's golds use: `Collision Coverage` (`X_COLLISION`), `GL` (`RV_GUEST_LIABILITY`, the guest liability row of an all-terrain vehicle's grid) and `Personal Injury Protection/Basic Economic Loss` (`X_PIP`). No code, field or default limit type changes; the schema and its prompt schema are unchanged. Each alias names one code only.

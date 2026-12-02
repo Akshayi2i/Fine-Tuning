@@ -82,3 +82,10 @@ none either. New-carrier entries and their field maps wait for the de-identified
 ready: the codes, aliases and captions above are what such an entry's rows resolve against.
 
 **CR-BOPGL-12. Coverage-code aliases from the G1 scanned and hybrid seeds (registry owner). Approved by the project owner and resolved in bopgl 2.3.0 (26 October 2026).** 33 codes and 14 aliases; see CHANGELOG_bopgl.md.
+
+**CR-BOPGL-13. Second-pass businessowners rows (schema owner). Applied in bopgl 2.7.0 (29 November 2026).**
+The Nor-Guard apartment buildings rows (tenant move back, tenants' property legal liability, lock-out or sale removal
+and disposal liability, awnings) and the Hartford `Property Coverages Added` rows (cloud service interruption,
+electronic vandalism, telephone fraud) got codes on both businessowners lines with counterpart keys. `BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY`
+is kept apart from `BOPGL_TENANTS_LEGAL_LIABILITY` (different insured interest); a reviewer who reads them as one should merge by alias, not by
+removing a code. Nothing held.

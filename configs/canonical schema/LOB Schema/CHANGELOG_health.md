@@ -1,5 +1,13 @@
 # Changelog - health canonical schema
 
+## 1.1.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read in place: the 7 health documents of the source set (3 carrier folders), the same files the 1.0.0 seeds came from: ShelterPoint's New York DBL / PFL policy packets (2) and the VFIS volunteer accident and sickness schedules on National Union paper (3, one an OCR scan). Skipped: Hartford's two agency-system prints. No code change and nothing removed or renamed; the common model is untouched (`fideon:common_model_version` stays 1.1.0 until the lead re-pins).
+
+- **Envelope aliases (2, root `fideon:aliases`):** `named_insured.additional_named_insureds` (`Additional Entities`, the VFIS schedule of policyholders; 3 documents), `carrier.claims_address` (`Submit Claims to`, ShelterPoint's benefit summary; 2 documents).
+- **Left as overflow (as in 1.0.0):** `Anniversary Date`, `Current Employee Count`, the medical expense benefit options, the DBL maximum duration.
+- Derived files are not regenerated here.
+
 ## 1.0.0 - 10 October 2026 (SPEC_21 Phase 2; draft for the project owner's approval)
 
 First schema of the line (health, L1 code and schema id `health`); no `health.json` existed before, so health

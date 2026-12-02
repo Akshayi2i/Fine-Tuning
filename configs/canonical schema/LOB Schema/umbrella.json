@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - umbrella (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for umbrella, commercial umbrella and excess liability (L1 code umbrella), composing common_model.json 1.1.0 by $ref: the envelope plus the underlying_insurance, attachment and countersignature blocks. Built from the single-LOB documents of the source-data cumbr folder (3 folders, read in place): Utica First's commercial umbrella/excess liability declarations (2) and CNA's follow-form excess insurance declarations (1); Sutton's commercial excess declarations is a scan (not a seed). Every field of the pre-SPEC_21 umbrella.json (umbrella.crosswalk.yaml). No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for umbrella, commercial umbrella and excess liability (L1 code umbrella), composing common_model.json 1.1.0 by $ref: the envelope plus the underlying_insurance, attachment, countersignature and (from 2.3.0) locations blocks. Built from the single-LOB documents of the source-data cumbr folder (3 folders, read in place): Utica First's commercial umbrella/excess liability declarations (2) and CNA's follow-form excess insurance declarations (1); Sutton's commercial excess declarations is a scan (not a seed). Every field of the pre-SPEC_21 umbrella.json (umbrella.crosswalk.yaml). No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "umbrella",
   "fideon:lob_code": "UM",
   "fideon:layout_family": "casualty_fleet",
-  "fideon:schema_version": "2.1.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (11 October 2026), built from 3 seed documents of 2 carrier folders; replaces the pre-SPEC_21 umbrella.json 1.6.0. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off.",
+  "fideon:schema_version": "2.3.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (11 October 2026), built from 3 seed documents of 2 carrier folders; replaces the pre-SPEC_21 umbrella.json 1.6.0. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: the umbrella and excess declarations of Sutton, CNA, Arch (ISO CU DS 01) and Utica First): two codes for underlying-schedule rows (UM_UNDERLYING_AUTO_DEALERS_LIABILITY, UM_UNDERLYING_OTHER), printed-name aliases on existing codes and on envelope, underlying_insurance and attachment paths; nothing removed or renamed. 2.3.0 (29 November 2026, additive; corpus audit, second pass on top of 2.2.0: UAT I&K, 24K GOLD, Source_Data Sorted) adds the locations block (the premises schedule printed by Arch, Sutton and USLI), UM_CRISIS_MANAGEMENT and the underlying_insurance[] codes UM_UNDERLYING_PROFESSIONAL_LIABILITY and UM_UNDERLYING_MANAGEMENT_LIABILITY, and composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 3,
     "carriers": [
@@ -26,7 +26,8 @@
   "fideon:blocks_used": [
     "underlying_insurance",
     "attachment",
-    "countersignature"
+    "countersignature",
+    "locations"
   ],
   "fideon:lob_block": "None. The umbrella or excess layer is a coverage with its limits; each scheduled underlying policy is an underlying_insurance[] element (carrier, policy number, period, coverage, limits); retentions and the attachment point are the attachment block (SPEC_21 4.2.4).",
   "fideon:coverage_codes_file": "umbrella.coverage_codes.yaml",
@@ -38,7 +39,12 @@
     "UM_UNDERLYING_FOLLOWED",
     "UM_UNDERLYING_GENERAL_LIABILITY",
     "UM_UNDERLYING_LAYER",
-    "X_TERRORISM"
+    "X_TERRORISM",
+    "UM_UNDERLYING_AUTO_DEALERS_LIABILITY",
+    "UM_UNDERLYING_OTHER",
+    "UM_CRISIS_MANAGEMENT",
+    "UM_UNDERLYING_PROFESSIONAL_LIABILITY",
+    "UM_UNDERLYING_MANAGEMENT_LIABILITY"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -64,7 +70,12 @@
       "Each Occurrence Limit",
       "General Aggregate Limit",
       "Limit of Liability",
-      "Aggregate Limit"
+      "Aggregate Limit",
+      "Aggregate Limit, Where Applicable",
+      "Each Occurrence Limit (Liability Coverage)",
+      "Aggregate Limit (Liability Coverage) (except with respect to \"covered autos\")",
+      "Personal and Advertising Injury Limit",
+      "Products-Completed Operations Aggregate Limit"
     ],
     "named_insured.primary_name": [
       "Named Insured and Mailing Address",
@@ -86,7 +97,8 @@
     "premium.total": [
       "PREMIUM",
       "Policy Premium",
-      "Premium"
+      "Premium",
+      "Total Premium (Subject To Audit)"
     ],
     "producer.agency_name": [
       "Agent",
@@ -100,6 +112,72 @@
     "underlying_insurance[].policy_number": [
       "Policy Number",
       "Policy No"
+    ],
+    "underlying_insurance[].limits[].amount": [
+      "Minimum Applicable Limits",
+      "Each Occurrence Limit",
+      "General Aggregate Limit",
+      "General Aggregate",
+      "Personal/Advertising Injury Limit",
+      "Personal and Advertising Injury Limit",
+      "Products-Completed Operations Aggregate Limit",
+      "Products-Completed Operations Aggregate",
+      "Auto Liability Combined Single Limit",
+      "Disease Policy Limit",
+      "Bodily Injury By Accident",
+      "Bodily Injury By Disease",
+      "Covered Autos Liability",
+      "General Liability Bodily Injury And Property Damage Liability",
+      "General Liability Aggregate",
+      "Products And Work You Performed Aggregate"
+    ],
+    "underlying_insurance[].effective_date": [
+      "Policy Period"
+    ],
+    "underlying_insurance[].expiration_date": [
+      "Policy Period"
+    ],
+    "attachment.retained_amount": [
+      "Your Retained Limit"
+    ],
+    "policy.policy_type": [
+      "Type of Policy"
+    ],
+    "carrier.name": [
+      "Company Name",
+      "Coverage Provided By"
+    ],
+    "carrier.claims_address": [
+      "Notices of Claims"
+    ],
+    "premium.taxes_fees[].amount": [
+      "Association Dues",
+      "State Tax Or Other (if applicable)"
+    ],
+    "premium.items[].exposure_amount": [
+      "Subject Premium Of Employers Liability Coverage",
+      "Subject Premium Of Commercial General Liability Coverage",
+      "Subject Premium Of Commercial Auto (Including Auto Dealers) Coverage",
+      "Subject Premium Of Other Coverages"
+    ],
+    "premium.items[].rate": [
+      "Umbrella Factor"
+    ],
+    "premium.change": [
+      "Change in Annual Premium"
+    ],
+    "document.transaction_reason": [
+      "Explanation of Policy Change"
+    ],
+    "policy.audit_period": [
+      "Audit Period (If Applicable)"
+    ],
+    "billing.payment_plan": [
+      "Premium Shown Is Payable"
+    ],
+    "countersignature.representative_name": [
+      "Countersignature Of Authorized Representative",
+      "Our Authorized Representative"
     ]
   },
   "type": "object",
@@ -157,6 +235,9 @@
     },
     "countersignature": {
       "$ref": "../common/common_model.json#/$defs/countersignature"
+    },
+    "locations": {
+      "$ref": "../common/common_model.json#/$defs/locations"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

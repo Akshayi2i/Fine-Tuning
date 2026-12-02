@@ -5,7 +5,7 @@
 # Each entry names the registry fields that declare it. Applied by tools/registry_migrate.py --lob personal_umbrella.
 lob: personal_umbrella
 from_schema: "3.2.0"
-to_schema: "1.0.0"
+to_schema: "1.2.0"
 paths:
   # nycm/personal_umbrella.yaml:carrier_address; plymouth/personal_umbrella.yaml:carrier_address
   carrier.address: {new: "carrier.address"}

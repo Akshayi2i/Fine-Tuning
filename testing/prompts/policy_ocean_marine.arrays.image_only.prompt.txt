@@ -89,7 +89,7 @@ A policy states coverage that is in force. It is a layered document, and the lay
 # ---- user turn: the window's pages (each image, then `<page N of M>` and its text), then the request ----
 
 # Request: Schedules
-Read the pages above for these top-level keys only: `coverages`, `deductibles`, `interested_parties`, `watercraft`, `drivers`, `rating_modifiers` and `additional_fields`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
+Read the pages above for these top-level keys only: `coverages`, `deductibles`, `interested_parties`, `watercraft`, `vehicles`, `drivers`, `rating_modifiers` and `additional_fields`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
 These parts of the schema are read by other requests and are not listed here: `document`, `carrier`, `producer`, `named_insured`, `policy`, `lob_parts`, `premium`, `billing` and `forms_and_endorsements`. A value that belongs under one of them is read there: leave it out here, and never write it under the additional fields. A value printed with an entry listed here is still written in that entry's own field, though it is also read elsewhere: `form_refs`.
 
 ## Fields
@@ -98,6 +98,7 @@ coverages: [Coverage] - Every coverage and every limit.
 deductibles: [Deductible] - Deductibles that apply across coverages or perils.
 interested_parties: [InterestedParty]
 watercraft: [Watercraft]
+vehicles: [Vehicle]
 drivers: [Driver]
 rating_modifiers: [RatingModifier]
 additional_fields: [AdditionalField] - Every printed value that no field of the schema is defined for.
@@ -118,6 +119,10 @@ Coverage
   extended_period: text - Extended period of indemnity or extended business income days, as printed.
   qualifier: text - Printed qualifier of the coverage row that has no typed home ('/48 HOURS', 'per day').
   inflation_guard_percent: percent - Inflation guard percentage that applies to the coverage.
+  cause_of_loss: text - Causes-of-loss form or basis that applies to this coverage (Special, Broad, Basic; a form number) when coverages of one building print different forms.
+  pending_prior_litigation_date: date - Pending or prior litigation date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  retroactive_date: date - Retroactive date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  continuity_date: date - Continuity date of this coverage part when printed per part.
 Deductible - A deductible, inside a coverage or in the top-level deductibles[] when it applies across coverages or perils.
   deductible_type: DeductibleType - Kind of deductible.
   amount: money - Amount of a flat deductible.
@@ -127,6 +132,8 @@ Deductible - A deductible, inside a coverage or in the top-level deductibles[] w
   applies_to_coverages: [CoverageCode] - coverage_codes it applies to (top-level deductibles only).
   applies_to: [string] - unit_ids this element applies to; empty or omitted = the whole policy (or the whole part).
   description: text - Printed wording of a deductible that has no amount ('Property Deductible' when the deductible is the policy's other deductible).
+  aggregate_amount: money - Aggregate cap of a per-claim deductible or retention for the policy period.
+  waived_above: money - Loss amount above which the deductible is waived.
 InterestedParty
   role: one of mortgagee|loss_payee|additional_insured|lienholder|certificate_holder|additional_interest|other - Role of the party.
   rank: number - 1 for first mortgagee, 2 for second...
@@ -149,6 +156,42 @@ Watercraft
   hull_value: money - Insured value of the hull.
   motors: [Motor] - Motors or engines fitted to the watercraft.
   navigation_area: text - Waters the watercraft may navigate under the policy.
+  propulsion_type: text - Propulsion or engine type (outboard, inboard, inboard/outdrive).
+  number_of_motors: number - Number of motors or engines of the watercraft.
+  total_horsepower: number - Total horsepower of the watercraft when no per-motor figure is printed.
+  mooring_location: text - Where the watercraft is moored, as printed (place or ZIP).
+  total_premium: money - Total premium of the watercraft across its coverages (as Vehicle.total_premium).
+Vehicle
+  unit_id: id - Identifier of this entry, unique in the document: its kind's prefix and its position in printed order, from 1 (e.g. 'loc_1', 'veh_2'). Never printed; other entries refer to it.
+  vehicle_number: number - Vehicle number as printed on the schedule.
+  year: year - Model year.
+  make: text - Manufacturer.
+  model: text - Model.
+  vin: text - Vehicle identification number.
+  body_type: text - A trailer is a vehicle with body_type 'Trailer'.
+  use: text - How the vehicle is used (pleasure, commute, business...).
+  annual_mileage: text - As printed; often a band ('10,000 - 11,999').
+  commute_miles_one_way: text - One-way commuting distance printed for the vehicle.
+  engine_displacement: text - Engine size as printed (e.g. '1,745 cc').
+  attached_to_ref: string - unit_id of the vehicle or watercraft a trailer is used with.
+  cost_new: money - Original cost new of the vehicle.
+  stated_amount: money - Stated or agreed value of the vehicle.
+  symbols: [text] - Rating symbols printed for the vehicle.
+  class_code: text - Rating class code of the vehicle.
+  class_description: text - Rating classification wording of the vehicle ('Not Otherwise Specified').
+  town_code: text - Town or territory code the vehicle is rated in.
+  rating_factors: text - Rating factors printed for the vehicle ('Covered by Workers' Compensation', primary and secondary factors).
+  radius: text - Radius of operation ('Local up to 50 miles').
+  size_class: text - Size class of the vehicle.
+  gross_vehicle_weight: text - Gross vehicle weight or GVW class ('10,000 lbs').
+  seating_capacity: number - Seating capacity.
+  age_group: text - Age group of the vehicle as printed.
+  total_premium: money - Total premium of the vehicle across its coverages.
+  garaging_address: Address - Garaging address of the vehicle, when printed in full on the vehicle row.
+  principal_driver: text - Driver assigned to the vehicle (principal or rated operator), as printed.
+  purchase_date: date - Date the insured bought the vehicle (a year alone stays in raw).
+  storage_type: text - Where the vehicle is kept (private garage, locked building, driveway), as printed.
+  modified: yesno - Whether the vehicle is printed as modified from factory specification.
 Driver
   unit_id: id - Identifier of this entry, unique in the document: its kind's prefix and its position in printed order, from 1 (e.g. 'loc_1', 'veh_2'). Never printed; other entries refer to it.
   driver_number: number - Driver number as printed on the schedule.
@@ -161,6 +204,9 @@ Driver
   license_number: text - Driver's licence number.
   relationship: text - Relationship to the named insured.
   status: driverstatus - Driver status (rated, excluded, listed).
+  incidents: [DriverIncident] - Accidents, violations and losses printed for the driver or operator.
+  date_first_licensed: date - Date the driver was first licensed.
+  years_experience: number - Years of driving or boating experience printed for the driver or operator.
 RatingModifier
   modifier_type: one of experience_mod|schedule|irpm|multi_policy|protective_device|loss_free|other - Kind of modifier.
   description: text - As printed, e.g. 'Experience Modification', 'Multi-Policy Discount'.
@@ -190,6 +236,13 @@ Motor
   make: text - Manufacturer of the motor.
   horsepower: number - Horsepower of the motor.
   serial: text - Serial number of the motor.
+DriverIncident - One accident, violation or loss printed for a driver or operator, the basis of a surcharge.
+  incident_date: date - Date of the accident, violation or loss.
+  description: text - The accident, violation or loss as printed (type and description).
+  points: number - Points charged for it, as printed.
+  paid_amount: money - Amount paid on the loss, as printed.
+  incident_type: text - Kind of incident as printed: accident, violation, claim or other ('CHARGEABLE ACCIDENT', 'SPEEDING').
+  at_fault: yesno - Whether the driver was at fault (chargeable), where printed.
 
 ## Value kinds
 Written as `{"r", "v", "p"}`; what `v` holds:
@@ -198,10 +251,10 @@ included: one of included|excluded|not_purchased - Whether the coverage applies 
 money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'); whether the coverage applies is recorded in `included`.
 valuation: one of replacement_cost|actual_cash_value|agreed_value|stated_amount|other - Valuation basis. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 percent: number - A percentage. `v` is a number: 5% -> 5.
+date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 number: number - A count, year or measurement. `v` is a number.
 yesno: boolean - A yes/no fact. `r` is the printed mark or wording ('X', 'Yes', 'Included').
 year: integer - A calendar year (model year, year built). `v` is an integer 1900-2100.
-date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 state: string - A US state or territory. `v` is the two-letter USPS code ('New York' -> 'NY').
 driverstatus: one of rated|excluded|listed|other - Driver status. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 zip: string - A US ZIP code. `v` is 5 digits or ZIP+4 ('12180-1234').

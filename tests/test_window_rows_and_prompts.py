@@ -80,7 +80,8 @@ def test_a_window_with_no_required_keys_reads_as_a_sentence():
 def test_the_window_that_decides_extra_fields_is_told_what_other_windows_read():
     arrays = _prompt("arrays")
     assert ("read by other requests and are not shown here: `document`, `carrier`, `producer`, "
-            "`named_insured`, `policy`, `lob_parts`, `premium`, `billing` and `forms_and_endorsements`") in arrays
+            "`named_insured`, `policy`, `lob_parts`, `premium`, `billing`, `forms_and_endorsements`, "
+            "`countersignature` and `participating_insurers`") in arrays   # homeowners 1.4.0: its own lineblk
     # Only where the additional fields are decided; and never in a whole-schema prompt.
     assert "read by other requests" not in _prompt("decl")
     assert "read by other requests" not in _prompt(None)

@@ -6,9 +6,12 @@
 # (fideon/l1/spec21.py coverage_code_for). Codes are LOB-prefixed (AU_); a coverage the common model shares across
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the 5 carriers print the coverage.
+# 2.2.0 (29 November 2026, additive; source data Final / UAT I&K Final, 31 distinct commercial auto documents of 8
+# carriers): three new codes (AU_NY_MUTUAL_AID, AU_PROPERTY_PROTECTION_INSURANCE, AU_MEDICAL_EXPENSE_INCOME_LOSS) and
+# printed-name aliases of eight existing codes. Nothing is removed or renamed.
 lob: auto
-schema_version: 2.1.0
-common_model_version: 1.5.0
+schema_version: 2.2.0
+common_model_version: 1.6.0
 code_prefix: AU_
 codes:
 - code: X_VEHICLE_LIABILITY
@@ -38,6 +41,8 @@ codes:
   - Supplemental Spousal Liability
   - Supplemental Spousal Liability Coverage
   - New York Supplemental Spousal Liability Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Supplemental Spousal Liability (SSL)
   default_limit_types: []
   carriers: 3
   note: 'Printed as a row of its own (Glatfelter) or as part of the liability row''s name (Progressive).'
@@ -60,6 +65,12 @@ codes:
   - Other Necessary Expenses (per day)
   # 30 October 2026 (Liberty Mutual Item Two, the name as printed over two rows; aliases only):
   - Personal Injury Protection or Equivalent No-fault Coverage - By State
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Mandatory Personal Injury Protection (P.I.P.)
+  - New York Mandatory Personal Injury Protection
+  - P.I.P. Selection
+  - No-Fault / PIP
+  - Other Reasonable and Necessary Expenses
   default_limit_types:
   - per_person
   - other
@@ -78,6 +89,13 @@ codes:
   - Additional PIP (or equivalent added No Fault Coverage)
   # 30 October 2026 (Liberty Mutual Item Two, the name as printed over two rows; aliases only):
   - Added Personal Injury Protection or Equivalent Added No-fault Coverage - By State
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Added P.I.P.
+  - 'Add''l No-Fault / PIP'
+  - New York Added Personal Injury Protection
+  - Total Added Personal Injury Protection Limits
+  - Total Additional Personal Injury Protection Limits
+  - Additional Death Benefit
   default_limit_types:
   - per_person
   - sublimit
@@ -93,6 +111,9 @@ codes:
   - Optional Basic Economic Loss (New York only)
   # 26 October 2026 (Main Street America, aliases only):
   - Optional Basic Economic Loss (O.B.E.L.)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - O.B.E.L.
+  - New York Optional Basic Economic Loss Coverage
   default_limit_types:
   - per_person
   carriers: 5
@@ -102,6 +123,11 @@ codes:
   - Aggregate No-Fault Benefits Available
   - Aggregate No-Fault Benefits
   - Aggregate No Fault Benefits Available
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Total - All P.I.P. Coverages
+  - Total - All P.I.P. Coverages (Excluding Death Benefits)
+  - NY P.I.P. Total
+  - New York P.I.P. Total
   default_limit_types:
   - aggregate
   carriers: 4
@@ -112,6 +138,8 @@ codes:
   - Medical Payments
   - Medical Pymts
   - Med Pay
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Auto Med. Pay
   default_limit_types:
   - per_person
   shared: true
@@ -122,6 +150,9 @@ codes:
   - Uninsured Motorists
   - Uninsured Motorists (UM)
   - Uninsured Mot
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Statutory Uninsured Motorists
+  - Statutory Uninsured Motorists Coverage
   default_limit_types:
   - combined_single
   - per_person
@@ -142,6 +173,9 @@ codes:
   - Supplementary Uninsured and Underinsured
   - Supplementary Uninsured and Underinsured Motorists (SUM)
   - Supplementary Uninsured/ Underinsured Motorists Coverage (SUM)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Underinsured Motorists (When Not Included In Uninsured Motorists Coverage)
+  - Supplementary Uninsured/Underinsured Motorist Coverage
   default_limit_types:
   - combined_single
   - per_person
@@ -168,6 +202,10 @@ codes:
   - Specified Causes of Loss Coverage
   - Physical Damage - Specified Causes of Loss
   - Spec COL
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Spec. Causes
+  - Spec. Causes of Loss
+  - Specified Cause of Loss
   default_limit_types: []
   carriers: 4
 - code: X_COLLISION
@@ -230,6 +268,9 @@ codes:
   # 30 October 2026 (Liberty Mutual / Merchants Mutual Item Five, the named insured's business printed as the
   # coverage's name, wrapped over three rows; aliases only):
   - Other than Garage Service Operations and Other Than Social Service Agencies
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Schedule For Non-ownership Covered Autos Liability
+  - Non-ownership Covered Autos Liability
   default_limit_types: []
   carriers: 5
   note: 'Item Five; the number of employees and the premium are a rating_exposures[] row (CR-AU-02).'
@@ -273,6 +314,8 @@ codes:
   - Blanket Additional Insured
   # 26 October 2026 (Main Street America, aliases only):
   - Additional Insured When Required by Contract
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Blanket Additional Insured Fee
   default_limit_types: []
   shared: true
   carriers: 1
@@ -282,6 +325,8 @@ codes:
   - Blanket Waiver of Subrogation
   # 26 October 2026 (Main Street America, aliases only):
   - Blanket Waiver of Subrogation Endorsement
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Blanket Waiver of Subrogation Fee
   default_limit_types: []
   shared: true
   carriers: 1
@@ -293,3 +338,33 @@ codes:
   default_limit_types:
   - per_person
   carriers: 1
+# 2.2.0 (29 November 2026): source data Final / UAT I&K Final. The New York mutual aid endorsement (CA 20 25) prints
+# its own limit and premium (National Union, Arch); the ISO business auto declarations (CA DS 03 11 20, Hartford HA 00 50)
+# print the Michigan property protection and Virginia medical expense and income loss rows in Item Two and Item Three.
+- code: AU_NY_MUTUAL_AID
+  name: New York mutual aid (loss to an auto of a municipality, fire district or fire company used in mutual aid, CA 20 25)
+  aliases:
+  - New York Mutual Aid Endorsement
+  - New York Mutual Aid
+  default_limit_types:
+  - per_accident
+  carriers: 2
+- code: AU_PROPERTY_PROTECTION_INSURANCE
+  name: Property protection insurance (Michigan no-fault property damage)
+  aliases:
+  - Property Protection Insurance
+  - Property Protection Insurance (Michigan Only)
+  - Property Protection
+  - P.P.I. (Mich. only)
+  default_limit_types:
+  - per_accident
+  carriers: 3
+  note: 'Printed as an Item Two and Item Three row ("Separately stated in the Property Protection Insurance Endorsement").'
+- code: AU_MEDICAL_EXPENSE_INCOME_LOSS
+  name: Medical expense and income loss benefits (Virginia)
+  aliases:
+  - Medical Expense and Income Loss Benefits
+  - Medical Expense And Income Loss Benefits (Virginia Only)
+  default_limit_types:
+  - per_person
+  carriers: 2

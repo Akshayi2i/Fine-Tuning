@@ -14,9 +14,11 @@
 # (Coverage L / M - Owners, Landlords, and Tenants (OLT), Classification N) price Coverage L and M: they are
 # premium.items with those coverages' codes.
 # carriers: how many seed carriers print one of the code's names; documents: how many of the 7 seeds do.
+# 1.3.0 (29 November 2026, additive): the Leatherstocking Commercial Fire and Liability and Student Housing declarations of the
+# source data Final and UAT I&K Final sets (filed under CPKGE). Aliases only. Nothing is removed or renamed.
 lob: commercial_fire
-schema_version: 1.2.0
-common_model_version: 1.5.0
+schema_version: 1.3.0
+common_model_version: 1.6.0
 code_prefix: CF_
 codes:
 - code: CF_BUILDING
@@ -73,6 +75,8 @@ codes:
   name: Liability - bodily injury and property damage (Coverage L)
   aliases:
   - Coverage L - Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Cov L - LS-1 Premises and Operations (OLT)
   default_limit_types:
   - per_occurrence
   - aggregate
@@ -82,6 +86,8 @@ codes:
   name: Medical payments (Coverage M)
   aliases:
   - Coverage M - Med Pay
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Cov M - Medical Payments
   default_limit_types:
   - per_person
   carriers: 1

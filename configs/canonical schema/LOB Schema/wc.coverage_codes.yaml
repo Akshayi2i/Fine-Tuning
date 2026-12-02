@@ -26,10 +26,14 @@
 # 2.2.0 (26 October 2026, additive): the coverage rows the G1 scanned and hybrid seeds printed that the line had no name or code for. Printed names
 # of an existing concept became aliases; a concept no code covered got a code (LOB prefix; counterpart keys between bopgl and boppr). Nothing is
 # removed or renamed.
+# 2.3.0 (29 November 2026, additive; source data Final / UAT I&K Final, 41 documents of 6 carriers): no new code (Part One,
+# Part Two and Part Three only); one printed name of Part Two as an alias.
+# 2.4.0 (29 November 2026, additive; corpus audit, second pass on top of 2.3.0): no code or alias change; the version
+# follows wc.json 2.4.0 (wc.total_modified_premium and field aliases). Common model 1.7.0.
 
 lob: wc
-schema_version: 2.2.0
-common_model_version: 1.4.0
+schema_version: 2.4.0
+common_model_version: 1.7.0
 code_prefix: WC_
 codes:
 - code: WC_PART_ONE
@@ -55,6 +59,8 @@ codes:
   - Bodily Injury by Disease
   # G1 scanned/hybrid seeds, 26 October 2026 (printed row names only):
   - Limits Emp Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - 'Employer''s Liability Insurance'
   default_limit_types:
   - per_accident
   - policy_limit

@@ -6,9 +6,9 @@
   "fideon:lob": "auto",
   "fideon:lob_code": "AU",
   "fideon:layout_family": "casualty_fleet",
-  "fideon:schema_version": "2.1.0",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "SPEC_21 schema (10 October 2026) replacing the generated pre-SPEC_21 auto.json 1.5.0; draft for the project owner's approval. The 11 seed golds are drafted against it (DRAFT, pending reviewer sign-off). 2.1.0 (27 October 2026, additive, commercial-line template audit): new code AU_MANDATORY_BASIC_ECONOMIC_LOSS (default per_person); aliases `Mandatory PIP`, `Mandatory Personal Injury Protection`, `Other Necessary Expenses (per day)` (X_PIP), `Business Auto Enhancement Endorsement` (AU_COVERAGE_EXTENSION), `Combined Single Limit` (X_VEHICLE_LIABILITY). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed.",
+  "fideon:schema_version": "2.2.0",
+  "fideon:common_model_version": "1.6.0",
+  "fideon:status": "SPEC_21 schema (10 October 2026) replacing the generated pre-SPEC_21 auto.json 1.5.0; draft for the project owner's approval. The 11 seed golds are drafted against it (DRAFT, pending reviewer sign-off). 2.1.0 (27 October 2026, additive, commercial-line template audit): new code AU_MANDATORY_BASIC_ECONOMIC_LOSS (default per_person); aliases `Mandatory PIP`, `Mandatory Personal Injury Protection`, `Other Necessary Expenses (per day)` (X_PIP), `Business Auto Enhancement Endorsement` (AU_COVERAGE_EXTENSION), `Combined Single Limit` (X_VEHICLE_LIABILITY). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 31 distinct commercial auto documents of 8 carriers, the business auto part of one package policy included): new codes AU_NY_MUTUAL_AID, AU_PROPERTY_PROTECTION_INSURANCE, AU_MEDICAL_EXPENSE_INCOME_LOSS; printed-name aliases of eight existing codes; printed labels of the Vehicle fields common model 1.5.0 added (class code, size class, GVW, seating capacity, radius, age group, rating factors, vehicle total premium, garaging address) and of envelope fields. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 11,
     "documents_read": 11,
@@ -17,7 +17,10 @@
       "Merchants Mutual Insurance Company",
       "National Union Fire Insurance Company of Pittsburgh, Pa. (VFIS / Glatfelter)",
       "Preferred Mutual Insurance Company",
-      "Progressive Preferred Insurance Co / Progressive Specialty Insurance Co"
+      "Progressive Preferred Insurance Co / Progressive Specialty Insurance Co",
+      "National Liability & Fire Insurance Company",
+      "Utica Mutual Insurance Company",
+      "Arch Insurance Company (business auto part of a package policy)"
     ],
     "legacy_schema": "auto.json 1.5.0 (pre-SPEC_21, fideon.canonical.commercial_auto)",
     "registry_yamls": [
@@ -25,7 +28,8 @@
       "autob"
     ],
     "corpora": [
-      "synth_core/fideon/synth_core/data/source data/<Carrier>/autob/ (11 documents, seeds)"
+      "synth_core/fideon/synth_core/data/source data/<Carrier>/autob/ (11 documents, seeds)",
+      "source data Final and UAT I&K Final (29 November 2026): 31 distinct commercial auto documents of 8 carriers, read in place for printed labels only (2.2.0)"
     ]
   },
   "fideon:blocks_used": [
@@ -36,7 +40,7 @@
     "rating_modifiers",
     "countersignature"
   ],
-  "fideon:lob_block": "None. Every concept the commercial auto documents print has a home in the envelope or a common-model building block (SPEC_21 4.2.4): Item Two rows are coverages[] (covered_auto_symbols, limits, premium), each scheduled auto's coverage lines are coverages[] with applies_to the vehicle, hired auto cost of hire and non-ownership employee counts are rating_exposures[]. A scheduled auto's class code, radius, size and territory factors have no Vehicle field and travel as additional_fields (section_hint the vehicle; CR-AU-03).",
+  "fideon:lob_block": "None. Every concept the commercial auto documents print has a home in the envelope or a common-model building block (SPEC_21 4.2.4): Item Two rows are coverages[] (covered_auto_symbols, limits, premium), each scheduled auto's coverage lines are coverages[] with applies_to the vehicle, hired auto cost of hire and non-ownership employee counts are rating_exposures[]. A scheduled auto's class code, radius, size and territory factors have no Vehicle field and travel as additional_fields (section_hint the vehicle; CR-AU-03). Since common model 1.5.0 those are Vehicle fields (class_code, radius, size_class, gross_vehicle_weight, seating_capacity, age_group, rating_factors, total_premium, garaging_address); 2.2.0 adds their printed labels as aliases.",
   "fideon:coverage_codes_file": "auto.coverage_codes.yaml",
   "fideon:coverage_codes": [
     "X_VEHICLE_LIABILITY",
@@ -62,7 +66,10 @@
     "AU_OTHER_AUTO_COVERAGES",
     "X_ADDITIONAL_INSURED",
     "X_WAIVER_OF_SUBROGATION",
-    "AU_MANDATORY_BASIC_ECONOMIC_LOSS"
+    "AU_MANDATORY_BASIC_ECONOMIC_LOSS",
+    "AU_NY_MUTUAL_AID",
+    "AU_PROPERTY_PROTECTION_INSURANCE",
+    "AU_MEDICAL_EXPENSE_INCOME_LOSS"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -80,6 +87,10 @@
   ],
   "fideon:audit_rules_note": "Rules 1-4 are common_model.json fideon:default_audit_rules without the claims-made rule: commercial auto is occurrence-based. The term rule applies where the term is printed (Progressive's '12 month').",
   "fideon:aliases": {
+    "billing.account_number": [
+      "Billing No.",
+      "Account No."
+    ],
     "billing.bill_type": [
       "Direct Bill",
       "LIST BILL"
@@ -87,16 +98,25 @@
     "billing.installments[].due_date": [
       "DUE"
     ],
+    "carrier.claims_phone": [
+      "Report ALL Accidents To"
+    ],
     "carrier.name": [
       "Underwritten by",
       "Name of Insurance Company",
       "Company",
-      "Coverage Part and Insurance Company Summary"
+      "Coverage Part and Insurance Company Summary",
+      "Company Name",
+      "Name & Address of Insurer",
+      "Name & Address of Issuer"
     ],
     "countersignature.date": [
       "Countersigned by",
       "COUNTERSIGNED",
       "Authorized representative (countersignature, where required)"
+    ],
+    "countersignature.representative_name": [
+      "Countersignature Of Authorized Representative"
     ],
     "coverages[].covered_auto_symbols[]": [
       "Covered Autos",
@@ -126,6 +146,10 @@
     "document.print_date": [
       "Date Printed"
     ],
+    "document.transaction_effective_date": [
+      "Endorsement Effective",
+      "Policy Changes Effective"
+    ],
     "document.transaction_type": [
       "Transaction Type"
     ],
@@ -147,13 +171,23 @@
       "Form Numbers of Coverage Forms, Endorsements and Schedules that are part of this Coverage Part",
       "FORMS AND ENDORSEMENTS ATTACHED AT INCEPTION",
       "ENDORSEMENTS ATTACHED TO THIS POLICY",
-      "SCHEDULE OF FORMS AND ENDORSEMENTS"
+      "SCHEDULE OF FORMS AND ENDORSEMENTS",
+      "Schedule of Forms and Endorsements at Policy Inception",
+      "Forms and Endorsements Applying to This Coverage Part"
+    ],
+    "interested_parties[].applies_to": [
+      "Applicable to Auto"
     ],
     "interested_parties[].name": [
       "LOSS PAYEE(s)",
       "LOSS PAYEES",
       "Loss Payee",
-      "Loss Payee information"
+      "Loss Payee information",
+      "Loss Payee Name and Address",
+      "Schedule of Additional Interest(s)"
+    ],
+    "lob_parts[].premium": [
+      "Estimated Coverage Part Premium"
     ],
     "locations[].address.city": [
       "GARAGED",
@@ -167,10 +201,12 @@
     "locations[].territory": [
       "TERR",
       "Territory",
-      "TERRITORY"
+      "TERRITORY",
+      "Ter."
     ],
     "named_insured.additional_named_insureds[].name": [
-      "SCHEDULE OF NAMED INSURED(S)"
+      "SCHEDULE OF NAMED INSURED(S)",
+      "Schedule of Named Insureds"
     ],
     "named_insured.business_description": [
       "Business Description",
@@ -180,7 +216,8 @@
       "Type of Entity",
       "Form of Business",
       "FORM OF BUSINESS",
-      "The named insured organization type is"
+      "The named insured organization type is",
+      "Form of Named Insured's Business"
     ],
     "named_insured.primary_name": [
       "Named Insured",
@@ -189,7 +226,12 @@
       "Named Insured and Mailing Address",
       "Applicant/Named Insured",
       "Policy was prepared for",
-      "Especially Designed For"
+      "Especially Designed For",
+      "Named Insured & Address",
+      "Insured's Name"
+    ],
+    "policy.audit_period": [
+      "Audit Period (If Applicable)"
     ],
     "policy.effective_date": [
       "Policy Period",
@@ -208,20 +250,39 @@
       "POLICY NUMBER",
       "Policy number",
       "Policy No.",
-      "POLICY NO."
+      "POLICY NO.",
+      "Renewal Policy #",
+      "Policy/Quote No."
     ],
     "policy.prior_policy_number": [
       "Previous Policy Number",
-      "PREVIOUS POLICY NUMBER"
+      "PREVIOUS POLICY NUMBER",
+      "Renewal of Number",
+      "Expiring Policy #"
+    ],
+    "policy.rating_state": [
+      "Predominant State"
     ],
     "policy.subject_to_audit": [
       "SUBJECT TO AUDIT"
+    ],
+    "premium.discounts[].amount": [
+      "Companion Policy Discount",
+      "Premium Discounts"
+    ],
+    "premium.items[].amount": [
+      "Premium for Endorsements"
+    ],
+    "premium.minimum_earned": [
+      "Policy Subject to a Fully Earned Policywriting Minimum Premium of"
     ],
     "premium.taxes_fees[].amount": [
       "NY Motor Vehicle Law Enforcement Fee",
       "Motor Vehicle Law Enforcement Fee",
       "NEW YORK MOTOR VEHICLE LAW ENFORCEMENT FEE",
-      "PREMIUM FOR AUTOMOBILE NYMVLEF"
+      "PREMIUM FOR AUTOMOBILE NYMVLEF",
+      "Taxes, Fees and Surcharges",
+      "Total Taxes / Surcharges"
     ],
     "premium.total": [
       "Total Advance Premium",
@@ -241,7 +302,8 @@
     ],
     "producer.producer_code": [
       "Producer",
-      "Your Agent"
+      "Your Agent",
+      "Producer Number"
     ],
     "rating_exposures[].class_code": [
       "CLASS",
@@ -252,7 +314,9 @@
     "rating_exposures[].exposure_amount": [
       "Estimated Cost of Hire",
       "ESTIMATED ANNUAL COST OF HIRE",
-      "Number"
+      "Number",
+      "Estimated Cost of Hire for Each State",
+      "Estimated Annual Cost of Hire for Each State"
     ],
     "rating_exposures[].exposure_basis": [
       "Rating Basis",
@@ -261,36 +325,87 @@
     "rating_exposures[].rate": [
       "Rate Per Each $100 Cost of Hire"
     ],
+    "vehicles[].age_group": [
+      "Age Group",
+      "Age Grp"
+    ],
     "vehicles[].body_type": [
       "Body type",
       "Body Type"
+    ],
+    "vehicles[].class_code": [
+      "Class",
+      "Class Code",
+      "CLASS CODE"
     ],
     "vehicles[].cost_new": [
       "ORIG. COST NEW",
       "Cost New",
       "ORIGINAL COST"
     ],
+    "vehicles[].garaging_address": [
+      "Garaging Address",
+      "Garaging City, State",
+      "Town And State Where The Covered Auto Will Be Principally Garaged",
+      "Principal Garaging"
+    ],
+    "vehicles[].gross_vehicle_weight": [
+      "GVW",
+      "GVW/Seats",
+      "GVW or Seating Cap.",
+      "Size, GVW, GCW, Seating Capacity",
+      "Size GVWR, GCW Or Vehicle Seating Capacity"
+    ],
     "vehicles[].make": [
-      "Make"
+      "Make",
+      "Trade Name",
+      "Make & Model"
     ],
     "vehicles[].model": [
       "Model"
     ],
+    "vehicles[].radius": [
+      "Radius",
+      "Radius Of Operation"
+    ],
+    "vehicles[].rating_factors": [
+      "Primary Factor",
+      "Secondary Factor",
+      "Primary Rating Factor",
+      "Secondary Rating Factor"
+    ],
+    "vehicles[].seating_capacity": [
+      "Seats",
+      "Seating Capacity"
+    ],
+    "vehicles[].size_class": [
+      "Size Class",
+      "Size"
+    ],
     "vehicles[].stated_amount": [
       "Stated Amount",
-      "Value"
+      "Value",
+      "Stated Limit or ACV"
+    ],
+    "vehicles[].total_premium": [
+      "Vehicle Total",
+      "Auto Total"
     ],
     "vehicles[].use": [
       "Personal use",
       "Bus. Use",
-      "Use"
+      "Use",
+      "Business Use"
     ],
     "vehicles[].vehicle_number": [
       "NO.",
       "COVERED AUTO NO.",
       "Covered Auto No.",
       "Vehicle #",
-      "Vehicle Number"
+      "Vehicle Number",
+      "Auto No.",
+      "Covered Auto Number",
+      "Veh No."
     ],
     "vehicles[].vin": [
       "VIN",

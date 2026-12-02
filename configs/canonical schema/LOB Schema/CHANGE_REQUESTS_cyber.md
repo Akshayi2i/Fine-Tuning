@@ -36,3 +36,8 @@ The fine-tuning repository holds the legacy `cyber.json`. Decide with the exec_s
 Direct and contingent system-failure limits are coded as `aggregate` and `other` on one coverage; waiting periods,
 periods of indemnity and endorsement limits go to `additional_fields`. Decide whether `Limit` needs a waiting-period
 or indemnity-period field shared with business interruption in other lines.
+
+**CR-CY-09. Beazley MediaTech read under cyber (project owner; applied in 2.4.0, 29 November 2026).**
+Beazley's MediaTech policy (tech E&O + cyber + GL, filed in the Professional Liability folder) prints a coverage
+schedule that matches the cyber codes; 2.4.0 adds `CY_TECH_PRODUCTS` and 13 aliases for it. If the owner routes the
+document to `pl` instead, these move there (CHANGE_REQUESTS_pl.md CR-PLL-04). Its GL part belongs to `gl`.

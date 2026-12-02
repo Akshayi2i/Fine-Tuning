@@ -2,7 +2,7 @@
 
 Raised while building the homeowners SPEC_21 schema 1.0.0 (05 October 2026). Nothing here is applied: the schema composes `common_model.json` 1.0.0 unchanged, and each concept below stays in `additional_fields` or in the LOB coverage code named until a request is accepted. Labels only; no seed values.
 
-**CR-HO-01. Dwelling characteristics printed by two or more homeowners carriers with no core field.**
+**CR-HO-01. Dwelling characteristics printed by two or more homeowners carriers with no core field.** Applied (29 November 2026): `Building.roof_year`, `swimming_pool`, `foundation_type` in common model 1.6.0 and `Building.garage_type` in common model 1.7.0; homeowners 1.3.0 composes 1.7.0. Corpus-audit evidence: State Farm (`Roof Installation Year`, `Swimming Pool, Dock or Beach`), Spinnakar dwelling fire questionnaire, Madison Mutual, NYCM, Burns & Wilcox (`ROOFING COMPLETE UPDATE`).
 Travelers, NYCM and Madison Mutual print basement type / foundation type ('Basement Construction', 'FOUNDATION TYPE'), number of families and residence employees, swimming pool, garage, exterior wall and roof age; Travelers and NYCM print a heating source. `Building` has `basement` (BoolValue), `heating_type` and `heating_fuel` only. Proposed for `Building`: `foundation_type`, `number_of_families` (or use `number_of_units`: confirm), `roof_year`, `swimming_pool` (BoolValue), `garage_type`. Until accepted they stay in `additional_fields` (crosswalk entries `overflow`).
 
 **CR-HO-02. Wind / hail and named-storm deductibles as percentages of Coverage A.**
@@ -10,3 +10,9 @@ Plymouth and Travelers print a wind or named-storm deductible as a percentage of
 
 **CR-HO-03. `premium.items[]` subtotals and fire fees.**
 Midstate prints a fire fee, Leatherstocking a basic premium and Travelers a coverage premium and a premium change: the first two are `taxes_fees[]` and `items[]`, but no field says an item is a subtotal (see the dwelling fire request). Same proposal: `PremiumItem.subtotal` (BoolValue).
+
+**CR-HO-04. Roof loss settlement (held back from 1.3.0; 29 November 2026, corpus audit second pass).**
+Lloyd's HomeGuard (Burns & Wilcox) prints `Roof Valuation - Replacement Cost` in the coverage/limit block (quote.pdf p3, quote_01.pdf p3). The roof's settlement basis can differ from the dwelling's (`coverages[HO_COV_A].valuation`), which would justify a code `HO_ROOF_LOSS_SETTLEMENT` (no limit; `valuation` replacement_cost / actual_cash_value / payment schedule). Not added: one carrier, quotes only (OCR), no issued declarations seen. Revisit when an issued HomeGuard declarations, or a second carrier, prints a roof-specific settlement basis; until then it stays in `additional_fields`.
+
+**CR-HO-05. Jewelry and furs scheduled personal property option (29 November 2026, State Farm seed `state_farm_home_dec_1`, unsigned).**
+State Farm's Declarations lists `Option JF  Jewelry and Furs  $1,500 Each Article/$2,500 Aggregate` on the forms/options schedule (page 1 of 3). `homeowners.coverage_codes.yaml` has no code whose aliases match "Jewelry" or "Furs" (checked 1.3.0); the nearest existing codes (`HO_SPECIAL_PERSONAL_PROPERTY`, scheduled-item blocks) do not carry this exact per-article/aggregate limit shape. Proposed: `HO_JEWELRY_FURS` (aliases: "Jewelry and Furs", "Option JF"), `default_limit_types: [per_item, aggregate]` (the printed pair is "$1,500 Each Article" / "$2,500 Aggregate"). Not added by this drafting pass: a coverage code is the common-model/schema owner's call, not the drafter's (no code is invented). Until accepted, the seed keeps this fact in `additional_fields` (`Option JF`, each-article limit, aggregate limit; hint `coverages`), so the coverage is legible but not yet a structured `coverages[]` row.

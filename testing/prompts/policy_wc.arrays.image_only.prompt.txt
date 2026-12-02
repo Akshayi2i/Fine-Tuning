@@ -118,6 +118,10 @@ Coverage
   extended_period: text - Extended period of indemnity or extended business income days, as printed.
   qualifier: text - Printed qualifier of the coverage row that has no typed home ('/48 HOURS', 'per day').
   inflation_guard_percent: percent - Inflation guard percentage that applies to the coverage.
+  cause_of_loss: text - Causes-of-loss form or basis that applies to this coverage (Special, Broad, Basic; a form number) when coverages of one building print different forms.
+  pending_prior_litigation_date: date - Pending or prior litigation date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  retroactive_date: date - Retroactive date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  continuity_date: date - Continuity date of this coverage part when printed per part.
 Deductible - A deductible, inside a coverage or in the top-level deductibles[] when it applies across coverages or perils.
   deductible_type: DeductibleType - Kind of deductible.
   amount: money - Amount of a flat deductible.
@@ -127,6 +131,8 @@ Deductible - A deductible, inside a coverage or in the top-level deductibles[] w
   applies_to_coverages: [CoverageCode] - coverage_codes it applies to (top-level deductibles only).
   applies_to: [string] - unit_ids this element applies to; empty or omitted = the whole policy (or the whole part).
   description: text - Printed wording of a deductible that has no amount ('Property Deductible' when the deductible is the policy's other deductible).
+  aggregate_amount: money - Aggregate cap of a per-claim deductible or retention for the policy period.
+  waived_above: money - Loss amount above which the deductible is waived.
 InterestedParty
   role: one of mortgagee|loss_payee|additional_insured|lienholder|certificate_holder|additional_interest|other - Role of the party.
   rank: number - 1 for first mortgagee, 2 for second...
@@ -194,6 +200,7 @@ included: one of included|excluded|not_purchased - Whether the coverage applies 
 money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'); whether the coverage applies is recorded in `included`.
 valuation: one of replacement_cost|actual_cash_value|agreed_value|stated_amount|other - Valuation basis. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 percent: number - A percentage. `v` is a number: 5% -> 5.
+date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 number: number - A count, year or measurement. `v` is a number.
 yesno: boolean - A yes/no fact. `r` is the printed mark or wording ('X', 'Yes', 'Included').
 state: string - A US state or territory. `v` is the two-letter USPS code ('New York' -> 'NY').

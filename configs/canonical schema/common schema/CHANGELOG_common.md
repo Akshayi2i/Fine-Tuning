@@ -10,6 +10,75 @@ crosswalk entry.
 two or more LOBs print it. Anything printed by one LOB only goes in that LOB's
 own block or `coverage_codes.yaml`.
 
+## 1.7.0 — 29 November 2026 (second pass of the corpus audit, on top of 1.6.0: package part fields, one item definition)
+
+A second, independent audit of the same corpora plus the 24K GOLD corpus (UAT I&K, 24K GOLD and Source_Data Sorted: 1,436 PDFs, 976 unique by content, 158 of them commercial packages) was merged after 1.6.0. Only what 1.6.0 does not already hold is released here; where both audits reached the same concept, the 1.6.0 name is kept (for example `producer.general_agent_name` rather than a list of intermediaries, `premium.standard_premium` rather than a workers compensation field, line codes rather than shared codes for disappearing deductible and accident forgiveness). Additions only: nothing renamed, removed, retyped or made required, so every LOB schema pinned at 1.0.0 to 1.6.0 composes this version unchanged.
+
+| Path | Printed wording | Printed by |
+|---|---|---|
+| `lob_parts[].carrier_name` | `COVERAGE PART / LINE OF BUSINESS / CARRIER` table; `Property ... Underwritten by Convex ... General Liability ... Underwritten by`; `Coverage Is Provided In:` | packages: gl, property, inland_marine parts (Atlantic Casualty, USLI, Lloyd's/Proper, Merchants, Ohio Security) |
+| `lob_parts[].policy_number` | property part `OSP1139272`, GL part `OSG1139273` in one package | Fortegra (dwelling fire / property and gl parts, 5 documents) |
+| `lob_parts[].minimum_premium` | `MINIMUM PREMIUM FOR PROPERTY COVERAGE PART: $485`, `... GENERAL LIABILITY COVERAGE PART: $152` | USLI, Mount Vernon, Gemini packages (`premium.minimum` has no part) |
+| `participating_insurers[].part` | `Property Insurance ... Convex 30.0000%, HDI 18.3030% ... Lloyd's 51.6970%. General Liability ... Lloyd's 82% and Convex 18%` | Lloyd's/Proper packages (shares differ by part) |
+| `claims_made_terms.extended_reporting_options[]` (new `ExtendedReportingOption`: `period`, `premium_percent`, `premium`, `basis`) | `One (1) year ... 75% ... Three (3) year ... 150% ... Five (5) ... 175% ... Seven (7) ... 200%` | professional_eo (Hartford/Navigators, CNA), cyber (Travelers/Corvus), directors_officers (Columbia Casualty); 1.6.0 holds one period and one premium only |
+| `drivers[].incidents[].incident_type`, `.at_fault` | `CHARGEABLE ACCIDENT 07/08/2024`, `Accident / Violations` | personal_auto (Plymouth, NYCM, Farmers), ocean_marine (Travelers), recreational_vehicle (American Modern) |
+| `buildings[].garage_type` | `Garage Type` | homeowners (Madison Mutual, NYCM), dwelling_fire (Spinnakar) — CR-HO-01 |
+
+**Aliases added (66, every one checked against the labels 1.6.0 already gives a field or shared code):** printed labels of `named_insured.fein`, `named_insured.entity_type`, `policy.audit_period`, `policy.subject_to_audit`, `policy.prior_policy_number`, `policy.term_months`, `policy.expiration_date` (`End Date`), `billing.payment_plan`, `premium.total`, `premium.total_class` (`Manual Premium`), `premium.total_due`, `premium.change`, `premium.minimum`, `premium.minimum_earned` (`Minimum Retained Premium`), `carrier.admitted_status`, `document.transaction_type`, `document.transaction_effective_date`, `claims_made_terms.continuity_date` (`First Coverage Date`), `claims_made_terms.extended_reporting_period` / `extended_reporting_premium_percent` (`Optional Extension Period`, `Additional Period`, `Optional Extension Premium`), `lob_parts[].premium`, `producer.commission_percent` (`Agent Commission`), `buildings[].year_built`, `buildings[].cause_of_loss`, `coverages[].extended_period` (`Additional Months`), `coverages[].coinsurance_percent` (`Co-Ins`), `rating_exposures[].exposure_amount` (`Annual Sales`, `Liquor Receipts`), `vehicles[].radius`, `.gross_vehicle_weight`, `.size_class`, `.town_code`, `.engine_displacement` (`Engine Size`); shared `X_TERRORISM` (`Terrorism & Political Violence Coverage`), `X_PRODUCTS_COMPLETED_OPS` (`Products and Completed Operations`). **Alias corrected:** `Total Modified Premium` is no longer an alias of `premium.standard_premium` (1.6.0): NYSIF prints `8. TOTAL MODIFIED PREMIUM 115.22` and `10. TOTAL STANDARD PREMIUM 1,750.00` as separate lines, so the modified premium is its own value (`wc.total_modified_premium`, wc 2.4.0; CR-WC-11). Aliases are not part of the prompt schema and `tools/check_common_compat.py` reports the change compatible. Not added: `Covered Causes of Loss` on `buildings[].cause_of_loss` (1.6.0 gives it to `coverages[].cause_of_loss`), and generic labels (`Grand Total`, `Basis`, `Status`, `Pool`, `Garage`, `Deductible`).
+
+**Not taken from the second pass** (1.6.0 already holds the concept, or it is one carrier only): a `producer.intermediaries[]` list, `Watercraft.registration_number`, shared codes `X_ACCIDENT_FORGIVENESS` / `X_DISAPPEARING_DEDUCTIBLE`.
+
+**Effect:** the new fields are in blocks every line uses, so every prompt schema, the section files, the manifest and the FSM hashes change again. They are added to `AHEAD_OF_FINE_TUNING` (and `ExtendedReportingOption` to `AHEAD_DEFINITIONS`) in `fideon/vlm/tests/conftest.py`. Regenerated: `common_model.fields.md`, `policy_check/_fallback.json`, every prompt schema and the manifest, the section files, the FSM hash fixture, `config/compare/input_aliases.yaml`. `lob_schema_map.yaml` `common_model_version` is 1.7.0. Lines released with it are listed in their own changelogs (second-pass sections dated 29 November 2026).
+
+## 1.6.0 — 29 November 2026 (source data Final and UAT I&K Final audit: optional fields on existing blocks, two item definitions)
+
+Requests from the line-by-line audit of the 544 original policy documents of the two corpora (the scanned copies made from digital files were not counted again), owner's instruction of 29 November 2026. Seven reading groups each owned their line files. A concept that two or more lines print, or that belongs in an envelope or building block, came here as a request.
+
+Additions only:
+- Optional properties of existing blocks, and two item definitions (`InsurerOfficer` for `carrier.officers[]`, `DriverIncident` for `Driver.incidents[]`).
+- Aliases on three existing fields.
+- Nothing is renamed, removed, retyped or made required (`tools/check_common_compat.py`: compatible).
+
+Every line released with it is pinned to 1.6.0 (all policy_check lines except surety, which this audit did not change). The values travelled as `additional_fields` until now. Counts are documents / carriers of the corpus.
+
+| Path | Printed wording | Printed by |
+|---|---|---|
+| `carrier.officers[]` (`InsurerOfficer`: `name`, `title`) | officers' facsimile signatures with `President`, `Secretary` | auto, wc, gl, umbrella, package parts (13 carriers; CR-WC-08 item 3, CR-GL-22 item 3) |
+| `carrier.administrator_name` | `Program Administrator`, `Administered by` | gl, package (4 / 2) |
+| `carrier.service_of_suit_designee` | `Service of Suit made upon` | personal-lines surplus lines declarations |
+| `producer.general_agent_name` | `General Agent` | gl (6 / 3) |
+| `producer.license_number` | `Surplus Lines Producer License Number`, `Broker License No.` | cyber, homeowners, flood (5+ / 5) |
+| `producer.surplus_lines_producer_name` | `Surplus Lines Producer Name and Address` | personal-lines surplus lines declarations |
+| `named_insured.web_address` | `Business Website Address`, `Internet Address` | pl, directors_officers (4 / 2) |
+| `policy.rating_tier` | `Tier`, `Policy Tier`, `Rating Tier` | personal_auto, motorcycle, recreational_vehicle, homeowners (34+ / 7+) |
+| `policy.unique_market_reference` | `Unique Market Ref` | Lloyd's certificates (homeowners, flood) |
+| `premium.standard_premium` | `Total Estimated Standard Premium`, `Total Standard Premium` | wc (25 / 4) |
+| `premium.prior_total`, `premium.annual_change` | `Prior Annual Premium`, `Change In Annual Premium` | personal-lines policy-change documents |
+| `premium.pay_in_full_total` | `Total 12 month policy premium if paid in full` | personal_auto, motorcycle, recreational_vehicle, ocean_marine (13 / 2) |
+| `billing.installment_fee`, `billing.payable_to` | `Installment Fee`, `Service Charge`; `Make checks payable to` | personal vehicle lines (10 / 3); homeowners |
+| `Driver.incidents[]` (`DriverIncident`: `incident_date`, `description`, `points`, `paid_amount`) | `Accident(s) and Violation(s)`, `Driving History` | personal_auto, recreational_vehicle, ocean_marine (20 / 6) |
+| `Driver.date_first_licensed`, `Driver.years_experience` | `Date First Licensed`; `Years of Boating Experience` | personal_auto, ocean_marine (5 / 2-3) |
+| `Vehicle.principal_driver`, `.purchase_date`, `.storage_type`, `.modified` | `Principal Driver`, `Rated Driver`; `Purchase Date`; `Storage`; `Modified` | personal_auto, recreational_vehicle (6-13 / 2-3) |
+| `Watercraft.propulsion_type`, `.number_of_motors`, `.total_horsepower`, `.mooring_location`, `.total_premium` | `Engine Type`, `Number of Engines`, `Total Horsepower`, `Unit Mooring Location`, `Unit Premium` | ocean_marine (2-3 / 2) |
+| `Building.class_code`, `Building.class_description` | `Class Code`, `Bldg Class`, `Classification` | property, commercial_fire (30 / 3) |
+| `Building.construction_period` | `Construction Date` printed as an age band ("Since ...") | property, commercial_fire (22 / 2) |
+| `Building.swimming_pool`, `.foundation_type`, `.roof_year` | `Swimming Pool`, `Foundation Type`, `Roof Installation Year` | homeowners, dwelling_fire (CR-HO-01) |
+| `ScheduledItem.appraisal_date` | `Appraisal Date` | homeowners scheduled property |
+| `Coverage.cause_of_loss` | `Covered Causes of Loss`, `Peril Form` (a form per coverage) | property, commercial_fire (11 / 4) |
+| `Coverage.pending_prior_litigation_date`, `.retroactive_date`, `.continuity_date` | `Prior or Pending Date`, `Retroactive Date`, `Continuity Date` per coverage part | directors_officers, pl, professional_eo (7 / 3; 7 / 2; continuity 1 carrier, taken with the other two claims-made dates) |
+| `Deductible.aggregate_amount`, `Deductible.waived_above` | `Aggregate for the Policy Period`; `Waived for losses greater than` | pl, professional_eo (5 / 2); homeowners |
+| `claims_made_terms.extended_reporting_premium` | `Additional Premium for Optional Extended Reporting Period` | directors_officers (5 / 2) |
+| `UnderlyingPolicy.retroactive_date`, `.coverage_trigger`, `.retention`, `.attachment_point`, `.minimum_required` | `Retroactive Date (If Claims Made)`, `Ded/Ret Amount`, `Excess of`, `Required Minimum Underlying Limits` | umbrella, directors_officers, personal_umbrella (CR-PU-01) |
+
+Aliases only: `named_insured.primary_name` + `Named Insured and Mailing Address` and two variants (eight lines carried it locally); `LobPart.premium` + the package part-premium captions; the New York fire fee charge + its three long printed names (24 / 5).
+
+**Requested, not released:**
+- **18 shared coverage codes** (`X_ADDITIONAL_PIP`, `X_OPTIONAL_BASIC_ECONOMIC_LOSS`, `X_SUPPLEMENTAL_SPOUSAL_LIABILITY`, `X_AGGREGATE_NO_FAULT_BENEFITS`, `X_PEDESTRIAN_PIP`, `X_ACCESSORIES`, `X_WRONGFUL_DEATH`, `X_GUEST_PASSENGER_LIABILITY`, `X_TRIP_INTERRUPTION`, `X_DISAPPEARING_DEDUCTIBLE`, `X_WORK_LOSS_COORDINATION`, `X_INFLATION_GUARD`, `X_UNDERGROUND_UTILITY_LINE`, `X_PERSONAL_PROPERTY_REPLACEMENT_COST`, `X_PREMISES_LIABILITY_FORM`, `X_EARTHQUAKE`, `X_FLOOD`, `X_CRISIS_MANAGEMENT`).
+  - Each one would replace line codes that are already released (for example `PA_`/`RV_`/`AU_ADDITIONAL_PIP`), which is a rename and needs 2.0.
+  - The lines keep their own codes, and each new line code notes the shared code it waits for.
+- **`terrorism_disclosure`** (federal share, program trigger, annual cap; 22 / 6; CR-GL-22 item 5). These are statutory figures of the TRIA notice, identical in every policy, with no comparison value. The notice stays in `text_sections`, and its premium in `X_TERRORISM`.
+- **`Watercraft.registration_number`** and **`named_insured.contact_name`**: one carrier or one template each; they stay `additional_fields`.
+
 ## 1.5.0 — 27 October 2026 (commercial-line template audit: optional fields on existing blocks, one new block)
 
 Requests from the field-by-field audit of the commercial-line registry entries (Hartford, Travelers, Liberty Mutual, Leatherstocking, Utica First, Main Street America, Merchants, Guard, Coalition, US Assure, North Country, NYCM, CNA, USLI, J&J and others), project owner's release instruction of 27 October 2026. Additions only: optional properties of existing blocks and the block `participating_insurers`; nothing renamed, removed, retyped or made required, so every LOB schema pinned at 1.0.0 to 1.4.0 composes this version unchanged (`tools/check_common_compat.py`: compatible). The values travelled as `additional_fields` until now.

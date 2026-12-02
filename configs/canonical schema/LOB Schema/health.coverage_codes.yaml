@@ -6,9 +6,10 @@
 # coverage_code_for), so every name a seed prints in a benefit schedule is an alias of exactly one code. Codes are
 # LOB-prefixed (HEALTH_). A benefit printed 'NONE' is not provided: included not_purchased, no limit.
 # carriers: how many of the 2 native seed carriers print one of the code's names.
+# 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): no code change (the schema's envelope aliases only). Nothing is removed or renamed.
 lob: health
-schema_version: 1.0.0
-common_model_version: 1.1.0
+schema_version: 1.1.0
+common_model_version: 1.6.0
 code_prefix: HEALTH_
 codes:
 - code: HEALTH_DBL

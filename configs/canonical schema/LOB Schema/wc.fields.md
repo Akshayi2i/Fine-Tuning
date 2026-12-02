@@ -12,7 +12,7 @@ DRAFT (pending reviewer sign-off); the count column is over the 31 DRAFT golds.
 | Core leaves | 180 (budget 80-300; `python -m fideon.synth_core.tools leaves`) |
 | Leaves filled by at least one DRAFT gold | 76 of the 173 |
 | Blocks besides the envelope | `locations`, `rating_exposures`, `rating_modifiers`, `countersignature` |
-| LOB block | `wc` (`$defs/WorkersCompensationTerms`): `part_one_states[]`, `other_states_insurance`, `ncci_company_number`, `bureau_file_number`, `total_estimated_cost`, `officers[]` |
+| LOB block | `wc` (`$defs/WorkersCompensationTerms`): `part_one_states[]`, `other_states_insurance`, `ncci_company_number`, `bureau_file_number`, `total_estimated_cost`, `officers[]`, `total_modified_premium` (2.4.0) |
 | Coverage codes | 3 (`wc.coverage_codes.yaml`): `WC_PART_ONE`, `WC_EMPLOYERS_LIABILITY`, `WC_OTHER_STATES` |
 | Mandatory fields | `carrier.name`, `named_insured.primary_name`, `policy.policy_number`, `policy.effective_date`, `policy.expiration_date`, `coverages[].limits[].amount` |
 
@@ -193,7 +193,7 @@ aliases are not repeated).
 | `countersignature.date` | `Countersigned by` | 16 |
 | `wc.part_one_states[]` |  | 20 |
 | `wc.other_states_insurance` | `Other States Insurance` | 20 |
-| `wc.ncci_company_number` | `NCCI Company Number`, `Ncci Code` | 21 |
+| `wc.ncci_company_number` | `NCCI Company Number`, `Ncci Code`, `NCCI No.`, `NCCI Carrier Code`, `Carrier Code`, `NCCI Carrier #` | 21 |
 | `wc.bureau_file_number` | `Interstate/Intrastate Identification Number`, `Risk Id`, `R.B. File No` | 20 |
 | `wc.total_estimated_cost` | `Total Estimated Cost`, `Total Estimated Policy Cost` | 0 (2.1.0) |
 | `wc.officers[].name` | `Name of Officer(s)` | 0 (2.1.0) |
@@ -202,3 +202,4 @@ aliases are not repeated).
 | `wc.officers[].included` |  | 0 (2.1.0) |
 | `wc.officers[].class_code` |  | 0 (2.1.0) |
 | `wc.officers[].remuneration` |  | 0 (2.1.0) |
+| `wc.total_modified_premium` | `TOTAL MODIFIED PREMIUM`, `Modified Premium` | 0 (2.4.0) |

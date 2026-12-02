@@ -6,9 +6,13 @@
 # the coverage with amount 0, a printed 'No' / 'Yes' its `included`; a loss-of-use waiting period
 # ('14-day deductible') is a waiting_period deductible.
 # carriers: how many of the seed carrier folders print one of the code's names.
+# 2.1.0 (29 November 2026, additive; source data Final / UAT I&K Final, 32 flood documents of 4 carriers): no code or
+# alias change (every printed coverage name already has its code); the version follows flood.json 2.1.0.
+# 2.2.0 (29 November 2026, additive; corpus audit, second pass on top of 2.1.0): no code or alias change; the version
+# follows flood.json 2.2.0 (participating_insurers block, flood elevations). Common model 1.7.0.
 lob: flood
-schema_version: 2.0.0
-common_model_version: 1.1.0
+schema_version: 2.2.0
+common_model_version: 1.7.0
 code_prefix: FL_
 codes:
 - code: FL_BUILDING

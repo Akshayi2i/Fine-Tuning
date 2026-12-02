@@ -27,3 +27,24 @@ The fine-tuning repository holds the legacy `property.json`. Decide with CR-BOPP
 Merchants' businessowners declarations (filed under prop) has no property entry and escalates. An entry was not
 built: its nine declarations pages are one document of one carrier; the gold is drafted for when a second document
 of the form is available to measure on.
+
+**CR-PROP-05. Agreed value expiration date (common-model owner). Held back, 29 November 2026 (corpus audit).**
+Package property parts print the date until which the agreed-value (coinsurance suspended) provision runs, with its
+agreed amount: Republic Franklin `AGREED VALUE EXPIR.DATE 08-20-2023 AMOUNT $2,610,673` (Policy_01 p22, p25, and
+Renewal_01), Arch `Agreed Value Expiration Date ... 04/01/2026 Building $2,000,000` (CPKGE_policy_1 p8), Philadelphia
+(caption only). `coverages[].valuation` = agreed_value holds the basis, not the date. Proposed:
+`Coverage.agreed_value_expiration_date` (DateValue, aliases `Agreed Value Expiration Date`, `AGREED VALUE EXPIR.DATE`).
+It is a field of the common `Coverage` element, so it is not added to this line; the agreed amount can be a limit
+(`limit_type` other, description `agreed value`). Until then the date goes to `additional_fields`.
+
+**CR-PROP-06. Loss assessment (note). 29 November 2026.**
+@Edge Case prints `Loss Assessment Coverage - Additional Limits: Not Included` with no limit; no PR_ code was added.
+Add one if a property part prints a loss assessment limit.
+
+**CR-PROP-07. Name of PR_BUSINESS_EXTENDER (schema owner). 29 November 2026 (2.3.0).**
+2.3.0 adds the NGM, Ohio Security, Philadelphia and Republic Franklin bundled property extension endorsements
+(`Property Enhancement Endorsement`, `Property Extension Plus`, `Elite Property Enhancement`, `WHOLESALERS UNIFLEX
+ENDORSEMENT`) as aliases of `PR_BUSINESS_EXTENDER` rather than a second code for the same kind of row. Its name still
+reads `Business extender endorsement (SF-500)`; widen it to `Bundled property extension endorsement (business
+extender, property enhancement)` at the next review (a name change only; the code is unchanged). Applied: the
+aliases. Held: the name.

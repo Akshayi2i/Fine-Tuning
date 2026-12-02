@@ -6,9 +6,9 @@
   "fideon:lob": "builders_risk",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "property_pkg",
-  "fideon:schema_version": "3.2.0",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (14 October 2026), built from the bldrk folder's documents; replaces the pre-SPEC_21 builders_risk.json. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 3.1.0 (26 October 2026, additive): BR_CONTRACT_CHANGE_ORDER (endorsement HBIS-78). 3.2.0 (27 October 2026, additive): alias `VE - BuildersRisk` (BR_BUILDING_UNDER_CONSTRUCTION); composes common model 1.5.0.",
+  "fideon:schema_version": "3.3.0",
+  "fideon:common_model_version": "1.6.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (14 October 2026), built from the bldrk folder's documents; replaces the pre-SPEC_21 builders_risk.json. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 3.1.0 (26 October 2026, additive): BR_CONTRACT_CHANGE_ORDER (endorsement HBIS-78). 3.2.0 (27 October 2026, additive): alias `VE - BuildersRisk` (BR_BUILDING_UNDER_CONSTRUCTION); composes common model 1.5.0. 3.3.0 (29 November 2026, additive): aliases `Field Office Name` and `Field Office Code` for the common model's producer.field_office_name and producer.field_office_code (Zurich builders risk declarations).",
   "fideon:built_from": {
     "seed_golds": 3,
     "carriers": [
@@ -203,6 +203,12 @@
       "Agent Name",
       "Agent",
       "Producer"
+    ],
+    "producer.field_office_code": [
+      "Field Office Code"
+    ],
+    "producer.field_office_name": [
+      "Field Office Name"
     ],
     "producer.producer_code": [
       "Agent No.",

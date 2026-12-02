@@ -1,5 +1,19 @@
 # Changelog - ocean_marine canonical schema
 
+## 1.2.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
+
+`ocean_marine.json`: composes the common block `vehicles` (`fideon:blocks_used` and the `properties` `$ref` to `../common/common_model.json#/$defs/vehicles`) for the boat trailer, as Progressive (`Trailer information Year: ... Make: ...`, boat renewal 1 and 2 p2) and Travelers (`Trailer Details:`, boat endorsement p6) print it: one `vehicles[]` element with `body_type` 'Trailer' and `attached_to_ref` set to the watercraft's `unit_id` (CR-OM-01, applied). Until now the trailer went to `additional_fields`. `OM_TRAILER` stays the coverage code of the trailer's physical damage coverage. `fideon:schema_version` 1.1.0 -> 1.2.0; `fideon:common_model_version` 1.6.0 -> 1.7.0 (description updated to match); one sentence added to `fideon:status`. `ocean_marine.crosswalk.yaml` `to_schema` 1.2.0; `ocean_marine.coverage_codes.yaml` version keys only (no code change; no shared disappearing-deductible code, `OM_DISAPPEARING_DEDUCTIBLE` stays the line's code); `ocean_marine.fields.md` blocks row. `lob_schema_map.yaml` `blocks_used` is updated by the main session.
+
+## 1.1.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read: 4 boat documents of 3 carriers (Markel watercraft declarations, Progressive boat declarations, Travelers boat policy change declarations PL-50776 with its coverage summary PL-50957).
+
+`ocean_marine.coverage_codes.yaml` (aliases only, no new code): `X_TOWING` + `Commercial Towing & Assistance`; `OM_FUEL_SPILL_LIABILITY` + `Accidental Fuel Spill` (Travelers), `Includes Fuel Spill Liability` (Progressive, 2 documents); `OM_WATERCRAFT_EQUIPMENT` + `Watercraft & Auxiliary Equipment`; `OM_PERSONAL_PROPERTY` + `Personal Property`; `OM_TRAILER` + `Trailer Deductible`; `OM_MARINE_ELECTRONICS` + `Electronic Navigation and Communication Equipment Deductible` (Travelers, 1 document each).
+
+`ocean_marine.json`: `fideon:schema_version` 1.0.0 -> 1.1.0; one sentence added to `fideon:status`; captions added to `fideon:aliases`: `document.transaction_effective_date` (`Effective Date/Transaction`), `drivers[].name` (`Named Operators`), `named_insured.primary_name`, `premium.discounts[].amount`, `producer.agency_name` (`Your Agent`, `Your Agency's Name and Address`), `producer.producer_code` (`Agency Number`), `watercraft[].hull_value` (`Purchase Price`), `watercraft[].navigation_area` (`Navigation Territory`, `Navigational Information`). `ocean_marine.crosswalk.yaml` `to_schema` 1.1.0. No field, block or `ocean_marine.fields.md` change.
+
+Not changed here (requested from the common model): watercraft registration number, propulsion / engine type, number of motors, total horsepower, mooring location and per-watercraft total premium (CR-OM-02 again, now 2 to 3 carriers each); operator years of experience; violations and losses; the boat trailer as a `vehicles` element (CR-OM-01, a `lob_schema_map.yaml` / blocks decision for the lead).
+
 ## Common model 1.1.0 - 09 October 2026 (no version change)
 
 Re-pinned to `common_model.json` 1.1.0: `fideon:common_model_version` "1.0.0" -> "1.1.0". No field change: `fideon:schema_version` stays 1.0.0, and the prompt schema (`config/canonical_schema/prompt/policy_check/ocean_marine.prompt.json`) is unchanged by the pin. Common model 1.x is additive (SPEC_21 4.2.7), so the schema composes 1.1.0 as it composed 1.0.0. The fine-tuning repository's copy of this schema carries the same pin since its commit c8df4bb (9 October 2026); with it the two files are byte-identical again, and both repositories' loaders compose it.

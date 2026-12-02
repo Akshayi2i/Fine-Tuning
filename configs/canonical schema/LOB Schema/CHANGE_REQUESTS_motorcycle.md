@@ -7,3 +7,6 @@ Guest / passenger liability (MC: RT Specialty 'Guest Liability', All State 'PASS
 
 **CR-MC-02. Policy tier as a rating modifier type.**
 Progressive and All State print a policy tier on motorcycle and RV policies. Same as CR-RV-07.
+
+**CR-MC-03. Accident forgiveness and disappearing deductible (29 November 2026, corpus audit, second pass).**
+All State prints `Accident Waiver Enhancement` (`LEVEL B`) and `Safe Driving Deductible Reward` (`INCLUDED`). *Applied as line codes in motorcycle 1.2.0: `MC_ACCIDENT_FORGIVENESS`, `MC_DISAPPEARING_DEDUCTIBLE` (as `PA_ACCIDENT_FORGIVENESS`, `PA_DISAPPEARING_DEDUCTIBLE`, `OM_DISAPPEARING_DEDUCTIBLE`). No shared code requested.*

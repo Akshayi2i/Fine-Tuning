@@ -109,7 +109,7 @@ def test_a_short_policy_is_windowed_too():
     move between corpus builds and silently re-shape documents."""
     pages, declarations = pages_to_read(["Declarations"], 1)
     groups = {plan.group for plan in plan_windows("homeowners", pages, declarations)}
-    assert groups == {"decl", "arrays", "forms"}
+    assert groups == {"decl", "arrays", "forms", "lineblk"}   # homeowners 1.4.0 has blocks of its own
 
 
 def test_image_only_reads_every_page():

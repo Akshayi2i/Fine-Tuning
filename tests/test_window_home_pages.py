@@ -56,7 +56,7 @@ def _rows(target, code, premium="any"):
 
 
 @pytest.mark.format_profile("standard")
-def test_a_caption_the_wording_prints_does_not_teach_its_row_there(no_window_overlap):
+def test_a_caption_the_wording_prints_does_not_teach_its_row_there(no_window_overlap, three_page_schedule_windows):
     """Vehicle 2's liability limit is captioned "Each Person" on page 5, and the
     label cites the caption on page 2 as well, where the wording uses it."""
     gold = _nameless()
@@ -71,7 +71,7 @@ def test_a_caption_the_wording_prints_does_not_teach_its_row_there(no_window_ove
 
 
 @pytest.mark.format_profile("standard")
-def test_a_row_of_captions_alone_has_no_home_and_stays_where_it_is_cited(no_window_overlap):
+def test_a_row_of_captions_alone_has_no_home_and_stays_where_it_is_cited(no_window_overlap, three_page_schedule_windows):
     """A row stating no name and no figure: nothing says where it belongs, so
     it is taught on every window that cites it, as before."""
     gold = _nameless()
@@ -88,7 +88,7 @@ def test_a_row_of_captions_alone_has_no_home_and_stays_where_it_is_cited(no_wind
 
 
 @pytest.mark.format_profile("standard")
-def test_a_row_split_at_the_window_boundary_is_at_home_on_both_sides(no_window_overlap):
+def test_a_row_split_at_the_window_boundary_is_at_home_on_both_sides(no_window_overlap, three_page_schedule_windows):
     """A figure is a home: vehicle 1's liability premium printed on page 3 and
     its limits on page 4 keep a row in each window, as the orphan rule does
     for a named row split the same way."""

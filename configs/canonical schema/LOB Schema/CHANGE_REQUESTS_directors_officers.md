@@ -53,3 +53,19 @@ its parts get three new `DO_` codes. Decide (a) whether the professional liabili
 professional_eo (a combined management/professional policy), and (b) whether a sublimit an endorsement adds to the
 declarations' limit item (Vital Executive Expenses) should be a coverage rather than an `additional_fields` entry,
 as the draft gold records it. The tracker's `EPLI` label for the row is a filing name, not the line.
+
+## Corpus audit, second pass (29 November 2026)
+
+**CR-DO-10. Excess D&O attachment (applied in 2.5.0).**
+CNA's excess D&O policy (G-22076-B) schedules the followed policy and the underlying excess policies with their
+limits and the excess-of point. 2.4.0 composes `underlying_insurance`; 2.5.0 adds the common block `attachment` for the
+policy's own excess-of point and follow form (lob_schema_map.yaml `blocks_used` to be updated by the main session). The
+printed underlying `Ded/Ret Amount` and per-layer `Excess of` go to `underlying_insurance[].retention` /
+`.attachment_point` (common model 1.6.0). The line alias `Policy No` for the underlying policy number was not kept: it
+is also the caption of the policy's own number.
+
+**CR-DO-11. Bare `Coverage A` / `Coverage B` captions (L1 owner, reviewer).**
+Raised with 2.5.0. National Union's (VFIS) management liability declarations caption their rows `Coverage A` (entity
+and individual wrongful-act liability) and `Coverage B` (injunctive relief, now `DO_INJUNCTIVE_RELIEF`). `Coverage A`
+is an alias of `DO_SIDE_A`, so an exact-name match mis-codes the VFIS row. No alias is removed (additive release);
+decide whether the bare caption should give way to the row's description when both match.

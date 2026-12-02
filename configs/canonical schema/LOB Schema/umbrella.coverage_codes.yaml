@@ -5,9 +5,15 @@
 # aggregate / products_completed_ops_aggregate / policy_limit as printed; scheduled underlying policies are
 # underlying_insurance[] elements, not coverages; their coverage_code is one of the UM_UNDERLYING_ codes.
 # carriers: how many of the seed carrier folders print one of the code's names.
+# 2.2.0 (29 November 2026, additive): printed names from the umbrella and excess declarations of the source data Final and
+# UAT I&K Final sets (Sutton, CNA, Arch on ISO CU DS 01, Utica First): aliases on existing codes and two codes for rows of
+# the ISO schedule of underlying insurance (auto dealers liability, other coverages). Nothing is removed or renamed.
+# 2.3.0 (29 November 2026, additive; corpus audit, second pass on top of 2.2.0): UM_CRISIS_MANAGEMENT (Travelers) and two
+# underlying_insurance[] codes: UM_UNDERLYING_PROFESSIONAL_LIABILITY (Philadelphia, USLI) and
+# UM_UNDERLYING_MANAGEMENT_LIABILITY (National Union VFIS). Common model 1.7.0. Nothing is removed or renamed.
 lob: umbrella
-schema_version: 2.1.0
-common_model_version: 1.1.0
+schema_version: 2.3.0
+common_model_version: 1.7.0
 code_prefix: UM_
 codes:
 - code: UM_UMBRELLA_LIABILITY
@@ -19,6 +25,8 @@ codes:
   - POLICY LIMIT
   - LIMITS OF INSURANCE
   - Umbrella Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Commercial Liability Umbrella
   default_limit_types:
   - per_occurrence
   - aggregate
@@ -38,6 +46,8 @@ codes:
   aliases:
   - Automobile Liability
   - Auto Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Commercial Auto Liability (Other Than Auto Dealers Liability)
   default_limit_types:
   - combined_single
   carriers: 1
@@ -54,6 +64,8 @@ codes:
   name: 'Underlying general liability (an underlying_insurance[] coverage_code)'
   aliases:
   - General Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Commercial General Liability
   default_limit_types:
   - per_occurrence
   - aggregate
@@ -83,3 +95,44 @@ codes:
   - other
   carriers: 2
   shared: true
+# 2.2.0 (29 November 2026): rows of the ISO schedule of underlying insurance (CU DS 01) no code named.
+- code: UM_UNDERLYING_AUTO_DEALERS_LIABILITY
+  name: 'Underlying auto dealers liability (an underlying_insurance[] coverage_code)'
+  aliases:
+  - Auto Dealers Liability
+  default_limit_types:
+  - per_accident
+  - aggregate
+  carriers: 1
+- code: UM_UNDERLYING_OTHER
+  name: 'Underlying other coverage (an underlying_insurance[] coverage_code)'
+  aliases:
+  - Other Coverages
+  default_limit_types:
+  - policy_limit
+  carriers: 1
+# 2.3.0 (29 November 2026): Travelers' CRISIS MANAGEMENT SERVICE EXPENSES row (its own limit, outside the occurrence limit)
+# and two rows of the schedule of underlying insurance no UM_UNDERLYING_ code named.
+- code: UM_CRISIS_MANAGEMENT
+  name: Crisis management service expenses (a limit separate from the occurrence limit)
+  aliases:
+  - Crisis Management Service Expenses
+  default_limit_types:
+  - aggregate
+  carriers: 1
+- code: UM_UNDERLYING_PROFESSIONAL_LIABILITY
+  name: 'Underlying professional liability (an underlying_insurance[] coverage_code)'
+  aliases:
+  - Professional Liability
+  default_limit_types:
+  - per_claim
+  - aggregate
+  carriers: 2
+- code: UM_UNDERLYING_MANAGEMENT_LIABILITY
+  name: 'Underlying management liability (an underlying_insurance[] coverage_code)'
+  aliases:
+  - Management Liability
+  default_limit_types:
+  - per_claim
+  - aggregate
+  carriers: 1

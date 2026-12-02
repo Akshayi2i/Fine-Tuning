@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - motorcycle (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for motorcycle (code MC), composing common_model.json 1.0.0 by $ref: the envelope plus locations (garaging), vehicles, drivers and rating_modifiers. Built from all 9 motorcycle seed golds of 3 carriers and the line's registry YAMLs. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for motorcycle (code MC), composing common_model.json 1.7.0 by $ref: the envelope plus locations (garaging), vehicles, drivers and rating_modifiers. Built from all 9 motorcycle seed golds of 3 carriers and the line's registry YAMLs. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "motorcycle",
   "fideon:lob_code": "MC",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 9 seed golds of 3 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.2.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 9 seed golds of 3 carriers; field list awaiting project-owner approval. 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): new code MC_AGGREGATE_PEDESTRIAN_NO_FAULT_BENEFITS; the no-fault sub-limits printed under pedestrian PIP as aliases of MC_PEDESTRIAN_PIP; printed field captions in fideon:aliases. Nothing is removed or renamed. 1.2.0 (29 November 2026, additive; corpus audit, second pass): new codes MC_ACCIDENT_FORGIVENESS and MC_DISAPPEARING_DEDUCTIBLE (All State) and composes common model 1.7.0.",
   "fideon:built_from": {
     "seed_golds": 9,
     "carriers": [
@@ -30,6 +30,7 @@
   "fideon:coverage_codes_file": "motorcycle.coverage_codes.yaml",
   "fideon:coverage_codes": [
     "MC_ACCESSORIES",
+    "MC_AGGREGATE_PEDESTRIAN_NO_FAULT_BENEFITS",
     "MC_GUEST_LIABILITY",
     "MC_OPTIONAL_BASIC_ECONOMIC_LOSS",
     "MC_PASSENGER_LIABILITY",
@@ -44,7 +45,9 @@
     "X_TOWING",
     "X_UIM",
     "X_UM",
-    "X_VEHICLE_LIABILITY"
+    "X_VEHICLE_LIABILITY",
+    "MC_ACCIDENT_FORGIVENESS",
+    "MC_DISAPPEARING_DEDUCTIBLE"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -83,8 +86,16 @@
     "document.print_date": [
       "Printed Date"
     ],
+    "document.transaction_effective_date": [
+      "RENEWAL OFFER EFFECTIVE DATE"
+    ],
+    "drivers[].date_of_birth": [
+      "D.O.B."
+    ],
     "drivers[].name": [
-      "Named Insured"
+      "Named Insured",
+      "LISTED INSURED DRIVER(S)",
+      "Drivers and household residents"
     ],
     "locations[].address.postal_code": [
       "Garaging Zip Code"
@@ -140,6 +151,16 @@
     ],
     "vehicles[].annual_mileage": [
       "Annual Miles"
+    ],
+    "vehicles[].engine_displacement": [
+      "CC's"
+    ],
+    "vehicles[].garaging_address": [
+      "Unit Location Address",
+      "Location Address (if different from above)"
+    ],
+    "vehicles[].total_premium": [
+      "Total premium for"
     ],
     "vehicles[].use": [
       "Usage Class"

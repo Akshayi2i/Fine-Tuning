@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - gl (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for gl, commercial general liability (code GL), composing common_model.json 1.5.0 by $ref: the envelope plus locations, rating_exposures (classifications), claims_made_terms and countersignature. Built from the labels the line's real CGL documents print (105 documents of 23 carriers, read in place: the 49 seed documents of the source-data cgl folder and 56 CGL documents of the policy_CGL corpus), every field of the pre-SPEC_21 gl.json 1.5.0 (gl.crosswalk.yaml) and the line's L1 registry YAMLs. Seed golds are not signed off yet. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for gl, commercial general liability (code GL), composing common_model.json 1.5.0 by $ref: the envelope plus locations, rating_exposures (classifications), claims_made_terms, countersignature and (from 3.5.0) participating_insurers. Built from the labels the line's real CGL documents print (105 documents of 23 carriers, read in place: the 49 seed documents of the source-data cgl folder and 56 CGL documents of the policy_CGL corpus), every field of the pre-SPEC_21 gl.json 1.5.0 (gl.crosswalk.yaml) and the line's L1 registry YAMLs. Seed golds are not signed off yet. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "gl",
   "fideon:lob_code": "GL",
   "fideon:layout_family": "casualty_fleet",
-  "fideon:schema_version": "3.3.0",
-  "fideon:common_model_version": "1.5.0",
-  "fideon:status": "SPEC_21 schema built from real CGL documents and the legacy gl.json; 3.0.0 (8 October 2026) adopts common model 1.1.0: the shared X_ codes for additional insured, primary and noncontributory and waiver of subrogation (CR-GL-03), and fields for the concepts 2.0.0 carried as additional_fields (CR-GL-02, CR-GL-12). Draft for the owner's approval; the CGL seed golds are drafted against it once approved. 3.1.0 (23 October 2026) is additive: two coverage codes (GL_SUPPLEMENTARY_PAYMENTS, GL_OWNERS_CONTRACTORS_PROTECTIVE) and printed-name aliases from the recurring wording of the V3 originals; nothing removed or renamed, no new field (the concepts two or more lines print are requested from the common model, CHANGE_REQUESTS_gl.md CR-GL-22). 3.2.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 3.3.0 (27 October 2026, additive, commercial-line template audit): seven new codes for the property, inland marine and garage rows a contractor package prints (GL_BUILDING, GL_BUSINESS_PERSONAL_PROPERTY, GL_BPP_OFF_PREMISES, GL_LOSS_OF_INCOME, GL_CONTRACTORS_INLAND_MARINE, GL_PROPERTY_ENHANCEMENT, GL_GARAGEKEEPERS_LIABILITY); aliases `Contractor's Tools`, `Blanket Contractor's Equipment` (GL_CONTRACTORS_EQUIPMENT). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed.",
+  "fideon:schema_version": "3.5.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 schema built from real CGL documents and the legacy gl.json; 3.0.0 (8 October 2026) adopts common model 1.1.0: the shared X_ codes for additional insured, primary and noncontributory and waiver of subrogation (CR-GL-03), and fields for the concepts 2.0.0 carried as additional_fields (CR-GL-02, CR-GL-12). Draft for the owner's approval; the CGL seed golds are drafted against it once approved. 3.1.0 (23 October 2026) is additive: two coverage codes (GL_SUPPLEMENTARY_PAYMENTS, GL_OWNERS_CONTRACTORS_PROTECTIVE) and printed-name aliases from the recurring wording of the V3 originals; nothing removed or renamed, no new field (the concepts two or more lines print are requested from the common model, CHANGE_REQUESTS_gl.md CR-GL-22). 3.2.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 3.3.0 (27 October 2026, additive, commercial-line template audit): seven new codes for the property, inland marine and garage rows a contractor package prints (GL_BUILDING, GL_BUSINESS_PERSONAL_PROPERTY, GL_BPP_OFF_PREMISES, GL_LOSS_OF_INCOME, GL_CONTRACTORS_INLAND_MARINE, GL_PROPERTY_ENHANCEMENT, GL_GARAGEKEEPERS_LIABILITY); aliases `Contractor's Tools`, `Blanket Contractor's Equipment` (GL_CONTRACTORS_EQUIPMENT). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 3.4.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: the CGL, commercial package liability and umbrella documents of 23 carriers): seven new codes for coverage rows and endorsement schedules no code named (GL_EQUIPMENT_RENTAL_REIMBURSEMENT, GL_LEASED_RENTED_EQUIPMENT, GL_VOLUNTARY_LOSS, GL_PD_BORROWED_EQUIPMENT, GL_PD_CUSTOMERS_GOODS, GL_EMPLOYERS_LIABILITY, GL_PROPERTY_OF_OTHERS), printed-name aliases on existing codes and envelope and block paths; no field, path, code or alias is removed or renamed. 3.5.0 (29 November 2026, additive; corpus audit, second pass on top of 3.4.0: UAT I&K, 24K GOLD, Source_Data Sorted): four codes for the pollution and technology grants of an environmental CGL + CPL + PL package (GL_TRANSPORTATION_POLLUTION, GL_PREMISES_POLLUTION, GL_NON_OWNED_DISPOSAL_SITE, GL_TECHNOLOGY_LIABILITY), the shared X_PERSONAL_LIABILITY listed for a package's GL part, printed-name aliases for GL_ABUSE_MOLESTATION, GL_CONTRACTORS_POLLUTION_LIABILITY and GL_BI_PD, and the common block participating_insurers (the Lloyd's / Convex shares of a package's GL part); composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 0,
     "documents_read": 105,
@@ -51,7 +51,8 @@
     "locations",
     "rating_exposures",
     "claims_made_terms",
-    "countersignature"
+    "countersignature",
+    "participating_insurers"
   ],
   "fideon:lob_block": "None. Every concept the CGL documents print has a home in the envelope or a common-model building block (SPEC_21 4.2.4). From 3.0.0 that includes, through common model 1.1.0, the products-completed operations rate and premium of a classification (a second rating_exposures[] row, rating_component products_completed_operations), the minimum earned premium as a percentage (premium.minimum_earned_percent) and the carrier's financial rating (carrier.financial_rating). 1.1.0-1.2.0 held them in a gl block and 2.0.0 in additional_fields. 3.1.0 adds no field and no block: the concepts the V3 originals print that two or more lines share (policy period time, carrier company type, insurer officer signatures, copy designation, terrorism disclosure figures, deductible basis, certificate insurers) are requested from the common model (CR-GL-22) and reach gl through its envelope when released.",
   "fideon:coverage_codes_file": "gl.coverage_codes.yaml",
@@ -148,7 +149,19 @@
     "GL_LOSS_OF_INCOME",
     "GL_CONTRACTORS_INLAND_MARINE",
     "GL_PROPERTY_ENHANCEMENT",
-    "GL_GARAGEKEEPERS_LIABILITY"
+    "GL_GARAGEKEEPERS_LIABILITY",
+    "GL_EQUIPMENT_RENTAL_REIMBURSEMENT",
+    "GL_LEASED_RENTED_EQUIPMENT",
+    "GL_VOLUNTARY_LOSS",
+    "GL_PD_BORROWED_EQUIPMENT",
+    "GL_PD_CUSTOMERS_GOODS",
+    "GL_EMPLOYERS_LIABILITY",
+    "GL_PROPERTY_OF_OTHERS",
+    "GL_TRANSPORTATION_POLLUTION",
+    "GL_PREMISES_POLLUTION",
+    "GL_NON_OWNED_DISPOSAL_SITE",
+    "GL_TECHNOLOGY_LIABILITY",
+    "X_PERSONAL_LIABILITY"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -202,7 +215,10 @@
       "Property Damage Deductible",
       "Self-Insured Retention (Per-Occurrence)",
       "Deductible - per occurrence or offense",
-      "Deductible Limit of Liability"
+      "Deductible Limit of Liability",
+      "Property Deductible",
+      "Property Damage Liability Deductible",
+      "Liability Property Damage Deductible"
     ],
     "document.issue_date": [
       "Issued",
@@ -213,7 +229,9 @@
       "Declaration Type"
     ],
     "forms_and_endorsements[].form_number": [
-      "Form #/Edition Date"
+      "Form #/Edition Date",
+      "Endt#",
+      "Form/Endorsement No./Edition Date"
     ],
     "locations[].address": [
       "Location of All Premises You Own, Rent or Occupy",
@@ -227,14 +245,18 @@
     ],
     "named_insured.business_description": [
       "Business",
-      "Class Description"
+      "Class Description",
+      "Named Insured Business Is"
     ],
     "named_insured.primary_name": [
       "Named Insured and Mailing Address",
-      "Named Insured and Address"
+      "Named Insured and Address",
+      "Named Insured (Business or Individual)",
+      "Certificate Holder Name and Address"
     ],
     "policy.audit_period": [
-      "Audit Period (if applicable)"
+      "Audit Period (if applicable)",
+      "Audit Period Annual unless otherwise stated"
     ],
     "policy.coverage_trigger": [
       "Occurrence Form",
@@ -250,18 +272,23 @@
     ],
     "policy.policy_number": [
       "Policy No.",
-      "Master Policy Number"
+      "Master Policy Number",
+      "Renewal Policy No.",
+      "Renewal Policy Number"
     ],
     "policy.prior_policy_number": [
       "Renewal of Number",
       "Prior Policy Number",
-      "Renewal Of"
+      "Renewal Of",
+      "Renewed from",
+      "Renewal/Rewrite of"
     ],
     "policy.subject_to_audit": [
       "Subject to Audit",
       "This Policy is Subject to Audit",
       "Auditable",
-      "Non-Auditable"
+      "Non-Auditable",
+      "Policies Subject To Premium Audit"
     ],
     "premium.deposit": [
       "Minimum & Deposit Premium",
@@ -269,11 +296,14 @@
     ],
     "premium.items[].amount": [
       "Liability Premium",
-      "Advance Premium"
+      "Advance Premium",
+      "Property Premium"
     ],
     "premium.minimum": [
       "Minimum Premium for Liquor Liability Coverage Part",
-      "MP - minimum premium"
+      "MP - minimum premium",
+      "Minimum Premium for General Liability Coverage Part",
+      "Minimum Term Premium"
     ],
     "premium.minimum_earned": [
       "Minimum Retained Premium",
@@ -282,7 +312,19 @@
     "premium.taxes_fees[].amount": [
       "Taxes/Surcharges/Fees",
       "Policy Fee",
-      "Inspection Fee"
+      "Inspection Fee",
+      "Association Dues",
+      "Service Fee",
+      "AI Processing Fee",
+      "Non-Taxable Fees",
+      "Taxes / Fees / Surcharges",
+      "State Tax or Other (if applicable)",
+      "Other Taxes or Fees (if applicable)",
+      "NY Fire Insurance Fee",
+      "New York Fire Fee",
+      "NYS Fire Premium Fee",
+      "New York State Fire Surcharge",
+      "Producer Fee"
     ],
     "premium.total": [
       "Total Advance Premium",
@@ -290,7 +332,15 @@
       "Total",
       "Total Premium for Liquor Liability Coverage Part",
       "Policy Premium",
-      "Total Policy Premium"
+      "Total Policy Premium",
+      "Renewal Premium",
+      "Total Premium for General Liability Coverage Part",
+      "Total or Minimum Premium",
+      "Total Charges for all of the above coverage parts",
+      "Total Advance Charges",
+      "Estimated Total Premium",
+      "Total Premium (Subject to Audit)",
+      "Revised Annual Premium"
     ],
     "producer.agency_name": [
       "Agent",
@@ -300,48 +350,117 @@
       "Broker",
       "Agent or Broker",
       "Agency",
-      "Producer"
+      "Producer",
+      "Producer Name & Address",
+      "Producer's Name and Address",
+      "Licensed Producer"
     ],
     "producer.producer_code": [
       "Producer Number",
-      "Agent/Broker #"
+      "Agent/Broker #",
+      "Producer Code No."
     ],
     "rating_exposures[].class_code": [
       "Code No.",
       "Classification Code No.",
       "Classification Code",
-      "Class Code"
+      "Class Code",
+      "Liab Class"
     ],
     "rating_exposures[].class_description": [
       "Classification",
       "Class Description",
-      "Description of Operations / Classification"
+      "Description of Operations / Classification",
+      "Description of Hazards"
     ],
     "rating_exposures[].exposure_amount": [
       "Premium Basis",
-      "Exposure"
+      "Exposure",
+      "Premium Base",
+      "Premium Based On"
     ],
     "rating_exposures[].exposure_basis": [
-      "Exposure Basis"
+      "Exposure Basis",
+      "Rating Basis"
     ],
     "rating_exposures[].premium": [
       "Advance Premium",
-      "Products-Completed Operations Premium"
+      "Products-Completed Operations Premium",
+      "Provisional Premium"
     ],
     "rating_exposures[].rate": [
       "All Other",
       "Pr/Co",
       "Prod/Ops Rate",
-      "Prod./Comp. Ops"
+      "Prod./Comp. Ops",
+      "Prem/Ops"
     ],
     "named_insured.entity_type": [
-      "Form of Business"
+      "Form of Business",
+      "Named Insured Is",
+      "Type of Entity"
     ],
     "policy.certificate_number": [
       "Certificate Number"
     ],
     "policy.policy_type": [
       "Policy Type"
+    ],
+    "producer.address": [
+      "Agent Mailing Address & Phone No.",
+      "Producer Address"
+    ],
+    "named_insured.additional_named_insureds[].name": [
+      "Second Named Insured"
+    ],
+    "premium.change": [
+      "Change in Annual Premium",
+      "Change in Premium After Amendment",
+      "Additional/Return Premium"
+    ],
+    "premium.discounts[].description": [
+      "Discounts applied to the policy",
+      "Discounts Applied to This Policy"
+    ],
+    "document.transaction_reason": [
+      "Explanation of Policy Change",
+      "Change Reason(s)",
+      "Policy Change"
+    ],
+    "document.transaction_effective_date": [
+      "Policy Changes Effective"
+    ],
+    "countersignature.representative_name": [
+      "Authorized Representative Signature"
+    ],
+    "billing.account_number": [
+      "Account ID"
+    ],
+    "lob_parts[].premium": [
+      "Estimated Coverage Part Premium",
+      "Total Liability Coverage Section Premium",
+      "General Liability Premium",
+      "General Liability Schedule Totals",
+      "Commercial General Liability Schedule Total"
+    ],
+    "lob_parts[].coverage_part_form": [
+      "Form No and Edition Date"
+    ],
+    "forms_and_endorsements[].edition_date": [
+      "Revised"
+    ],
+    "forms_and_endorsements[].title": [
+      "Description of Endorsements"
+    ],
+    "rating_exposures[].rate_basis": [
+      "Rated / Per"
+    ],
+    "locations[].territory": [
+      "GL Territory"
+    ],
+    "interested_parties[].name": [
+      "Name Of Additional Insured Person(s) Or Organization(s)",
+      "Name Of Person(s) Or Organization(s)"
     ]
   },
   "type": "object",
@@ -402,6 +521,9 @@
     },
     "countersignature": {
       "$ref": "../common/common_model.json#/$defs/countersignature"
+    },
+    "participating_insurers": {
+      "$ref": "../common/common_model.json#/$defs/participating_insurers"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

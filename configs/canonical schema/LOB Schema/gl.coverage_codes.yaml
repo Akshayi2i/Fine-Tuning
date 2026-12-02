@@ -28,10 +28,21 @@
 # 3.2.0 (26 October 2026, additive): the coverage rows the G1 scanned and hybrid seeds printed that the line had no name or code for. Printed names
 # of an existing concept became aliases; a concept no code covered got a code (LOB prefix; counterpart keys between bopgl and boppr). Nothing is
 # removed or renamed.
+# 3.4.0 (29 November 2026, additive): printed names from the CGL, commercial package (liability part) and umbrella documents of
+# the source data Final and UAT I&K Final sets: aliases on existing codes and seven new codes (equipment rental reimbursement,
+# leased and rented equipment, voluntary loss, property damage to borrowed equipment and to customers' goods, employers liability
+# written with the CGL, property of others). 'Rental Reimbursement' (a contractor's toolchest row) matched the shared auto code
+# X_RENTAL before; this file now claims it for gl. Nothing is removed or renamed.
 
+# 3.5.0 (29 November 2026, additive; corpus audit, second pass on top of 3.4.0 (UAT I&K, 24K GOLD, Source_Data Sorted)):
+# GL_TRANSPORTATION_POLLUTION, GL_PREMISES_POLLUTION, GL_NON_OWNED_DISPOSAL_SITE, GL_TECHNOLOGY_LIABILITY (the Rivington
+# Environmental Partners CGL + CPL + PL package on Certain Underwriters at Lloyd's and Palomar paper; their 'carriers'
+# count is those 2 carriers) and the shared X_PERSONAL_LIABILITY (package GL parts of @Edge / Lloyd's and Concert);
+# printed-name aliases for GL_ABUSE_MOLESTATION, GL_CONTRACTORS_POLLUTION_LIABILITY and GL_BI_PD. Nothing is removed
+# or renamed; existing 'carriers' counts are unchanged.
 lob: gl
-schema_version: 3.3.0
-common_model_version: 1.5.0
+schema_version: 3.5.0
+common_model_version: 1.7.0
 code_prefix: GL_
 codes:
 - code: GL_BI_PD
@@ -61,6 +72,18 @@ codes:
   - GENERAL AGGREGATE LIMIT PER LOCATION
   # 26 October 2026, aliases only (Atlantic Casualty, stray spaces in its text layer):
   - Each Occurrence Lim it
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Coverage L - Liability (Each Occurrence)
+  - Coverage L - Liability (Aggregate)
+  - Cov L - LS-1 Premises and Operations (OLT)
+  - Each Occurrence or Medical Incident
+  - Liability and Medical Expenses
+  - Other than Products / Completed Operations Annual Aggregate
+  - Slip and Fall Limitation
+  - Oil Based Paint and Flammable Products Limitation
+  - Sublimit for Claims Arising from or Related to Mobile Equipment
+  # 3.5.0 (Lloyd's / Palomar environmental package: the CGL row printed beside the CPL and PL each-occurrence rows):
+  - Commercial General Liability Each Occurrence
   default_limit_types:
   - per_occurrence
   - aggregate
@@ -85,6 +108,9 @@ codes:
   - Products/Completed Operations Aggregate
   # 26 October 2026, aliases only (Atlantic Casualty, stray spaces in its text layer):
   - Pro d u c t s / Completed Operation s Aggregate Lim it
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Products / Completed Operations Annual Aggregate
+  - LS-43 Products/Completed Operations
   default_limit_types:
   - products_completed_ops_aggregate
   carriers: 18
@@ -106,6 +132,11 @@ codes:
   # 26 October 2026, aliases only (Philadelphia Indemnity; Atlantic Casualty, stray spaces in its text layer):
   - Personal and Advertising Injury Limit (Any One Person or Organization)
   - Person al an d Advertising Injury Limit
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Personal/Advertising Injury
+  - 'Personal & Advertising Injury'
+  - Personal Injury
+  - LS-49 Personal Injury Liability
   default_limit_types:
   - per_person
   carriers: 19
@@ -128,6 +159,14 @@ codes:
   - Coverage M – Premises Medical Payments
   # 26 October 2026, aliases only (Atlantic Casualty, stray spaces in its text layer):
   - Medical Ex pen se Lim it
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Medical Expense
+  - Medical Expenses
+  - Coverage M - Med Pay (Each Person)
+  - Coverage M - Med Pay (Each Accident)
+  - Cov M - Medical Payments (Each Person)
+  - Cov M - Medical Payments (Each Accident)
+  - Medical Expense Limit - Any one child
   default_limit_types:
   - per_person
   shared: true
@@ -176,6 +215,9 @@ codes:
   # 26 October 2026, aliases only (Philadelphia Indemnity Abusive Conduct Liability Coverage Form PI-SAM-008D):
   - Abusive Conduct Liability Coverage Form
   - Each Abusive Conduct Limit
+  # 3.5.0 (Markel Insurance Company declarations: 'Sexual Abuse - $100,000 / $300,000'):
+  - Sexual Abuse
+  - Sexual Abuse Limit
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -200,6 +242,9 @@ codes:
   - Hired and Non-Owned Auto
   # G1 scanned/hybrid seeds, 26 October 2026 (printed row names only):
   - HIRED AUTO AND NON-OWNED AUTO LIABILITY - NEW YORK
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Hired/Non-Owned Auto Liability
+  - Hired/Non-Owned Auto Liability (per occurrence/aggregate)
   default_limit_types:
   - per_occurrence
   - combined_single
@@ -285,6 +330,13 @@ codes:
   - Contractors Extension Endorsement
   - Business General Liability - Extra Coverage
   - General Liability Coverage (Business General Liability Extra Coverage)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Toolbox
+  - Toolchest
+  - Toolchest Endorsement
+  - Contractors Extender Endorsement
+  - Contractors Extender Endorsement Basic
+  - Business General Liability Coverage (Extra Coverage)
   default_limit_types: []
   carriers: 8
 - code: GL_SNOW_PLOW_OPERATIONS
@@ -302,6 +354,11 @@ codes:
   - Terrorism
   - Terrorism Risk Insurance Act
   - Certified Terrorism Loss
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Terrorism Premium
+  - Terrorism Premium (Certified Acts)
+  - Certified Acts of Terrorism Coverage
+  - Terrorism Risk Insurance Program Reauthorization Act of 2015
   default_limit_types:
   - other
   shared: true
@@ -314,6 +371,8 @@ codes:
   - Supplementary Payments Aggregate Limit
   # The caps the ISO form prints inside Supplementary Payments (cost of bail bonds, loss of earnings per day) are
   # sublimits of this coverage: limit_type sublimit and per_day, each limit's description its printed wording.
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Supplementary Payments Per Loss Limit
   default_limit_types:
   - sublimit
   - per_day
@@ -491,6 +550,11 @@ codes:
   # 3.3.0
   - 'Contractor''s Tools'
   - 'Blanket Contractor''s Equipment'
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Contractors Equipment
+  - Tools and Equipment
+  - Tools and Equipment Coverage
+  - Tools and Equipment Off premises
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -502,6 +566,14 @@ codes:
   - CONTRACTOR'S POLLUTION LIABILITY COVERAGE
   - CONTRACTOR'S POLLUTION LIABILITY COVERAGE Each Pollution Incident Limit
   - CONTRACTOR'S POLLUTION LIABILITY COVERAGE Pollution Incident Aggregate Limit
+  # 3.5.0 (Lloyd's / Palomar environmental package, spelled without the apostrophe):
+  - Contractors Pollution Liability
+  - Contractors Pollution Liability Each Occurrence
+  - Contractors Pollution Liability Aggregate
+  - Contractors Pollution Liability (per occurrence)
+  - Contractors Pollution Liability (occurrence)
+  - Contractors Pollution Liability(Occurrence)
+  - Contractors Pollution Liability Coverage
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -640,6 +712,8 @@ codes:
   aliases:
   - Forgery (including credit cards, currency and money orders)
   - FORGERY COVERAGE (INCLUDING CREDIT CARDS, CURRENCY AND MONEY ORDERS)
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - 'Business Credit Card, Debit Card, Forgery and Counterfeit Money'
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -796,6 +870,8 @@ codes:
   name: Property off-premises
   aliases:
   - Property off-premises
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - While Away from the Insured Premises
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -912,6 +988,9 @@ codes:
   name: Business personal property (package property part)
   aliases:
   - Business Personal Property
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Business Property While on Insured Premises
+  - Business Personal Property Replacement Coverage
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -951,3 +1030,127 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 3.4.0 (29 November 2026): coverage rows and endorsement schedules printed by the source data Final and UAT I&K Final
+# documents that no code named.
+- code: GL_EQUIPMENT_RENTAL_REIMBURSEMENT
+  name: 'Equipment rental reimbursement (contractor''s equipment out of service)'
+  aliases:
+  - Equipment Rental Reimbursement
+  - Rental Reimbursement
+  default_limit_types:
+  - per_occurrence
+  carriers: 2
+- code: GL_LEASED_RENTED_EQUIPMENT
+  name: Leased and rented equipment
+  aliases:
+  - Leased And Rented Equipment
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: GL_VOLUNTARY_LOSS
+  name: Voluntary loss (voluntary property damage) coverage
+  aliases:
+  - New York Voluntary Loss Coverage
+  - Voluntary Loss Coverage
+  - Voluntary Loss Coverage Per Loss Limit
+  - Voluntary Loss Aggregate Limit
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+- code: GL_PD_BORROWED_EQUIPMENT
+  name: Property damage to borrowed equipment
+  aliases:
+  - Property Damage - Borrowed Equipment
+  - Property Damage - Borrowed Equipment Occurrence Limit
+  - Property Damage - Borrowed Equipment Aggregate Limit
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+- code: GL_PD_CUSTOMERS_GOODS
+  name: 'Property damage to customers'' goods'
+  aliases:
+  - 'Property Damage - Customers'' Goods'
+  - 'Property Damage - Customers'' Goods Occurrence Limit'
+  - 'Property Damage - Customers'' Goods Aggregate Limit'
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+- code: GL_EMPLOYERS_LIABILITY
+  name: Employers liability written with the general liability (stop gap)
+  aliases:
+  - 'Employers'' Liability'
+  - Employers Liability
+  - Bodily Injury by Accident
+  - Bodily Injury by Disease
+  default_limit_types:
+  - per_accident
+  - each_employee
+  - aggregate
+  carriers: 1
+- code: GL_PROPERTY_OF_OTHERS
+  name: Personal property of others
+  aliases:
+  - Property of Others
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+# 3.5.0 (29 November 2026): pollution and technology grants of an environmental CGL + CPL + PL package (Rivington
+# Environmental Partners on Certain Underwriters at Lloyd's and Palomar paper). Each prints its own retroactive date
+# (coverages[].retroactive_date, common model 1.6.0) and deductible row ('(CPL deductible applies)' /
+# '(PL deductible applies)' -> deductibles[].description). Not GL_POLLUTION_LIABILITY (the pollution liability
+# coverage part / limited pollution coverage) nor GL_CONTRACTORS_POLLUTION_LIABILITY: separate grants with own limits.
+- code: GL_TRANSPORTATION_POLLUTION
+  name: Transportation pollution liability
+  aliases:
+  - Transportation Pollution Liability
+  - Transportation of Pollution Liability
+  - Transportation Pollution Liability Coverage
+  - Broadform Transportation Pollution Liability Coverage
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 2
+- code: GL_PREMISES_POLLUTION
+  name: Premises (named insured location) pollution liability
+  aliases:
+  - Named Insured Location Pollution Liability
+  - Named Insured Location Pollution Liability Coverage
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 2
+- code: GL_NON_OWNED_DISPOSAL_SITE
+  name: Non-owned disposal site pollution liability
+  aliases:
+  - Non-Owned Disposal Site Pollution Liability
+  - Non-Owned Disposal Site Liability
+  - Non-Owned Disposal Site Pollution Liability Coverage
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 2
+# Technology errors and omissions written with the GL/PL (cyber counterpart: CY_TECH_EO). The binder's sub-rows
+# (Technology Based Services, Technology Products, Computer Network Security, Multimedia & Advertising, Privacy
+# Liability) go in limits[].description or applies_to, not separate codes.
+- code: GL_TECHNOLOGY_LIABILITY
+  name: Technology liability (technology errors and omissions written with the general liability)
+  aliases:
+  - Tech Liability
+  - Technology Services
+  default_limit_types:
+  - per_claim
+  - aggregate
+  carriers: 2
+# 3.5.0 (29 November 2026): the personal liability part of a package's GL part ('Personal Liability $0 Any One Person';
+# 'Named Insured for Personal Liability (if any):', form PI GL 08 00), @Edge (Lloyd's) and Concert.
+- code: X_PERSONAL_LIABILITY
+  name: Personal liability
+  aliases:
+  - Personal Liability
+  default_limit_types:
+  - per_occurrence
+  shared: true
+  carriers: 2

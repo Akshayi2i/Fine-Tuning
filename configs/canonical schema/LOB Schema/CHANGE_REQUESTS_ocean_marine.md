@@ -4,6 +4,7 @@ Raised while building the ocean_marine SPEC_21 schema 1.0.0 (05 October 2026). N
 
 **CR-OM-01. Boat trailer.**
 Progressive ('Trailer information Year ... Make ...'), Travelers ('Trailer Details') and Markel print the boat trailer; the line composes no `vehicles` block. Proposed: allow `vehicles` for ocean_marine with `body_type` 'Trailer' and `attached_to_ref` to the watercraft (the field exists), i.e. add `vehicles` to the ocean_marine `blocks_used`. Until then the trailer stays in `additional_fields`.
+*Status 29 November 2026: applied in ocean_marine 1.2.0 (`vehicles` composed; evidence: Progressive Boat renewal 1 and 2 p2, Travelers Boat endorsement p6). `lob_schema_map.yaml` blocks_used is updated by the main session.*
 
 **CR-OM-02. Watercraft fields.**
 Printed per boat by Progressive, Travelers and Markel: registration number, propulsion / engine type, number of motors, total horsepower without a per-motor breakdown, hull material, mooring location / ZIP. Proposed for `Watercraft`: `registration_number`, `propulsion_type`, `number_of_motors`, `total_horsepower`, `hull_material`, `mooring_location`.
@@ -16,3 +17,4 @@ X_VEHICLE_LIABILITY: 'Liability To Others', 'Watercraft Liability', 'Liability (
 
 **CR-OM-05. Shared codes for disappearing deductible and replacement-cost personal effects.**
 Disappearing / diminishing deductible: boat (Progressive, Travelers) and homeowners (Madison Mutual, Travelers). Replacement cost personal effects: boat (Progressive) and RV (Progressive). Proposed: `X_DISAPPEARING_DEDUCTIBLE`, `X_PERSONAL_EFFECTS_REPLACEMENT_COST`.
+*Status 29 November 2026: disappearing deductible not shared; it stays line-coded (`OM_DISAPPEARING_DEDUCTIBLE`, `PA_DISAPPEARING_DEDUCTIBLE`, `MC_DISAPPEARING_DEDUCTIBLE`). `X_PERSONAL_EFFECTS_REPLACEMENT_COST` stays open.*

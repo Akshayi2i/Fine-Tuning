@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - dwelling_fire (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for dwelling_fire (code DF), composing common_model.json 1.0.0 by $ref: the envelope plus locations and buildings. Built from all 16 dwelling fire seed golds of 4 carriers and the line's registry YAMLs. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for dwelling_fire (code DF), composing common_model.json 1.7.0 by $ref: the envelope plus locations, buildings and rating_exposures. Built from all 16 dwelling fire seed golds of 4 carriers and the line's registry YAMLs. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "dwelling_fire",
   "fideon:lob_code": "DF",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.1.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 16 seed golds of 4 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.3.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 16 seed golds of 4 carriers; field list awaiting project-owner approval 1.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 31 dwelling fire documents of 5 carriers): printed-label aliases of envelope, location, building, valuation, limit and interested-party fields, aliases of 5 coverage codes and nine new codes (DF_AUTOMATIC_INCREASE, DF_DISAPPEARING_DEDUCTIBLE, DF_PERSONAL_PROPERTY_REPLACEMENT_COST, DF_PREMISES_LIABILITY_ENDORSEMENT, DF_PRIVATE_STRUCTURES_SPECIFIED, DF_UNDERGROUND_UTILITY_LINE, DF_VIP_ENDORSEMENT, DF_WATER_DAMAGE_HIGHER_LIMITS and the shared X_ADDITIONAL_INSURED); nothing is removed or renamed. 1.3.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): the common rating_exposures block (the USLI CPL 150 premium computation table), DF_FLOOD and DF_EARTH_MOVEMENT (Spinnakar, printed Excluded), DF_MOLD (Fortegra) and printed-name aliases (Spinnakar, USLI); common model 1.7.0; nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 16,
     "carriers": [
@@ -23,32 +23,45 @@
   },
   "fideon:blocks_used": [
     "locations",
-    "buildings"
+    "buildings",
+    "rating_exposures"
   ],
   "fideon:lob_block": "None. Every concept the seeds print has a home in the envelope or a common-model building block (SPEC_21 4.2.4).",
   "fideon:coverage_codes_file": "dwelling_fire.coverage_codes.yaml",
   "fideon:coverage_codes": [
+    "DF_AUTOMATIC_INCREASE",
     "DF_CONDOMINIUM_SHARED_OWNERSHIP",
     "DF_COV_A",
     "DF_COV_B",
     "DF_COV_C",
     "DF_COV_L",
+    "DF_DISAPPEARING_DEDUCTIBLE",
     "DF_EC_LOSS_OF_USE",
     "DF_EC_OTHER_STRUCTURES",
     "DF_EC_PERSONAL_PROPERTY",
     "DF_EC_RESIDENCE",
     "DF_INCIDENTAL_BUSINESS",
     "DF_LANDLORDS_CONTENTS",
+    "DF_PERSONAL_PROPERTY_REPLACEMENT_COST",
+    "DF_PREMISES_LIABILITY_ENDORSEMENT",
+    "DF_PRIVATE_STRUCTURES_SPECIFIED",
     "DF_TENANT_VANDALISM",
+    "DF_UNDERGROUND_UTILITY_LINE",
     "DF_VALUE_PLUS",
+    "DF_VIP_ENDORSEMENT",
     "DF_VMM_LOSS_OF_USE",
     "DF_VMM_OTHER_STRUCTURES",
     "DF_VMM_PERSONAL_PROPERTY",
     "DF_VMM_RESIDENCE",
+    "DF_WATER_DAMAGE_HIGHER_LIMITS",
+    "X_ADDITIONAL_INSURED",
     "X_EQUIPMENT_BREAKDOWN",
     "X_LOSS_OF_USE",
     "X_MED_PAY",
-    "X_WATER_BACKUP"
+    "X_WATER_BACKUP",
+    "DF_FLOOD",
+    "DF_EARTH_MOVEMENT",
+    "DF_MOLD"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -68,23 +81,36 @@
   ],
   "fideon:audit_rules_note": "Rules 1-4 are common_model.json fideon:default_audit_rules (the claims-made rule left out); NYCM prints the term. The premium rule holds on every seed whose printed amounts add up; a rule whose values a document does not print is not evaluated.",
   "fideon:aliases": {
+    "buildings[].cause_of_loss": [
+      "Cause of Loss Form",
+      "Causes of Loss Form",
+      "Basic Form"
+    ],
     "buildings[].construction": [
       "Construction",
       "Construction Type"
+    ],
+    "buildings[].description": [
+      "Structure"
     ],
     "buildings[].number_of_units": [
       "# of Units"
     ],
     "buildings[].occupancy": [
       "Occupancy",
-      "Risk Description"
+      "Risk Description",
+      "Occupied"
+    ],
+    "buildings[].protective_devices[]": [
+      "Type of Device"
     ],
     "buildings[].roof_type": [
       "Roof Type"
     ],
     "buildings[].year_built": [
       "Year Built",
-      "Year of Construction"
+      "Year of Construction",
+      "Construction Year"
     ],
     "carrier.name": [
       "Insurance Provided By"
@@ -92,10 +118,15 @@
     "coverages[].deductibles[].amount": [
       "Deductible"
     ],
+    "coverages[].limits[].description": [
+      "Description of Structure"
+    ],
     "coverages[].valuation": [
       "Loss Settlement",
       "Loss Settlement Building",
-      "Loss Settlement Contents"
+      "Loss Settlement Contents",
+      "Rating Basis - Residence",
+      "Settlement"
     ],
     "deductibles[].amount": [
       "Deductible"
@@ -108,29 +139,50 @@
     ],
     "document.transaction_effective_date": [
       "Effective Date of Change",
-      "Amended Declarations Page as of"
+      "Amended Declarations Page as of",
+      "Transaction Effective"
     ],
     "document.transaction_reason": [
-      "Transaction Reason Description"
+      "Transaction Reason Description",
+      "POLICY CHANGE"
     ],
     "interested_parties[].is_payor": [
       "Payor"
     ],
     "interested_parties[].name": [
-      "1st Mortgagee"
+      "1st Mortgagee",
+      "Mortgagee Information",
+      "MORTGAGEE(S)",
+      "ADDITIONAL INTEREST(S)",
+      "Special Interests",
+      "Name and Address"
+    ],
+    "interested_parties[].party_type": [
+      "Interest",
+      "Interest Type"
+    ],
+    "interested_parties[].rank": [
+      "Rank"
+    ],
+    "locations[].address": [
+      "Location Description and Address"
     ],
     "locations[].address.county": [
       "County",
       "County Name"
     ],
     "locations[].distance_to_fire_station": [
-      "Miles From Fire Dept"
+      "Miles From Fire Dept",
+      "Miles to Fire Department"
     ],
     "locations[].distance_to_hydrant": [
       "Feet From Hydrant"
     ],
     "locations[].fire_district": [
       "Fire District"
+    ],
+    "locations[].location_number": [
+      "Location Number"
     ],
     "locations[].protection_class": [
       "Protection Class",
@@ -151,10 +203,12 @@
     "policy.effective_date": [
       "Effective Date",
       "Policy Term Effective Date",
-      "Inception Date"
+      "Inception Date",
+      "Policy Period"
     ],
     "policy.expiration_date": [
-      "Expiration Date"
+      "Expiration Date",
+      "Policy Period"
     ],
     "policy.original_inception_date": [
       "Protected Since Date"
@@ -170,11 +224,24 @@
     "premium.change": [
       "Premium adjustment for this change"
     ],
+    "premium.surcharges[].amount": [
+      "New York State Fire Surcharge"
+    ],
+    "premium.taxes_fees[].amount": [
+      "NYS Fire Premium Fee"
+    ],
     "premium.total": [
       "Total Annual Policy Premium",
       "Total Policy Premium",
       "Total Quoted Premium",
-      "TOTAL PREMIUM"
+      "TOTAL PREMIUM",
+      "Revised Annual Premium"
+    ],
+    "producer.address": [
+      "Agency Address"
+    ],
+    "producer.agency_name": [
+      "Agency Information"
     ],
     "producer.email": [
       "Email Address"
@@ -238,6 +305,9 @@
     },
     "buildings": {
       "$ref": "../common/common_model.json#/$defs/buildings"
+    },
+    "rating_exposures": {
+      "$ref": "../common/common_model.json#/$defs/rating_exposures"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

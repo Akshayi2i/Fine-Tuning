@@ -201,6 +201,16 @@ coverage codes, not of `coverages[].coverage_name`, and are listed in the covera
 | `rating_modifiers[].description` | As printed, e.g. 'Experience Modification', 'Multi-Policy Discount'. | - | Dryden Mutual, Leatherstocking Cooperative Insurance Company, Midstate Mutual Insurance Company, NYCM Insurance | 4 |
 | `rating_modifiers[].factor` | Modification factor (e.g. 0.85). | - | not printed on the current seeds | 0 |
 | `rating_modifiers[].percent` | Modifier as a percentage. | - | Dryden Mutual, NYCM Insurance | 2 |
+| `countersignature.representative_name` | Name of the authorised representative who countersigned (block added in 1.2.0). | Our Authorized Representative; Authorized Company Representative; Authorized Countersignature | Chubb, Midstate Mutual Insurance Company, Transverse Specialty Insurance Company (29 Nov 2026 corpus) | 0 |
+| `countersignature.date` | Date of the countersignature (block added in 1.2.0). | - | Midstate Mutual Insurance Company (29 Nov 2026 corpus) | 0 |
+| `countersignature.representative_title` | Title of the person who signed or countersigned (block added in 1.2.0). | - | Madison Mutual (29 Nov 2026 corpus) | 0 |
+| `buildings[].cause_of_loss` | Causes-of-loss form of the building (common model 1.5.0). | Cause of Loss Form; Causes of Loss Form | Dryden Mutual, Madison Mutual (29 Nov 2026 corpus) | 0 |
+| `document.quote_number` | Quote number of the transaction (common model 1.5.0). | QUOTE # | NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `premium.total_due` | Total amount due: premium plus taxes and fees (common model 1.5.0). | TOTAL DUE | Transverse Specialty Insurance Company (29 Nov 2026 corpus) | 0 |
+| `interested_parties[].party_type` | The party's interest as printed (owner by deed, first mortgage...; common model 1.5.0). | Interest | Dryden Mutual, Madison Mutual, Midstate Mutual Insurance Company, NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `coverages[].inflation_guard_percent` | Inflation guard percentage of a coverage (common model 1.5.0). | Inflation Protection Coverage | NYCM Insurance (29 Nov 2026 corpus) | 0 |
+| `participating_insurers[].name` | Name of the participating insurer (block added in 1.3.0). | INSURER(S) | MS Transverse Specialty Insurance Company, Certain Underwriters at Lloyd's (Burns & Wilcox; 29 Nov 2026 corpus, second pass) | 0 |
+| `participating_insurers[].share_percent` | Share of the risk the insurer takes (participation; block added in 1.3.0). | Participation; PARTICIPATION | MS Transverse Specialty Insurance Company, Certain Underwriters at Lloyd's (Burns & Wilcox; 29 Nov 2026 corpus, second pass) | 0 |
 
 ## Printed labels with no core field yet (overflow)
 

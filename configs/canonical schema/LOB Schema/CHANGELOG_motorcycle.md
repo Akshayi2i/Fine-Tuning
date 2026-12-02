@@ -1,5 +1,26 @@
 # Changelog - motorcycle canonical schema
 
+## 1.2.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
+
+Read: the All State motorcycle declarations print (Allstate_Motorcycle_other_1, p1), which the seed golds of the line already include (`motorcycle.fields.md` lists both names, 1 seed each).
+
+`motorcycle.coverage_codes.yaml`:
+- New code `MC_ACCIDENT_FORGIVENESS` (no default limit type): printed `Accident Waiver Enhancement` (`LEVEL B`; All State); 1 carrier. Presence goes in `included`, the printed level in `qualifier`. Same feature as `PA_ACCIDENT_FORGIVENESS` (personal auto 1.3.0).
+- New code `MC_DISAPPEARING_DEDUCTIBLE` (default `other`): printed `Safe Driving Deductible Reward` (`INCLUDED`; All State); 1 carrier. Named as `PA_DISAPPEARING_DEDUCTIBLE` and `OM_DISAPPEARING_DEDUCTIBLE`; the accrued credit, when printed, is a limit of type `other`.
+- Line codes rather than shared `X_` codes: the disappearing deductible is already line-coded in personal auto and boat, and a shared code beside them would give the concept two homes.
+
+`motorcycle.json`: `fideon:schema_version` 1.1.0 -> 1.2.0; `fideon:common_model_version` 1.6.0 -> 1.7.0 (description updated to match); the two codes appended to `fideon:coverage_codes`; one sentence added to `fideon:status`. `motorcycle.crosswalk.yaml` `to_schema` 1.2.0. No field, block or `motorcycle.fields.md` change.
+
+## 1.1.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
+
+Read: 12 motorcycle documents of 2 carriers (American Reliable declarations and summary of coverages, Progressive motorcycle / off-road declarations). The Allstate documents of the folder are agency-portal prints (Policy View) and were not used.
+
+`motorcycle.coverage_codes.yaml`:
+- New code `MC_AGGREGATE_PEDESTRIAN_NO_FAULT_BENEFITS` (`Aggregate Pedestrian No-Fault Benefits`, default `aggregate`): Progressive (8 documents, 1 carrier); a limit, so core under SPEC_21 4.3. Shared code requested (`X_AGGREGATE_NO_FAULT_BENEFITS`).
+- `MC_PEDESTRIAN_PIP` + the no-fault sub-limits Progressive prints under pedestrian PIP: `Death Benefit`, `Maximum Monthly Work Loss`, `Other Reasonable & Necessary Expenses (per day)` (8 documents, 1 carrier each).
+
+`motorcycle.json`: `fideon:schema_version` 1.0.0 -> 1.1.0; the code added to `fideon:coverage_codes`; one sentence added to `fideon:status`; captions added to `fideon:aliases`: `document.transaction_effective_date` (`RENEWAL OFFER EFFECTIVE DATE`), `drivers[].date_of_birth` (`D.O.B.`), `drivers[].name` (`LISTED INSURED DRIVER(S)`, `Drivers and household residents`), `vehicles[].engine_displacement` (`CC's`), `vehicles[].garaging_address` (`Unit Location Address`, `Location Address (if different from above)`), `vehicles[].total_premium` (`Total premium for`). `motorcycle.crosswalk.yaml` `to_schema` 1.1.0. No field, block or `motorcycle.fields.md` change.
+
 ## Common model 1.1.0 - 09 October 2026 (no version change)
 
 Re-pinned to `common_model.json` 1.1.0: `fideon:common_model_version` "1.0.0" -> "1.1.0". No field change: `fideon:schema_version` stays 1.0.0, and the prompt schema (`config/canonical_schema/prompt/policy_check/motorcycle.prompt.json`) is unchanged by the pin. Common model 1.x is additive (SPEC_21 4.2.7), so the schema composes 1.1.0 as it composed 1.0.0. The fine-tuning repository's copy of this schema carries the same pin since its commit c8df4bb (9 October 2026); with it the two files are byte-identical again, and both repositories' loaders compose it.

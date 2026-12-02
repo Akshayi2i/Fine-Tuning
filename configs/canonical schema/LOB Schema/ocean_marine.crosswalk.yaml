@@ -5,7 +5,7 @@
 # Each entry names the registry fields that declare it. Applied by tools/registry_migrate.py --lob ocean_marine.
 lob: ocean_marine
 from_schema: "3.1.0"
-to_schema: "1.0.0"
+to_schema: "1.2.0"
 paths:
   # progressive/ocean_marine.yaml:insurer_name
   carrier.company_name: {new: "carrier.name"}

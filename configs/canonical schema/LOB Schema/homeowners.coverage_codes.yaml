@@ -5,9 +5,16 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.2.0 (29 November 2026, additive; source data Final / UAT I&K Final, 31 homeowners documents of 10 carriers):
+# three new codes (HO_POLLUTION_LIABILITY, HO_UNIT_OWNERS_COVERAGE_A_SPECIAL, HO_UNIT_OWNERS_RENTAL) and printed-name
+# aliases of 14 existing codes. Nothing is removed or renamed.
+# 1.3.0 (29 November 2026, additive; corpus audit, second pass on top of 1.2.0): three new codes (HO_FUEL_OIL_RELEASE,
+# HO_LOCKS_REMOTE_DEVICES from State Farm; HO_ECO_UPGRADE from Lloyd's HomeGuard via Burns & Wilcox) and printed-name
+# aliases of 13 existing codes (State Farm, Lloyd's HomeGuard). Common model 1.7.0. Nothing is removed or renamed.
+# 1.4.0 (30 November 2026, additive; State Farm Dec_01): one printed-name alias (Option JF Jewelry and Furs) on HO_SPECIAL_LIMITS.
 lob: homeowners
-schema_version: 1.1.0
-common_model_version: 1.0.0
+schema_version: 1.4.0
+common_model_version: 1.7.0
 code_prefix: HO_
 codes:
 - code: HO_ADDITIONAL_INSURED
@@ -24,9 +31,15 @@ codes:
   name: Additional Replacement Cost
   aliases:
   - Additional Replacement Cost
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Specified Additional Amount of Insurance for Coverage A - Dwelling
+  - Additional Replacement Cost Protection - Specified Amount
+  - REPLACEMENT OR REPAIR COST PROTECTION - COV.A DWELLING
+  # 29 November 2026 (corpus audit, second pass):
+  - Option ID Increase Dwlg
   default_limit_types:
   - other
-  carriers: 1
+  carriers: 2
 - code: HO_ADDITIONAL_RESIDENCE_RENTED_LIABILITY
   name: Additional Residential Premises-Rented To Others - Liabili
   aliases:
@@ -39,6 +52,10 @@ codes:
   - Auto Increase in Insurance
   - Automatic Increase in Insurance - 3 Percent
   - HO 2584 01 06 Automatic Adjustment Of Limits - Annual Increase 3 Percent
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - MM FL-10 (7/22) Automatic Increase in Insurance - 3 Percent
+  - Automatic Inflation Protection
+  - INFLATION GUARD
   default_limit_types: []
   carriers: 2
   replaces_draft_codes:
@@ -62,9 +79,11 @@ codes:
   - Coverage A -- Residence
   - Dwelling
   - Residence
+  # 29 November 2026 (corpus audit, second pass):
+  - Dwelling - Replacement Cost
   default_limit_types:
   - per_occurrence
-  carriers: 11
+  carriers: 12
 - code: HO_COV_B
   name: Coverage B - Other / Related Private Structures
   aliases:
@@ -103,22 +122,28 @@ codes:
   - Credit Card, Fund Transfer, Forgery and Counterfeit Money
   - Limits - Credit Card, Electronic Fund Transfer Card Or Access Device, Forgery And Counterfeit Money
   - HO 2530 01 06 Incidental Property Coverages - Higher Limits - Credit Card, Electronic Fund Transfer Card Or Access Device, Forgery And Counterfeit Money
+  # 29 November 2026 (corpus audit, second pass):
+  - Credit Card, Bank Fund Transfer Card, Forgery, and Counterfeit Money
   default_limit_types:
   - per_occurrence
-  carriers: 3
+  carriers: 4
   replaces_draft_codes:
   - HO_LIMITS_CREDIT_CARD_ELECTRONIC_FUND_TRANS
 - code: HO_DAMAGE_TO_PROPERTY_OF_OTHERS
   name: Damage to Property of Others
   aliases:
   - Damage to Property of Others
+  # 29 November 2026 (corpus audit, second pass):
+  - Damage to the Property of Others
   default_limit_types:
   - per_occurrence
-  carriers: 2
+  carriers: 3
 - code: HO_DEBRIS_REMOVAL
   name: Debris Removal
   aliases:
   - Debris Removal
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Debris Removal (Additional % of damaged covered property limit)
   default_limit_types: []
   carriers: 1
 - code: HO_DISAPPEARING_DEDUCTIBLE
@@ -130,6 +155,17 @@ codes:
   carriers: 1
   replaces_draft_codes:
   - HO_MM_HO_5039_09_19_DISAPPEARING_DEDUCTIBLE
+# 29 November 2026 (corpus audit, second pass): new code
+- code: HO_ECO_UPGRADE
+  name: Eco (green rebuild) upgrade coverage
+  aliases:
+  - Eco Coverage
+  - HVB 090 08 17 BGS HomeGuard Eco Coverage
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  note: Lloyd's HomeGuard (Burns & Wilcox) prints `Eco Coverage $ 50,000`, the option grid `Eco Coverage Yes` and the
+    form `HVB 090 08 17 BGS HomeGuard Eco Coverage` (OCR text layer `Caverage`; quotes and binder).
 - code: HO_FIRE_DEPARTMENT_SERVICE_CHARGE
   name: Fire Department Service Charge
   aliases:
@@ -137,6 +173,15 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 29 November 2026 (corpus audit, second pass): new code
+- code: HO_FUEL_OIL_RELEASE
+  name: Fuel Oil Release
+  aliases:
+  - Fuel Oil Release
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  note: State Farm prints it among the Section I Additional Coverages with its own limit (`Fuel Oil Release $10,000`).
 - code: HO_FUNGI_REMEDIATION
   name: Limited fungi / mold remediation
   aliases:
@@ -144,10 +189,12 @@ codes:
   - Limited Fungi or Other Microbes Remediation
   - Limited Fungi, Other Microbes or Rot(Section I)
   - mold remediation expense coverage
+  # 29 November 2026 (corpus audit, second pass):
+  - Fungus (including Mold) Limited Coverage
   default_limit_types:
   - per_occurrence
   - aggregate
-  carriers: 4
+  carriers: 5
 - code: HO_INCIDENTAL_BUSINESS
   name: Incidental Business Pursuits -Including Products Liability
   aliases:
@@ -170,11 +217,25 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 29 November 2026 (corpus audit, second pass): new code
+- code: HO_LOCKS_REMOTE_DEVICES
+  name: Locks and Remote Devices
+  aliases:
+  - Locks and Remote Devices
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  note: State Farm prints it among the Section I Additional Coverages with its own limit (`Locks and Remote Devices $1,000`).
 - code: HO_LOSS_ASSESSMENT
   name: Loss assessment (property)
   aliases:
   - HO 2550 01 06 Loss Assessment Coverage - Described Location - Additional Limit
   - Loss Assessment Coverage - Residence
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Loss Assessment
+  - Loss Assessment Coverage
+  - Loss Assessment Coverage - Residence Premises
+  - SUPPLEMENTAL LOSS ASSESSMENT COVERAGE
   default_limit_types:
   - per_occurrence
   carriers: 3
@@ -192,6 +253,8 @@ codes:
   name: PERSONAL ARTICLES COVERAGE
   aliases:
   - PERSONAL ARTICLES COVERAGE
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - IM-175 - PERSONAL ARTICLES COVERAGE
   default_limit_types:
   - scheduled_total
   carriers: 1
@@ -199,6 +262,9 @@ codes:
   name: Personal Injury Coverage
   aliases:
   - Personal Injury Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Personal Injury
+  - PERSONAL INJURY COVERAGE - NEW YORK
   default_limit_types: []
   carriers: 3
 - code: HO_PERSONAL_PROPERTY_REPLACEMENT_COST
@@ -219,10 +285,20 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: HO_POLLUTION_LIABILITY
+  name: Personal pollution liability (limited sudden and accidental)
+  aliases:
+  - Pollution Liability
+  - Limited(Personal)Sudden & Accidental Pollution Liab Cov
+  default_limit_types: []
+  carriers: 2
 - code: HO_PREMISES_LIABILITY_ENDORSEMENT
   name: Premises Liability Coverage
   aliases:
   - Premises Liability Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - MM FL-OLT (7/22) Premises Liability Coverage
   default_limit_types: []
   carriers: 1
 - code: HO_PRIVATE_STRUCTURES_INCREASED
@@ -230,6 +306,9 @@ codes:
   aliases:
   - Related Private Structures
   - Private Structures - Increased
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - FL-48 (1/92) Related Private Structures
+  - OTHER STRUCTURES ON THE RESIDENCE PREMISES - INCREASED LIMITS
   default_limit_types:
   - per_occurrence
   - per_item
@@ -246,6 +325,8 @@ codes:
   aliases:
   - Added Perils For Refrigerated Food Products
   - Refrigerated Food Products
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Refrigerated Property Coverage
   default_limit_types:
   - per_occurrence
   carriers: 2
@@ -259,13 +340,19 @@ codes:
   name: Service Line Coverage
   aliases:
   - Service Line Coverage
+  # 29 November 2026 (corpus audit, second pass):
+  - Service Line
   default_limit_types:
   - per_occurrence
-  carriers: 1
+  carriers: 2
 - code: HO_SPECIAL_LIMITS
   name: Special Limits of Liability
   aliases:
   - Special Limits of Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Personal Property - Special Limits of Liability
+  # 30 November 2026 (State Farm Dec_01 p2: the optional increase of the jewelry and furs theft limit):
+  - Option JF Jewelry and Furs
   default_limit_types:
   - sublimit
   carriers: 1
@@ -279,10 +366,12 @@ codes:
   name: Trees, Shrubs and Other Plants
   aliases:
   - Trees, Shrubs and Other Plants
+  # 29 November 2026 (corpus audit, second pass):
+  - Trees, Shrubs, and Landscaping
   default_limit_types:
   - per_occurrence
   - per_item
-  carriers: 1
+  carriers: 2
 - code: HO_TREE_REMOVAL
   name: Tree Removal
   aliases:
@@ -300,6 +389,20 @@ codes:
   default_limit_types:
   - per_occurrence
   carriers: 2
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: HO_UNIT_OWNERS_COVERAGE_A_SPECIAL
+  name: Unit-owners Coverage A special coverage
+  aliases:
+  - UNIT-OWNERS COVERAGE A SPECIAL COVERAGE - NEW YORK
+  default_limit_types: []
+  carriers: 1
+# 29 November 2026 (source data Final / UAT I&K Final): new code
+- code: HO_UNIT_OWNERS_RENTAL
+  name: Unit-owners rental to others
+  aliases:
+  - UNIT-OWNERS RENTAL TO OTHERS
+  default_limit_types: []
+  carriers: 1
 - code: HO_VALUABLE_ARTICLES
   name: VALUABLE ARTICLES
   aliases:
@@ -312,6 +415,8 @@ codes:
   name: Homeowners VIP Coverage
   aliases:
   - Homeowners VIP Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - VIP Homeowners Endorsement
   default_limit_types: []
   carriers: 1
 - code: HO_WATER_DAMAGE_ADDED
@@ -332,18 +437,24 @@ codes:
   name: Workers' Compensation Residence Employee
   aliases:
   - Workers' Compensation Residence Employee
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Workers' Compensation Residence Employee Mandatory Coverage
+  - WORKERS COMPENSATION CERTAIN RESIDENCE EMPLOYEES - NEW YORK
+  - WORKERS' COMPENSATION
   default_limit_types: []
   carriers: 1
 - code: X_CYBER
   name: Cyber / data breach
   aliases:
   - Home Cyber Protection Coverage
+  # 29 November 2026 (corpus audit, second pass):
+  - Cyber Response
   default_limit_types:
   - aggregate
   - per_claim
   - sublimit
   shared: true
-  carriers: 1
+  carriers: 2
 - code: X_EQUIPMENT_BREAKDOWN
   name: Equipment breakdown
   aliases:
@@ -357,10 +468,13 @@ codes:
   - ML-345 Equipment Breakdown
   - ML-346B Equipment Breakdown
   - ML-346B Equipment Breakdown Enhancement
+  # 29 November 2026 (corpus audit, second pass):
+  - Home System Protect / Mechanical Breakdown
+  - Home System Protect
   default_limit_types:
   - per_occurrence
   shared: true
-  carriers: 7
+  carriers: 8
   replaces_draft_codes:
   - HO_MM_HO_5346_09_19_EQUIPMENT_BREAKDOWN_ENH
 - code: X_IDENTITY_THEFT
@@ -368,11 +482,19 @@ codes:
   aliases:
   - IDENTITY MONITORING AND PROTECTION SERVICES
   - Identity Fraud Expense and Resolution Services
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Identity Fraud Expense Coverage
+  - Identity Fraud Expense and Resolution Services Coverage
+  - IDENTITY MONITORING AND PROTECTION SERVICES COVERAGE
+  - IDENTITY THEFT RESOLUTION SERVICES COVERAGE
+  # 29 November 2026 (corpus audit, second pass):
+  - ID Fraud
+  - ID Fraud Recovery
   default_limit_types:
   - per_occurrence
   - aggregate
   shared: true
-  carriers: 2
+  carriers: 3
 - code: X_LOSS_OF_USE
   name: Loss of use / additional living expense / fair rental value
   aliases:
@@ -425,12 +547,14 @@ codes:
   - ML-360 Ordinance or Law
   - FL-360 Ordinance or Law
   - ML-360 Ordinance and Law
+  # 29 November 2026 (corpus audit, second pass):
+  - Building Ordinance/Law
   default_limit_types:
   - per_occurrence
   - sublimit
   - other
   shared: true
-  carriers: 4
+  carriers: 5
   replaces_draft_codes:
   - HO_ORDINANCE_OR_LAW
 - code: X_PERSONAL_LIABILITY
@@ -448,21 +572,27 @@ codes:
   - Liability
   - PERSONAL LIABILITY
   - Personal Liability
+  # 29 November 2026 (corpus audit, second pass):
+  - Premises Liability
   default_limit_types:
   - per_occurrence
   shared: true
-  carriers: 11
+  carriers: 12
 - code: X_WATER_BACKUP
   name: Water or sewer backup
   aliases:
   - HO 2708 07 11 Water Back Up And Sump Discharge Or Overflow Coverage
   - Water Backup and Sump Discharge or Overflow
   - ML-WD Water Damage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Limited Water Back-up And Sump Discharge Or Overflow Coverage
+  # 29 November 2026 (corpus audit, second pass):
+  - Back-Up Of Sewer Or Drain
   default_limit_types:
   - per_occurrence
   - sublimit
   shared: true
-  carriers: 2
+  carriers: 3
   replaces_draft_codes:
   - HO_HO_2708_07_11_WATER_BACK_UP_AND_SUMP_DIS
 shared_codes_used:

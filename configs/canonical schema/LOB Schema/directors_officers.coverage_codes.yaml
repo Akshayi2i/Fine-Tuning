@@ -8,9 +8,12 @@
 # 2.1.0: the three coverage parts of CNA's Investment Management Liability Solutions declarations (Columbia
 # Casualty, filed under ARC Excess & Surplus) and two aliases (policy aggregate, derivative demand).
 # carriers: how many of the seed carrier folders print one of the code's names.
+# 2.4.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): 13 aliases on existing codes, 19 new codes. Nothing is removed or renamed.
+# 2.5.0 (29 November 2026, additive; corpus audit, second pass on top of 2.4.0): DO_INJUNCTIVE_RELIEF, National Union's (VFIS)
+# management liability `Coverage B ... Each Action for Injunctive Relief`. Nothing is removed or renamed.
 lob: directors_officers
-schema_version: 2.2.0
-common_model_version: 1.1.0
+schema_version: 2.5.0
+common_model_version: 1.7.0
 code_prefix: DO_
 codes:
 - code: DO_POLICY_AGGREGATE
@@ -21,6 +24,8 @@ codes:
   - 'Aggregate, All Parts'
   - Combined Aggregate Limit of Liability for all Liability Coverage Parts
   - Policy Aggregate Limit of Liability
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - maximum aggregate Limit of Liability under the Policy
   default_limit_types:
   - aggregate
   carriers: 3
@@ -35,6 +40,9 @@ codes:
   - Directors And Officers Liability Coverage Part
   - Limits of Liability
   - 'Community Association Directors & Officers Liability - D&O/EPL'
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Public Company Liability Coverage Element
+  - Not For Profit Directors and Officers and Organization Liability Coverage Element
   default_limit_types:
   - aggregate
   - per_claim
@@ -146,6 +154,9 @@ codes:
   aliases:
   - Fiduciary Liability
   - Fiduciary Liability Coverage Part
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Part 3, Fiduciary Liability
+  - Fiduciary Liability Coverage Element
   default_limit_types:
   - aggregate
   carriers: 1
@@ -154,6 +165,10 @@ codes:
   aliases:
   - Employment Practices Liability
   - Employment Practices Liability Coverage Part
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Part 2, Employment Practices
+  - Employment Practices Liability Coverage Element
+  - Employment Practices and Third Party Liability
   default_limit_types:
   - per_claim
   - aggregate
@@ -191,6 +206,8 @@ codes:
   name: Third party liability coverage
   aliases:
   - Third Party Liability Coverage
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Third Party Claim Sublimits Coverage
   default_limit_types:
   - aggregate
   carriers: 1
@@ -205,6 +222,8 @@ codes:
   name: Workplace violence expenses coverage extension
   aliases:
   - Workplace Violence Expenses Coverage Extension
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Part 4, Workplace Violence
   default_limit_types:
   - aggregate
   carriers: 1
@@ -226,6 +245,8 @@ codes:
   name: Crime - forgery or alteration
   aliases:
   - Forgery or Alteration
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Depositors Forgery or Alteration
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -233,6 +254,8 @@ codes:
   name: Crime - inside the premises
   aliases:
   - Inside the Premises
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Inside The Premises – Money, Securities and Other Property
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -240,6 +263,8 @@ codes:
   name: Crime - outside the premises
   aliases:
   - Outside the Premises
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Outside The Premises – Money, Securities and Other Property
   default_limit_types:
   - per_occurrence
   carriers: 1
@@ -291,4 +316,154 @@ codes:
   - Investigative Expense Sublimit
   default_limit_types:
   - per_occurrence
+  carriers: 1
+# 2.4.0 (29 November 2026): coverage parts, sub-limits and endorsement coverages the new declarations and endorsement schedules limit that no code covered
+- code: DO_INTERNET_LIABILITY
+  name: Internet liability coverage part
+  aliases:
+  - Part 5, Internet Liability
+  default_limit_types:
+  - aggregate
+  carriers: 1
+- code: DO_CRIME_COVERAGE_PART
+  name: Crime coverage part (all insuring agreements)
+  aliases:
+  - Crime Coverage Part
+  - Crime
+  default_limit_types:
+  - per_occurrence
+  carriers: 2
+- code: DO_CRISIS_MANAGEMENT
+  name: Crisis management expenses
+  aliases:
+  - Crisis Management Expense
+  - Crisis Management Expenses Sublimit
+  default_limit_types:
+  - sublimit
+  carriers: 2
+- code: DO_EMPLOYED_LAWYERS
+  name: Employed lawyers liability
+  aliases:
+  - Employed Lawyers Sublimit
+  default_limit_types:
+  - sublimit
+  carriers: 2
+- code: DO_INQUIRY_COSTS
+  name: Inquiry costs
+  aliases:
+  - Inquiry Costs
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_BOOKS_RECORDS
+  name: Books and records request costs (220 costs)
+  aliases:
+  - Books and Records Coverage
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_FIDUCIARY_SETTLEMENT_PROGRAM
+  name: Fiduciary voluntary settlement program
+  aliases:
+  - Settlement Program Coverage
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_FIDUCIARY_HIPAA
+  name: Fiduciary HIPAA penalties
+  aliases:
+  - HIPAA Sub-limit of liability
+  default_limit_types:
+  - sublimit
+  carriers: 2
+- code: DO_CONFERENCE_CANCELLATION
+  name: Conference cancellation
+  aliases:
+  - Conference Cancellation
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_EMERGENCY_REAL_ESTATE_CONSULTING
+  name: Emergency real estate consulting fee
+  aliases:
+  - Emergency Real Estate Consulting Fee
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_FUNDRAISING_EVENT_BLACKOUT
+  name: Fundraising event blackout
+  aliases:
+  - Fundraising Event Blackout
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_IMAGE_RESTORATION
+  name: Image restoration and counseling
+  aliases:
+  - Image Restoration and Counseling
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_KEY_INDIVIDUAL_REPLACEMENT
+  name: Key individual replacement expenses
+  aliases:
+  - Key Individual Replacement Expenses
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_KIDNAP_EXPENSE
+  name: Kidnap expense
+  aliases:
+  - Kidnap Expense
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_POLITICAL_UNREST
+  name: Political unrest
+  aliases:
+  - Political Unrest
+  default_limit_types:
+  - each_employee
+  - sublimit
+  carriers: 1
+- code: DO_TEMPORARY_MEETING_SPACE
+  name: Temporary meeting space reimbursement
+  aliases:
+  - Temporary Meeting Space Reimbursement
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_TERRORISM_TRAVEL
+  name: Terrorism travel reimbursement
+  aliases:
+  - Terrorism Travel Reimbursement
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: DO_TRAVEL_DELAY
+  name: Travel delay reimbursement
+  aliases:
+  - Travel Delay Reimbursement
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: X_IDENTITY_THEFT
+  name: Identity theft / fraud expense
+  aliases:
+  - Identity Theft Expense
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+  shared: true
+# 2.5.0 (29 November 2026): National Union (VFIS) management liability declarations print
+# `Coverage A ... Each Wrongful Act or Offense`, `Coverage B ... Each Action for Injunctive Relief` and
+# `Aggregate Limit ... Coverage A and B Combined`. Coverage B is the injunctive-relief defense; the bare `Coverage A`
+# alias of DO_SIDE_A can mis-code VFIS's Coverage A (entity and individual wrongful-act liability), see the changelog.
+- code: DO_INJUNCTIVE_RELIEF
+  name: Injunctive relief defense
+  aliases:
+  - Each Action for Injunctive Relief
+  default_limit_types:
+  - per_claim
   carriers: 1

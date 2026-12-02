@@ -5,7 +5,7 @@
 
 lob: pl
 from_schema: professional_eo 2.0.0
-to_schema: 1.0.0
+to_schema: 1.2.0
 paths:
   billing.account_number:
     new: billing.account_number

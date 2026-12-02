@@ -113,6 +113,7 @@ wc - LOB-local block (SPEC_21 4.2.4): what only a workers compensation Informati
     included: included - Whether the person is included in or excluded from workers compensation coverage.
     class_code: text - The classification code the person's remuneration is rated under.
     remuneration: money - The remuneration (payroll) attributed to the person, as printed.
+  total_modified_premium: money - The total modified premium as printed: the manual (class) premium after the experience modification, before the balance to minimum premium, schedule rating, carrier discounts and the expense constant ('TOTAL MODIFIED PREMIUM'; 2.4.0)....
 
 ## Value kinds
 Written as `{"r", "v", "p"}`; what `v` holds:

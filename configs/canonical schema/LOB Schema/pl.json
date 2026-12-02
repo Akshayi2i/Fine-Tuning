@@ -6,9 +6,9 @@
   "fideon:lob": "pl",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "exec_specialty",
-  "fideon:schema_version": "1.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 schema built 21 October 2026 (DECISIONS_2026-10-19 row 48) from professional_eo.json 2.0.0, for the Professional Liability line on its own. Draft for the project owner's approval; no seed gold is drafted against it yet (the pl folder's golds are under seeds/professional_eo). Change requests: CHANGE_REQUESTS_pl.md.",
+  "fideon:schema_version": "1.2.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 schema built 21 October 2026 (DECISIONS_2026-10-19 row 48) from professional_eo.json 2.0.0, for the Professional Liability line on its own. Draft for the project owner's approval; no seed gold is drafted against it yet (the pl folder's golds are under seeds/professional_eo). Change requests: CHANGE_REQUESTS_pl.md. 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): the code PL_POLICY_AGGREGATE (Hartford's aggregate limit for all liability claims), aliases on envelope paths (Coterie on Benchmark and Providence Washington paper, CNA, Hartford, Mount Vernon, Scottsdale, Travelers), and the block countersignature is adopted. 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.1.0: UAT I&K, 24K GOLD, Source_Data Sorted): code PL_DISCRIMINATION (CNA's `B. Discrimination Limits of Liability` sublimit), as professional_eo 2.2.0; composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 0,
     "carriers": [
@@ -29,7 +29,8 @@
     ]
   },
   "fideon:blocks_used": [
-    "claims_made_terms"
+    "claims_made_terms",
+    "countersignature"
   ],
   "fideon:lob_block": "None. Each insuring agreement or extension the declarations limit is a coverage with its per-claim and aggregate limits and its retention; defense inside or outside the limits and the prior-acts dates are claims_made_terms (common model).",
   "fideon:coverage_codes_file": "pl.coverage_codes.yaml",
@@ -55,7 +56,9 @@
     "PL_PRO_BONO",
     "PL_RETIRED_REPORTING",
     "X_CYBER",
-    "X_TERRORISM"
+    "X_TERRORISM",
+    "PL_POLICY_AGGREGATE",
+    "PL_DISCRIMINATION"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -74,6 +77,11 @@
   ],
   "fideon:audit_rules_note": "Rules 1-5 are common_model.json fideon:default_audit_rules, the claims-made rule kept: professional liability is written claims made. A rule whose values a document does not print is not evaluated.",
   "fideon:aliases": {
+    "carrier.claims_address": [
+      "Notice of Claims to",
+      "Notices of Claims to Insurer",
+      "ADDRESS FOR NOTICES TO THE INSURER"
+    ],
     "claims_made_terms.continuity_date": [
       "Continuity Date",
       "Knowledge Date"
@@ -82,11 +90,17 @@
       "Defense Costs Within Limits",
       "Defense Inside Limits",
       "Defense Outside Limits",
-      "Defense Costs in Addition to the Limit"
+      "Defense Costs in Addition to the Limit",
+      "Is Defense outside of the Limit of Liability provided"
     ],
     "claims_made_terms.extended_reporting_period": [
       "EXTENDED REPORTING PERIOD",
-      "Optional Extended Reporting Period"
+      "Optional Extended Reporting Period",
+      "Discovery Period options"
+    ],
+    "claims_made_terms.extended_reporting_premium_percent": [
+      "Additional Premium Percentage",
+      "Percentage of Annual Premium"
     ],
     "claims_made_terms.pending_prior_litigation_date": [
       "PRIOR or PENDING DATE",
@@ -109,16 +123,34 @@
       "Each Claim",
       "Aggregate"
     ],
+    "coverages[].premium": [
+      "Policy Year Premium",
+      "Policy Period Premium"
+    ],
+    "named_insured.additional_named_insureds": [
+      "OTHER INSURED ENTITIES"
+    ],
     "named_insured.business_description": [
       "BUSINESS DESCRIPTION",
       "Professional Services",
       "Description of Business"
     ],
+    "named_insured.doing_business_as": [
+      "DBA / OPERATING NAME"
+    ],
+    "named_insured.email": [
+      "INSURED EMAIL ADDRESS"
+    ],
+    "named_insured.mailing_address": [
+      "BUSINESS ADDRESS",
+      "Principal Address"
+    ],
     "named_insured.primary_name": [
       "NAMED INSURED",
       "Named Insured",
       "NAMED ENTITY",
-      "Named Entity"
+      "Named Entity",
+      "Parent Company & Mailing Address"
     ],
     "policy.effective_date": [
       "POLICY PERIOD",
@@ -129,17 +161,21 @@
     "policy.expiration_date": [
       "POLICY PERIOD",
       "Policy Period",
-      "Expiration Date"
+      "Expiration Date",
+      "End Date"
     ],
     "policy.policy_number": [
       "POLICY NUMBER",
       "Policy Number",
       "Policy No.",
-      "POLICY NO."
+      "POLICY NO.",
+      "Attached to and forming a part of policy number"
     ],
     "policy.prior_policy_number": [
       "Prior Policy Number",
-      "Renewal of"
+      "Renewal of",
+      "Renewal of Number",
+      "Renewal No"
     ],
     "premium.total": [
       "PREMIUM",
@@ -151,7 +187,8 @@
       "PRODUCER",
       "Producer",
       "Broker",
-      "Agent"
+      "Agent",
+      "Agent Name & Mailing Address"
     ]
   },
   "type": "object",
@@ -203,6 +240,9 @@
     },
     "claims_made_terms": {
       "$ref": "../common/common_model.json#/$defs/claims_made_terms"
+    },
+    "countersignature": {
+      "$ref": "../common/common_model.json#/$defs/countersignature"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

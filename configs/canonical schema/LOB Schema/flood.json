@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - flood (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for flood (L1 code flood), composing common_model.json 1.1.0 by $ref: the envelope plus the locations, buildings and countersignature blocks. Built from the single-LOB documents of the source-data flood folder (3 carrier folders, read in place): Sterling Surplus Underwriters' private flood declarations on Lloyd's paper (one-page declarations of three yearly layouts and electronic policy sets that open with the broker's cover letter), Foremost Insurance Company's National Flood Insurance Program declarations (two layouts) and IAT Insurance Group's declarations (a scan). Every field of the pre-SPEC_21 flood.json (flood.crosswalk.yaml). No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for flood (L1 code flood), composing common_model.json 1.7.0 by $ref: the envelope plus the locations, buildings, countersignature and participating_insurers blocks. Built from the single-LOB documents of the source-data flood folder (3 carrier folders, read in place): Sterling Surplus Underwriters' private flood declarations on Lloyd's paper (one-page declarations of three yearly layouts and electronic policy sets that open with the broker's cover letter), Foremost Insurance Company's National Flood Insurance Program declarations (two layouts) and IAT Insurance Group's declarations (a scan). Every field of the pre-SPEC_21 flood.json (flood.crosswalk.yaml). No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "flood",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "property_pkg",
-  "fideon:schema_version": "2.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema (14 October 2026), built from the flood folder's single-LOB declarations; replaces the pre-SPEC_21 flood.json. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off.",
+  "fideon:schema_version": "2.2.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema (14 October 2026), built from the flood folder's single-LOB declarations; replaces the pre-SPEC_21 flood.json. Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 32 flood documents of 4 carriers): the flood block (FloodRatingTerms: flood zone, elevator, primary residence, first floor height and its method, construction date, replacement cost value, prior NFIP claims, NFIP policy number, rate category, full-risk and discounted premium) and printed-label aliases of envelope, premium, building and limit fields; nothing is removed or renamed. 2.2.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): the common participating_insurers block (the written-lines / syndicate share tables of the Lloyd's policy sets), the base flood and lowest floor elevations and their difference in the flood block (all Lloyd's / Sterling declarations), and printed-label aliases of flood_zone and first_floor_height_method (Emerald Bay, Wright, Selective, Occidental); common model 1.7.0; nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 32,
     "carriers": [
@@ -26,9 +26,10 @@
   "fideon:blocks_used": [
     "locations",
     "buildings",
-    "countersignature"
+    "countersignature",
+    "participating_insurers"
   ],
-  "fideon:lob_block": "None. Each flood coverage (building or dwelling, contents, other structures, loss of use, basement coverages, increased cost of compliance) is a coverage with its limit, deductible and premium; the insured property is a locations[] element and its building facts (occupancy, construction, floors, year built, basement) a buildings[] element. The flood rating facts the common model has no field for (flood zone, base flood and lowest floor elevations, first floor height, NFIP policy number, replacement cost value, prior claims) are additional_fields labels (SPEC_21 4.2.4; CHANGE_REQUESTS_flood.md CR-FL-03).",
+  "fideon:lob_block": "flood (FloodRatingTerms, 2.1.0; elevations 2.2.0): the flood rating facts the common model has no field for and that two or more carriers of the line print: flood zone, elevator, primary residence, first floor height and how it was determined, the base flood and lowest floor elevations and their difference, date of construction, replacement cost value, prior NFIP claims, NFIP policy number, rate category, and the NFIP full-risk and discounted premium (SPEC_21 4.2.4; CHANGE_REQUESTS_flood.md CR-FL-03). Each flood coverage (building or dwelling, contents, other structures, loss of use, basement coverages, increased cost of compliance) is a coverage with its limit, deductible and premium; the insured property is a locations[] element and its building facts (occupancy, construction, floors, year built, basement, description) a buildings[] element. The base flood and lowest floor elevations and their difference are printed by one carrier family (Lloyd's through Sterling, on every declarations) and are kept because private flood is compared on them (2.2.0). The enclosure stays an additional_fields label.",
   "fideon:coverage_codes_file": "flood.coverage_codes.yaml",
   "fideon:coverage_codes": [
     "FL_BASEMENT",
@@ -57,6 +58,9 @@
   "fideon:aliases": {
     "buildings[].basement": [
       "Basement"
+    ],
+    "buildings[].description": [
+      "Building Description"
     ],
     "buildings[].number_of_units": [
       "Number of Units"
@@ -90,15 +94,21 @@
     "coverages[].limits[].amount": [
       "LIMIT",
       "Coverage",
-      "COVERAGE"
+      "COVERAGE",
+      "Flood Coverage Amount"
     ],
     "coverages[].premium": [
       "Building Premium",
       "Contents Premium",
-      "ICC Premium"
+      "ICC Premium",
+      "Increased Cost of Compliance (ICC) Premium"
     ],
     "document.transaction_effective_date": [
       "ENDORSEMENT EFFECTIVE DATE"
+    ],
+    "document.transaction_type": [
+      "Policy Declarations Type",
+      "Renewal"
     ],
     "interested_parties[].loan_number": [
       "Loan #",
@@ -114,7 +124,8 @@
     "locations[].address": [
       "Insured Location",
       "Property Location",
-      "PROPERTY ADDRESS #"
+      "PROPERTY ADDRESS #",
+      "Risk Address"
     ],
     "named_insured.mailing_address": [
       "Mailing Address",
@@ -144,7 +155,8 @@
     "policy.policy_number": [
       "Policy Number",
       "Policy #",
-      "POLICY #"
+      "POLICY #",
+      "Flood Policy Number"
     ],
     "policy.policy_type": [
       "POLICY FORM",
@@ -160,7 +172,12 @@
     "premium.discounts[].amount": [
       "Mitigation Discounts",
       "Community Rating System Discount",
-      "CRS Discount"
+      "CRS Discount",
+      "Statutory Discounts",
+      "Annual Increase Cap Discount",
+      "Pre-FIRM Discount",
+      "Newly Mapped Discount",
+      "Other Statutory Discounts"
     ],
     "premium.minimum_earned_percent": [
       "minimum earned premium",
@@ -180,14 +197,21 @@
       "Stamp Fee",
       "Stamp",
       "Windstorm",
-      "Federal Policy Fee"
+      "Federal Policy Fee",
+      "Excess Line Tax",
+      "Inspection Fee",
+      "Broker Fee",
+      "Municipal Fee",
+      "Service Charge",
+      "State Stamp"
     ],
     "premium.total": [
       "Total Charges",
       "Total",
       "Total Premium",
       "Total Annual Premium",
-      "Total Annual Payment"
+      "Total Annual Payment",
+      "Total Policy Cost"
     ],
     "producer.agency_name": [
       "Agent Information",
@@ -254,6 +278,13 @@
     "countersignature": {
       "$ref": "../common/common_model.json#/$defs/countersignature"
     },
+    "participating_insurers": {
+      "$ref": "../common/common_model.json#/$defs/participating_insurers"
+    },
+    "flood": {
+      "$ref": "#/$defs/FloodRatingTerms",
+      "description": "Flood rating facts no common block covers (LOB block)."
+    },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"
     },
@@ -262,6 +293,130 @@
     },
     "fideon:provenance": {
       "$ref": "../common/common_model.json#/$defs/provenance"
+    }
+  },
+  "$defs": {
+    "FloodRatingTerms": {
+      "type": "object",
+      "description": "LOB-local block (SPEC_21 4.2.4): the flood rating facts a flood declarations prints for the insured building and no common block covers (CHANGE_REQUESTS_flood.md CR-FL-03). The building's occupancy, construction, floors, year built and basement stay in buildings[]; the flood coverages and their limits stay in coverages[].",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "flood_zone": {
+          "$ref": "../common/common_model.json#/$defs/FieldValue",
+          "description": "Flood zone of the insured building as printed (FEMA flood insurance rate map zone, e.g. 'AE', 'X').",
+          "fideon:aliases": [
+            "Flood Zone",
+            "CURRENT FLOOD ZONE",
+            "Flood Risk"
+          ]
+        },
+        "elevator": {
+          "$ref": "../common/common_model.json#/$defs/BoolValue",
+          "description": "Whether the insured building has an elevator, as printed beside the flood zone.",
+          "fideon:aliases": [
+            "Elevator"
+          ]
+        },
+        "primary_residence": {
+          "$ref": "../common/common_model.json#/$defs/BoolValue",
+          "description": "Whether the insured building is the insured's primary residence (NFIP rating).",
+          "fideon:aliases": [
+            "Primary Residence"
+          ]
+        },
+        "first_floor_height": {
+          "$ref": "../common/common_model.json#/$defs/FieldValue",
+          "description": "Height of the first floor above the ground as printed, with its unit (NFIP rating).",
+          "fideon:aliases": [
+            "First Floor Height",
+            "First Floor Height (FFH)"
+          ]
+        },
+        "first_floor_height_method": {
+          "$ref": "../common/common_model.json#/$defs/FieldValue",
+          "description": "How the first floor height was determined, as printed (FEMA determined, tool, elevation certificate).",
+          "fideon:aliases": [
+            "Method Used for 1st Floor Height",
+            "Method Used to Determine FFH",
+            "Method Used to Determine First Floor Height",
+            "MOST FAVORABLE FFH METHOD"
+          ]
+        },
+        "base_flood_elevation": {
+          "$ref": "../common/common_model.json#/$defs/NumberValue",
+          "description": "The base flood elevation (BFE) of the insured building, in feet, as printed (2.2.0).",
+          "fideon:aliases": [
+            "Base Flood Elev"
+          ]
+        },
+        "lowest_floor_elevation": {
+          "$ref": "../common/common_model.json#/$defs/NumberValue",
+          "description": "The lowest floor elevation (LFE) of the insured building, in feet, as printed (2.2.0).",
+          "fideon:aliases": [
+            "Lowest Floor Elev"
+          ]
+        },
+        "elevation_difference": {
+          "$ref": "../common/common_model.json#/$defs/NumberValue",
+          "description": "The lowest floor elevation minus the base flood elevation, in feet, as printed ('LFE vs BFE: 0.16'). A printed non-numeric value ('Pre-FIRM') keeps its raw with parsed null (2.2.0).",
+          "fideon:aliases": [
+            "LFE vs BFE"
+          ]
+        },
+        "construction_date": {
+          "$ref": "../common/common_model.json#/$defs/DateValue",
+          "description": "Date of construction or substantial improvement of the insured building (NFIP rating; decides pre- or post-FIRM).",
+          "fideon:aliases": [
+            "Date of Const/Substantial Imp",
+            "Date of Construction"
+          ]
+        },
+        "replacement_cost_value": {
+          "$ref": "../common/common_model.json#/$defs/MoneyValue",
+          "description": "Replacement cost value of the insured building used to rate the flood policy.",
+          "fideon:aliases": [
+            "Replacement Cost Value",
+            "RCV Dwelling"
+          ]
+        },
+        "prior_claims_count": {
+          "$ref": "../common/common_model.json#/$defs/NumberValue",
+          "description": "Number of prior NFIP flood claims on the property, as printed.",
+          "fideon:aliases": [
+            "Prior NFIP Claims"
+          ]
+        },
+        "nfip_policy_number": {
+          "$ref": "../common/common_model.json#/$defs/FieldValue",
+          "description": "National Flood Insurance Program policy number printed beside the carrier's own policy number.",
+          "fideon:aliases": [
+            "NFIP Policy Number",
+            "NFIP POLICY #"
+          ]
+        },
+        "rate_category": {
+          "$ref": "../common/common_model.json#/$defs/FieldValue",
+          "description": "NFIP rate category as printed (e.g. the rating engine).",
+          "fideon:aliases": [
+            "Rate Category"
+          ]
+        },
+        "full_risk_premium": {
+          "$ref": "../common/common_model.json#/$defs/MoneyValue",
+          "description": "NFIP full-risk premium: the building, contents and ICC premium after the mitigation and CRS discounts, before the statutory discounts.",
+          "fideon:aliases": [
+            "Full-Risk Premium"
+          ]
+        },
+        "discounted_premium": {
+          "$ref": "../common/common_model.json#/$defs/MoneyValue",
+          "description": "NFIP discounted premium: the full-risk premium after the statutory discounts, before the fees and surcharges.",
+          "fideon:aliases": [
+            "Discounted Premium"
+          ]
+        }
+      }
     }
   }
 }

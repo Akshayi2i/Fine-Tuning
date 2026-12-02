@@ -5,15 +5,21 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.1.0 (29 November 2026, additive; source data Final / UAT I&K Final, 11 personal umbrella documents of 3 carriers):
+# printed-name aliases of PU_LIABILITY and PU_EXCESS_UM_UIM. Nothing is removed or renamed.
+# 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.1.0): aliases of PU_LIABILITY
+# (U.S. Underwriters via Johnson & Johnson). Common model 1.7.0. Nothing is removed or renamed.
 lob: personal_umbrella
-schema_version: 1.0.0
-common_model_version: 1.0.0
+schema_version: 1.2.0
+common_model_version: 1.7.0
 code_prefix: PU_
 codes:
 - code: PU_EXCESS_UM_UIM
   name: Excess uninsured / underinsured motorists
   aliases:
   - EXCESS UNINSURED/UNDERINSURED MOTORIST LIMIT
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - UNINSURED/UNDERINSURED MOTORISTS EXCESS
   default_limit_types:
   - other
   carriers: 1
@@ -29,7 +35,12 @@ codes:
   - Liability Limit
   - Liability Per Occurrence
   - Liability Per Occurrence*
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - EXCESS LIABILITY
+  # 29 November 2026 (corpus audit, second pass):
+  - Excess Comprehensive Personal Liability
+  - Company's Limits of Insurance
   default_limit_types:
   - per_occurrence
-  carriers: 2
+  carriers: 3
 shared_codes_used: []

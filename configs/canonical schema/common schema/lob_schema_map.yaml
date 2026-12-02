@@ -24,8 +24,8 @@
 #
 # TBD marks a value no source gives. Every TBD is listed under open_items at the end.
 
-version: "1.1.0"
-common_model_version: "1.5.0"
+version: "1.3.0"
+common_model_version: "1.7.0"
 
 lobs:
   - code: reinsurance
@@ -173,7 +173,7 @@ lobs:
     lob_code: OM
     routing_key: null
     coverage_code_prefix: OM_
-    blocks_used: [watercraft, drivers, rating_modifiers]
+    blocks_used: [watercraft, vehicles, drivers, rating_modifiers]
     seeds: available
     source_pdfs: {folder: boat, carriers: 3, files: 4}
     holdout_carrier: TBD
@@ -186,7 +186,7 @@ lobs:
     lob_code: OM
     routing_key: null
     coverage_code_prefix: OM_
-    blocks_used: [watercraft, drivers, rating_modifiers]
+    blocks_used: [watercraft, vehicles, drivers, rating_modifiers]
     seeds: available
     source_pdfs: {folder: boat, carriers: 3, files: 4}
     holdout_carrier: TBD
@@ -264,7 +264,7 @@ lobs:
     lob_code: DO            # DECISIONS_2026-10-19 row 34
     routing_key: do
     coverage_code_prefix: TBD
-    blocks_used: [claims_made_terms, insuring_agreements, locations]
+    blocks_used: [claims_made_terms, insuring_agreements, locations, underlying_insurance, countersignature, attachment]
     seeds: pending
     source_pdfs: {folder: do, carriers: 7, files: 9}
     holdout_carrier: TBD
@@ -283,7 +283,7 @@ lobs:
     lob_code: CY            # DECISIONS_2026-10-19 row 34
     routing_key: cyber
     coverage_code_prefix: TBD
-    blocks_used: [claims_made_terms, insuring_agreements, participating_insurers]
+    blocks_used: [claims_made_terms, insuring_agreements, participating_insurers, countersignature]
     seeds: pending
     source_pdfs: {folder: cyber, carriers: 5, files: 11}
     holdout_carrier: TBD
@@ -326,7 +326,7 @@ lobs:
     lob_code: TBD
     routing_key: flood
     coverage_code_prefix: TBD
-    blocks_used: [locations, buildings, countersignature]
+    blocks_used: [locations, buildings, countersignature, participating_insurers]
     seeds: pending
     source_pdfs: {folder: flood, carriers: 3, files: 34}
     holdout_carrier: TBD
@@ -356,7 +356,7 @@ lobs:
     lob_code: HO
     routing_key: home
     coverage_code_prefix: HO_
-    blocks_used: [locations, buildings, scheduled_items, rating_modifiers]
+    blocks_used: [locations, buildings, scheduled_items, rating_modifiers, countersignature, participating_insurers]
     seeds: available
     source_pdfs: {folder: home, carriers: 11, files: 37}
     holdout_carrier: TBD
@@ -412,7 +412,7 @@ lobs:
     lob_code: TBD
     routing_key: im
     coverage_code_prefix: TBD
-    blocks_used: [locations, scheduled_items, countersignature]
+    blocks_used: [locations, scheduled_items, countersignature, participating_insurers]
     seeds: pending
     source_pdfs: {folder: inmrc, carriers: 4, files: 10}
     holdout_carrier: TBD
@@ -442,7 +442,7 @@ lobs:
     lob_code: TBD
     routing_key: eo
     coverage_code_prefix: TBD
-    blocks_used: [claims_made_terms]
+    blocks_used: [claims_made_terms, countersignature]
     seeds: pending
     source_pdfs: {folder: eo, carriers: 5, files: 15}
     holdout_carrier: TBD
@@ -460,7 +460,7 @@ lobs:
     lob_code: TBD
     routing_key: pl
     coverage_code_prefix: PL_
-    blocks_used: [claims_made_terms]
+    blocks_used: [claims_made_terms, countersignature]
     seeds: pending
     source_pdfs: {folder: pl, carriers: 7, files: 31}
     holdout_carrier: TBD
@@ -542,7 +542,7 @@ lobs:
     lob_code: DF
     routing_key: null
     coverage_code_prefix: DF_
-    blocks_used: [locations, buildings, rating_modifiers]
+    blocks_used: [locations, buildings, rating_modifiers, rating_exposures]
     seeds: available
     source_pdfs: {folder: dfire, carriers: 4, files: 16}
     holdout_carrier: TBD
@@ -568,7 +568,7 @@ lobs:
     lob_code: BG            # DECISIONS_2026-10-19 row 34
     routing_key: null
     coverage_code_prefix: TBD
-    blocks_used: [locations, buildings, rating_exposures]
+    blocks_used: [locations, buildings, rating_exposures, countersignature, claims_made_terms]
     seeds: pending
     source_pdfs: {folder: bopgl, carriers: 5, files: 13}
     holdout_carrier: TBD
@@ -655,7 +655,7 @@ lobs:
     lob_code: PU
     routing_key: null
     coverage_code_prefix: PU_
-    blocks_used: [underlying_insurance, attachment, rating_modifiers]
+    blocks_used: [underlying_insurance, attachment, rating_modifiers, locations, rating_exposures]
     seeds: available
     source_pdfs: {folder: pumbr, carriers: 2, files: 4}
     holdout_carrier: TBD
@@ -697,7 +697,7 @@ lobs:
     lob_code: GL
     routing_key: gl
     coverage_code_prefix: GL_
-    blocks_used: [locations, rating_exposures, claims_made_terms, countersignature]
+    blocks_used: [locations, rating_exposures, claims_made_terms, countersignature, participating_insurers]
     seeds: pending
     source_pdfs: {folder: cgl, carriers: 11, files: 51}
     # gl.json 1.1.0 (8 October 2026) also reads the policy_CGL corpus (policy_CGL/<Carrier>/CGL/,
@@ -730,7 +730,7 @@ lobs:
     lob_code: PR
     routing_key: property
     coverage_code_prefix: PR_
-    blocks_used: [locations, buildings, rating_modifiers, countersignature]
+    blocks_used: [locations, buildings, rating_modifiers, countersignature, rating_exposures, participating_insurers]
     seeds: pending
     source_pdfs: {folder: prop, carriers: 3, files: 11}
     holdout_carrier: TBD
@@ -746,7 +746,7 @@ lobs:
     lob_code: UM
     routing_key: umbrella
     coverage_code_prefix: UM_
-    blocks_used: [underlying_insurance, attachment, countersignature]
+    blocks_used: [underlying_insurance, attachment, countersignature, locations]
     seeds: pending
     source_pdfs: {folder: cumbr, carriers: 3, files: 4}
     holdout_carrier: TBD

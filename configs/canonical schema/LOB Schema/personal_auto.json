@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - personal_auto (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for personal_auto (code PA, includes classic auto), composing common_model.json 1.0.0 by $ref: the envelope plus locations (garaging), vehicles, drivers and rating_modifiers. Built from all 20 personal auto seed golds of 9 carriers (Hagerty classic auto included) and the personal_auto and classic_auto registry YAMLs. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for personal_auto (code PA, includes classic auto), composing common_model.json 1.7.0 by $ref: the envelope plus locations (garaging), vehicles, drivers and rating_modifiers. Built from all 20 personal auto seed golds of 9 carriers (Hagerty classic auto included) and the personal_auto and classic_auto registry YAMLs. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "personal_auto",
   "fideon:lob_code": "PA",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.1.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 20 seed golds of 9 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.3.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 20 seed golds of 9 carriers; field list awaiting project-owner approval. 1.2.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): new codes PA_AGGREGATE_WORK_LOSS, PA_AGGREGATE_OTHER_NECESSARY_EXPENSES and PA_DISAPPEARING_DEDUCTIBLE; printed coverage names as aliases of existing codes (the New York no-fault sub-limits printed under PIP and additional PIP among them) and printed field captions in fideon:aliases. Nothing is removed or renamed. 1.3.0 (29 November 2026, additive; corpus audit, second pass): new code PA_ACCIDENT_FORGIVENESS (NYCM, Progressive) and composes common model 1.7.0.",
   "fideon:built_from": {
     "seed_golds": 20,
     "carriers": [
@@ -41,9 +41,12 @@
     "PA_ADDITIONAL_PIP",
     "PA_AGGREGATE_DEATH_BENEFITS",
     "PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE",
+    "PA_AGGREGATE_OTHER_NECESSARY_EXPENSES",
+    "PA_AGGREGATE_WORK_LOSS",
     "PA_AGREED_VALUE",
     "PA_ASSURANCE_PLUS",
     "PA_CUSTOMIZING",
+    "PA_DISAPPEARING_DEDUCTIBLE",
     "PA_EXCESS_EQUIPMENT",
     "PA_EXTENDED_NON_OWNED",
     "PA_EXTRAORDINARY_MEDICAL_BENEFITS",
@@ -75,7 +78,8 @@
     "X_TOWING",
     "X_UIM",
     "X_UM",
-    "X_VEHICLE_LIABILITY"
+    "X_VEHICLE_LIABILITY",
+    "PA_ACCIDENT_FORGIVENESS"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",
@@ -97,16 +101,22 @@
   "fideon:audit_rules_note": "Rules 1-4 are common_model.json fideon:default_audit_rules without the claims-made rule; five seeds print the term. The premium rule is evaluated only where premium items are printed.",
   "fideon:aliases": {
     "billing.account_number": [
-      "Your Account Number"
+      "Your Account Number",
+      "Client Number"
     ],
     "billing.due_date": [
       "Renewal Payment Due By"
+    ],
+    "billing.payment_plan": [
+      "Policy Pay Plan"
     ],
     "carrier.claims_phone": [
       "24-hour claim service",
       "Service and Claims",
       "To Report a Claim",
-      "To report a claim please call"
+      "To report a claim please call",
+      "For Claim Service",
+      "For Claim Service Call"
     ],
     "carrier.name": [
       "Insurance Provided By",
@@ -132,18 +142,27 @@
     ],
     "document.mailing_date": [
       "Date Mailed",
-      "Date of Mailing"
+      "Date of Mailing",
+      "Mailed"
     ],
     "document.print_date": [
       "PRINT DATE",
-      "Date Summary Printed"
+      "Date Summary Printed",
+      "Generated"
+    ],
+    "document.quote_number": [
+      "QUOTE #"
     ],
     "document.transaction_date": [
       "TRANSACTION DATE"
     ],
     "document.transaction_effective_date": [
       "TRANSACTION EFFECTIVE DATE",
-      "POLICY CHANGES MADE AS OF"
+      "POLICY CHANGES MADE AS OF",
+      "Renewal Effective Date",
+      "Transaction Effective",
+      "EFF DATE",
+      "Effective Date of Endorsement"
     ],
     "document.transaction_reason": [
       "Transaction Reason Description",
@@ -161,7 +180,21 @@
     "drivers[].name": [
       "Driver(s)",
       "Drivers",
-      "Drivers and household residents"
+      "Drivers and household residents",
+      "Household Drivers",
+      "Operator(s) and Household Member(s)",
+      "Excluded Person(s)",
+      "Driver Summary",
+      "DRIVER AND HOUSEHOLD MEMBER INFORMATION",
+      "DRIVER INFORMATION"
+    ],
+    "interested_parties[].name": [
+      "Lienholder/Lease Company",
+      "LIENHOLDER INFORMATION",
+      "Interest Information",
+      "Lienholder/Loss Payees Information",
+      "Additional Interests",
+      "ADDITIONAL INTERESTS AND LOSS PAYEES"
     ],
     "locations[].address.county": [
       "County Name"
@@ -186,12 +219,15 @@
       "NAMED INSURED",
       "1. Named Insured",
       "APPLICANT NAME AND ADDRESS",
-      "INSURED NAME"
+      "INSURED NAME",
+      "Insured Name and Address",
+      "Named Insured and Address"
     ],
     "policy.effective_date": [
       "Effective Date",
       "Policy Period",
-      "EFFECTIVE DATE"
+      "EFFECTIVE DATE",
+      "Policy Term"
     ],
     "policy.expiration_date": [
       "Expiration Date",
@@ -201,14 +237,16 @@
     "policy.original_inception_date": [
       "INCEPTION DATE",
       "Inception Date",
-      "Protected Since"
+      "Protected Since",
+      "Valued customer since"
     ],
     "policy.policy_number": [
       "Policy Number",
       "POLICY NUMBER",
       "Policy #",
       "Your Policy Number",
-      "POLICY #"
+      "POLICY #",
+      "Your Auto Policy Number"
     ],
     "policy.policy_type": [
       "POLICY TYPE"
@@ -222,14 +260,26 @@
     ],
     "premium.change": [
       "Quoted Pro-rated Premium Amount",
-      "Total return premium"
+      "Total return premium",
+      "TOTAL RETURN POLICY PREMIUM"
+    ],
+    "premium.discounts[].amount": [
+      "Discount if paid in full",
+      "Total Savings",
+      "Your Total Savings Reflected in Your Total Premium"
+    ],
+    "premium.surcharges[].amount": [
+      "Surcharges/Experience Modification",
+      "Total Surcharges per Vehicle"
     ],
     "premium.taxes_fees[].amount": [
       "MVLE Fee",
       "Motor Vehicle Law Enforcement Fee",
       "Mandatory New York Law Enforcement Fee",
       "Motor Vehicle Law Enforcement Fee (MVLE Fee)",
-      "Motor vehicle law enforcement fee"
+      "Motor vehicle law enforcement fee",
+      "DMV FEE",
+      "NEW YORK MOTOR VEHICLE LAW ENFORCEMENT FEE"
     ],
     "premium.total": [
       "TOTAL PREMIUM",
@@ -238,12 +288,19 @@
       "Total Premium for this Policy",
       "TERM AMOUNT",
       "Total 6 Month Policy Premium (All Vehicles)",
-      "Total 6 month policy premium and fees"
+      "Total 6 month policy premium and fees",
+      "TOTAL ANNUAL AUTO PREMIUM",
+      "Total Premium for the Policy Period",
+      "Quoted Premium Amount"
     ],
     "producer.agency_name": [
       "Agent Name and Address",
       "YOUR AGENT IS",
-      "Your agency is"
+      "Your agency is",
+      "AGENT OR BROKER",
+      "Your Agency's Name and Address",
+      "AGENCY NAME AND ADDRESS",
+      "Your representative is"
     ],
     "producer.phone": [
       "Agent Telephone Number",
@@ -261,6 +318,14 @@
     "vehicles[].body_type": [
       "Vehicle Type"
     ],
+    "vehicles[].class_code": [
+      "Class Code"
+    ],
+    "vehicles[].garaging_address": [
+      "Garaging Address Information",
+      "Location of Vehicle",
+      "VEHICLE GARAGING INFORMATION"
+    ],
     "vehicles[].make": [
       "Make"
     ],
@@ -273,17 +338,38 @@
       "COLL SYMBOL",
       "CSL SYMBOL",
       "MP SYMBOL",
-      "OTC SYMBOL"
+      "OTC SYMBOL",
+      "Com/Col Sym",
+      "Symbol (Other Than Collision)",
+      "Symbol (Collision)",
+      "Symbol (Combined Single Limit)",
+      "Symbol (Bodily Injury)",
+      "Symbol (Property Damage)",
+      "Symbol (PIP)",
+      "Symbol (Med Pay)",
+      "PD SYMBOL",
+      "PIP SYMBOL",
+      "Vehicle Symbol"
+    ],
+    "vehicles[].total_premium": [
+      "VEHICLE PREMIUM",
+      "TOTAL VEHICLE PREMIUM",
+      "Vehicle Totals",
+      "Premium by Vehicle"
     ],
     "vehicles[].use": [
-      "Primary use of the vehicle"
+      "Primary use of the vehicle",
+      "Use of Vehicle"
     ],
     "vehicles[].vehicle_number": [
       "VEH",
-      "VEHICLE"
+      "VEHICLE",
+      "VEH NUM"
     ],
     "vehicles[].vin": [
-      "VIN"
+      "VIN",
+      "Identification Number",
+      "Vehicle ID Number"
     ],
     "vehicles[].year": [
       "Year"

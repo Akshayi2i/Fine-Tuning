@@ -92,7 +92,7 @@ A policy states coverage that is in force. It is a layered document, and the lay
 # ---- user turn: the window's pages (each image, then `<page N of M>` and its text), then the request ----
 
 # Request: Schedules
-Read the pages above for these top-level keys only: `coverages`, `deductibles`, `interested_parties`, `underlying_insurance` and `additional_fields`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
+Read the pages above for these top-level keys only: `coverages`, `deductibles`, `interested_parties`, `underlying_insurance`, `locations`, `rating_exposures` and `additional_fields`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
 These parts of the schema are read by other requests and are not listed here: `document`, `carrier`, `producer`, `named_insured`, `policy`, `lob_parts`, `premium`, `billing` and `forms_and_endorsements`. A value that belongs under one of them is read there: leave it out here, and never write it under the additional fields. A value printed with an entry listed here is still written in that entry's own field, though it is also read elsewhere: `form_refs`.
 
 ## Fields
@@ -101,10 +101,13 @@ coverages: [Coverage] - Every coverage and every limit.
 deductibles: [Deductible] - Deductibles that apply across coverages or perils.
 interested_parties: [InterestedParty]
 underlying_insurance: [UnderlyingPolicy]
+locations: [Location]
+rating_exposures: [RatingExposure]
 additional_fields: [AdditionalField] - Every printed value that no field of the schema is defined for.
 Coverage
   coverage_code: CoverageCode - What the coverage covers, as one of the listed codes. Policy comparison aligns coverages by it.
   coverage_name: text - As printed.
+  applies_to: [string] - unit_ids this element applies to; empty or omitted = the whole policy (or the whole part).
   included: included - Whether the coverage is included, excluded or not purchased.
   limits: [Limit] - Limits of the coverage.
   deductibles: [Deductible] - Deductibles that apply to this coverage only.
@@ -118,6 +121,10 @@ Coverage
   extended_period: text - Extended period of indemnity or extended business income days, as printed.
   qualifier: text - Printed qualifier of the coverage row that has no typed home ('/48 HOURS', 'per day').
   inflation_guard_percent: percent - Inflation guard percentage that applies to the coverage.
+  cause_of_loss: text - Causes-of-loss form or basis that applies to this coverage (Special, Broad, Basic; a form number) when coverages of one building print different forms.
+  pending_prior_litigation_date: date - Pending or prior litigation date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  retroactive_date: date - Retroactive date of this coverage part when printed per part (claims_made_terms holds the policy-level date).
+  continuity_date: date - Continuity date of this coverage part when printed per part.
 Deductible - A deductible, inside a coverage or in the top-level deductibles[] when it applies across coverages or perils.
   deductible_type: DeductibleType - Kind of deductible.
   amount: money - Amount of a flat deductible.
@@ -125,7 +132,10 @@ Deductible - A deductible, inside a coverage or in the top-level deductibles[] w
   percentage_basis: text - What the percentage is of, as printed (e.g. a named coverage's limit).
   peril: text - Peril the deductible applies to (wind/hail, hurricane, all other perils).
   applies_to_coverages: [CoverageCode] - coverage_codes it applies to (top-level deductibles only).
+  applies_to: [string] - unit_ids this element applies to; empty or omitted = the whole policy (or the whole part).
   description: text - Printed wording of a deductible that has no amount ('Property Deductible' when the deductible is the policy's other deductible).
+  aggregate_amount: money - Aggregate cap of a per-claim deductible or retention for the policy period.
+  waived_above: money - Loss amount above which the deductible is waived.
 InterestedParty
   role: one of mortgagee|loss_payee|additional_insured|lienholder|certificate_holder|additional_interest|other - Role of the party.
   rank: number - 1 for first mortgagee, 2 for second...
@@ -133,6 +143,7 @@ InterestedParty
   address: Address - Address of the interested party.
   loan_number: text - Loan or account number with the interested party.
   is_payor: yesno - True when this party pays the premium (escrow billing).
+  applies_to: [string] - unit_ids this element applies to; empty or omitted = the whole policy (or the whole part).
   description: text - Printed note about the party's interest or the property it is for ('Escrow Billed', 'Description of Property: ...').
   party_type: text - The interest or designation as printed beside the party ('Lessor of Premises', 'Vendors', 'Interest Type').
 UnderlyingPolicy
@@ -143,6 +154,36 @@ UnderlyingPolicy
   limits: [UnderlyingLimit] - Limits of the underlying policy.
   effective_date: date - Date the underlying policy starts.
   expiration_date: date - Date the underlying policy ends.
+  retroactive_date: date - Retroactive date of a scheduled underlying policy written on a claims-made basis.
+  coverage_trigger: coveragetrigger - Occurrence or claims-made basis of the scheduled underlying policy.
+  retention: money - Deductible or retention of the underlying policy as the schedule prints it.
+  attachment_point: money - Amount the underlying (excess) layer sits above, printed per layer.
+  minimum_required: yesno - True when the entry states minimum underlying limits the insured must maintain rather than a scheduled underlying policy (CR-PU-01).
+Location
+  unit_id: id - Identifier of this entry, unique in the document: its kind's prefix and its position in printed order, from 1 (e.g. 'loc_1', 'veh_2'). Never printed; other entries refer to it.
+  location_number: number - Location number as printed on the schedule.
+  address: Address - Address of the premises. A vehicle's printed garaging ZIP or state is recorded as a location whose address holds it; vehicles[].garaging_location_ref points to it.
+  territory: text - Rating territory or zone.
+  protection_class: text - Fire protection class of the premises.
+  fire_district: text - Fire district or fire protection area the premises fall in.
+  insured_interest: text - The insured's interest in the premises: Owner, Deeded owner, Tenant, LLC member...
+  distance_to_fire_station: text - Distance to the responding fire station.
+  distance_to_hydrant: text - Distance to the nearest fire hydrant.
+  location_label: text - Location number as printed when it is not a plain number ('2-6', '1-0').
+RatingExposure
+  state: state - State of the exposure, two-letter USPS code in `v`.
+  location_ref: string - unit_id of the locations[] element this belongs to.
+  class_code: text - Rating classification code (GL, WC or auto class).
+  class_description: text - Description of the rating classification.
+  exposure_basis: text - Payroll, sales, units, area, receipts...
+  exposure_amount: number - Rating exposure (payroll, sales, units, area or receipts).
+  rate: number - Rate applied to the exposure.
+  rate_basis: text - Per $100 of payroll, per $1,000 of sales...
+  premium: money - Premium for the exposure line.
+  rating_component: one of premises_operations|products_completed_operations - Which printed rating column this row holds, when the schedule prints a rate and premium per classification for premises-operations ('All Other') and for products-completed operations ('Pr/Co'): one row per column, with the same class_code, class_description and location_ref.
+  exposure_qualifier: text - Qualifier printed with the rating basis, as printed (whose payroll or which receipts it counts).
+  schedule_number: text - Schedule number the classification is printed under, as printed.
+  change_kind: one of add|change|prior|delete - On a change document: whether the row adds a classification, changes it, restates the prior value or deletes it.
 AdditionalField - A printed value that no field of the schema is defined for.
   label: string - The printed label, verbatim.
   value: text - The value the label introduces, as printed.
@@ -175,9 +216,10 @@ included: one of included|excluded|not_purchased - Whether the coverage applies 
 money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'); whether the coverage applies is recorded in `included`.
 valuation: one of replacement_cost|actual_cash_value|agreed_value|stated_amount|other - Valuation basis. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 percent: number - A percentage. `v` is a number: 5% -> 5.
+date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 number: number - A count, year or measurement. `v` is a number.
 yesno: boolean - A yes/no fact. `r` is the printed mark or wording ('X', 'Yes', 'Included').
-date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
+coveragetrigger: one of occurrence|claims_made|claims_made_and_reported|not_applicable - Coverage trigger. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 state: string - A US state or territory. `v` is the two-letter USPS code ('New York' -> 'NY').
 zip: string - A US ZIP code. `v` is 5 digits or ZIP+4 ('12180-1234').
 

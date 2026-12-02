@@ -19,6 +19,26 @@ def no_window_overlap(monkeypatch):
     monkeypatch.setattr(common.schema_sections, "run_overlap", lambda lob=None: 0)
 
 
+@pytest.fixture
+def three_page_schedule_windows(monkeypatch):
+    """Schedule (``arrays``) windows of three pages, as the window-boundary
+    fixtures (``fixtures/schema2/personal_auto_6page.json``) were laid out for.
+
+    The page capacity follows from the schema's size: common model 1.7.0
+    (2026-12-02) made personal_auto's schedule window two pages in the standard
+    format. What these tests check - a row split at a boundary, a link to a row
+    another window holds - does not depend on that number.
+    """
+    import contracts.window_sizing
+
+    real = contracts.window_sizing.pages_per_extraction_call
+
+    def capacity(doc_type, acord_form=None, lob=None, sections=None, **kwargs):
+        return 3 if sections == "arrays" else real(doc_type, acord_form, lob, sections, **kwargs)
+
+    monkeypatch.setattr(contracts.window_sizing, "pages_per_extraction_call", capacity)
+
+
 @pytest.fixture(autouse=True)
 def _no_gate_cache(monkeypatch):
     """The gate keeps its readings on the pod's volume so a stopped run can resume. A test must not leave them

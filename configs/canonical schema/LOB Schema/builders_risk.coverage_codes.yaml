@@ -7,9 +7,11 @@
 # model's shared codes (shared: true). The ordinance or law parts the supplemental declarations print on their own
 # rows (undamaged portion, demolition cost, increased cost of construction) have BR_OL_ codes.
 # carriers: how many of the bldrk carrier folders print one of the code's names (0 = a legacy-schema field only).
+# 3.3.0 (29 November 2026, additive): field aliases only (producer field office captions of the Zurich declarations); the code list is
+# unchanged.
 lob: builders_risk
-schema_version: 3.2.0
-common_model_version: 1.5.0
+schema_version: 3.3.0
+common_model_version: 1.6.0
 code_prefix: BR_
 codes:
 - code: BR_BUILDING_UNDER_CONSTRUCTION

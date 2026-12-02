@@ -5,9 +5,13 @@
 # lines uses its X_ code (common_model.json fideon:shared_coverage_codes); shared: true marks those.
 # carriers: how many of the line's carriers print the coverage. replaces_draft_codes: codes used by the
 # engine-test seed golds for the same coverage; those golds are re-coded at seed review (see CHANGELOG).
+# 1.1.0 (29 November 2026, additive; source data Final / UAT I&K Final): new code MC_AGGREGATE_PEDESTRIAN_NO_FAULT_BENEFITS and
+# the no-fault sub-limits printed under pedestrian PIP as aliases of MC_PEDESTRIAN_PIP.
+# 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.6.0; common model 1.7.0): new codes
+# MC_ACCIDENT_FORGIVENESS and MC_DISAPPEARING_DEDUCTIBLE (All State).
 lob: motorcycle
-schema_version: 1.0.0
-common_model_version: 1.0.0
+schema_version: 1.2.0
+common_model_version: 1.7.0
 code_prefix: MC_
 codes:
 - code: MC_ACCESSORIES
@@ -20,6 +24,34 @@ codes:
   - per_occurrence
   - other
   carriers: 3
+# 29 November 2026 (corpus audit, second pass): new code.
+- code: MC_ACCIDENT_FORGIVENESS
+  name: Accident forgiveness
+  aliases:
+  - Accident Waiver Enhancement
+  default_limit_types: []
+  carriers: 1
+  note: No limit; presence goes in included and a printed level (e.g. LEVEL B) in qualifier. As PA_ACCIDENT_FORGIVENESS
+    is for personal auto.
+# 29 November 2026 (source data Final / UAT I&K Final): new code.
+- code: MC_AGGREGATE_PEDESTRIAN_NO_FAULT_BENEFITS
+  name: Aggregate pedestrian no-fault benefits available
+  aliases:
+  - Aggregate Pedestrian No-Fault Benefits
+  default_limit_types:
+  - aggregate
+  carriers: 1
+  note: The aggregate no-fault limit printed under pedestrian PIP, as PA_AGGREGATE_NO_FAULT_BENEFITS_AVAILABLE is for personal auto; shared code requested (X_AGGREGATE_NO_FAULT_BENEFITS).
+# 29 November 2026 (corpus audit, second pass): new code.
+- code: MC_DISAPPEARING_DEDUCTIBLE
+  name: Disappearing / diminishing deductible (safe driving deductible reward)
+  aliases:
+  - Safe Driving Deductible Reward
+  default_limit_types:
+  - other
+  carriers: 1
+  note: Printed 'INCLUDED' (included) or with the accrued credit (a limit of type other). As PA_DISAPPEARING_DEDUCTIBLE
+    is for personal auto and OM_DISAPPEARING_DEDUCTIBLE for boat.
 - code: MC_GUEST_LIABILITY
   name: Guest Liability
   aliases:
@@ -53,6 +85,10 @@ codes:
   aliases:
   - Mandatory Pedestrian Personal Injury Protection
   - PEDESTRIAN PIP
+  # 29 November 2026 (source data Final / UAT I&K Final):
+  - Death Benefit
+  - Maximum Monthly Work Loss
+  - Other Reasonable & Necessary Expenses (per day)
   default_limit_types:
   - aggregate
   - per_person

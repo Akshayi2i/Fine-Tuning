@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fideon canonical schema - personal_umbrella (policy_check)",
-  "description": "SPEC_21 section 4 canonical schema for personal_umbrella (code PU), composing common_model.json 1.0.0 by $ref: the envelope plus underlying_insurance. Built from all 4 personal umbrella seed golds of 2 carriers and the line's registry YAMLs. No LOB block.",
+  "description": "SPEC_21 section 4 canonical schema for personal_umbrella (code PU), composing common_model.json 1.7.0 by $ref: the envelope plus underlying_insurance, locations and rating_exposures. Built from all 4 personal umbrella seed golds of 2 carriers and the line's registry YAMLs. No LOB block.",
   "fideon:doc_type": "policy_check",
   "fideon:lob": "personal_umbrella",
   "fideon:lob_code": "PU",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.0.0",
-  "fideon:common_model_version": "1.1.0",
-  "fideon:status": "SPEC_21 Phase 2 schema, built from 4 seed golds of 2 carriers; field list awaiting project-owner approval",
+  "fideon:schema_version": "1.2.0",
+  "fideon:common_model_version": "1.7.0",
+  "fideon:status": "SPEC_21 Phase 2 schema, built from 4 seed golds of 2 carriers; field list awaiting project-owner approval 1.1.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 11 personal umbrella documents of 3 carriers): the common locations and rating_exposures blocks (the residences and exposure counts NYCM and Plymouth print, CR-PU-02), printed-label aliases of envelope, underlying-insurance and exposure fields, and aliases of PU_LIABILITY and PU_EXCESS_UM_UIM; nothing is removed or renamed. 1.2.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): aliases of PU_LIABILITY (U.S. Underwriters); common model 1.7.0; nothing is removed or renamed.",
   "fideon:built_from": {
     "seed_golds": 4,
     "carriers": [
@@ -20,7 +20,9 @@
     ]
   },
   "fideon:blocks_used": [
-    "underlying_insurance"
+    "underlying_insurance",
+    "locations",
+    "rating_exposures"
   ],
   "fideon:lob_block": "None. Every concept the seeds print has a home in the envelope or a common-model building block (SPEC_21 4.2.4).",
   "fideon:coverage_codes_file": "personal_umbrella.coverage_codes.yaml",
@@ -48,6 +50,9 @@
   ],
   "fideon:audit_rules_note": "Rules 1-4 are common_model.json fideon:default_audit_rules without the claims-made rule; NYCM prints the term.",
   "fideon:aliases": {
+    "billing.payment_plan": [
+      "Policy Pay Plan"
+    ],
     "carrier.claims_phone": [
       "To Report a Claim"
     ],
@@ -71,16 +76,25 @@
     "document.transaction_type": [
       "Transaction Type"
     ],
+    "lob_parts[].coverage_part_form": [
+      "Basic Form"
+    ],
+    "locations[].address.county": [
+      "County Name"
+    ],
     "named_insured.primary_name": [
       "Named Insured",
-      "Named Insured and Address"
+      "Named Insured and Address",
+      "Name and address of Insured"
     ],
     "policy.effective_date": [
       "Effective Date",
-      "Policy Effective Date"
+      "Policy Effective Date",
+      "Policy period"
     ],
     "policy.expiration_date": [
-      "Expiration Date"
+      "Expiration Date",
+      "Policy period"
     ],
     "policy.original_inception_date": [
       "Inception Date",
@@ -95,9 +109,39 @@
     "premium.change": [
       "Total return premium"
     ],
+    "premium.surcharges[].amount": [
+      "NJ Property-Liability Guaranty Association Surcharge"
+    ],
     "premium.total": [
       "TOTAL PREMIUM",
       "Total Policy Premium"
+    ],
+    "producer.address": [
+      "Agency Address"
+    ],
+    "producer.agency_name": [
+      "Agency Information"
+    ],
+    "rating_exposures[].exposure_amount": [
+      "Count"
+    ],
+    "rating_exposures[].exposure_basis": [
+      "Included Risk(s)"
+    ],
+    "underlying_insurance[].carrier_name": [
+      "INSURANCE COMPANY",
+      "Carrier"
+    ],
+    "underlying_insurance[].coverage_name": [
+      "Policy Type"
+    ],
+    "underlying_insurance[].limits[].amount": [
+      "LIABILITY LIMIT",
+      "PROPERTY DAMAGE"
+    ],
+    "underlying_insurance[].policy_number": [
+      "POLICY NUMBER",
+      "Policy #"
     ]
   },
   "type": "object",
@@ -149,6 +193,12 @@
     },
     "underlying_insurance": {
       "$ref": "../common/common_model.json#/$defs/underlying_insurance"
+    },
+    "locations": {
+      "$ref": "../common/common_model.json#/$defs/locations"
+    },
+    "rating_exposures": {
+      "$ref": "../common/common_model.json#/$defs/rating_exposures"
     },
     "additional_fields": {
       "$ref": "../common/common_model.json#/$defs/additional_fields"

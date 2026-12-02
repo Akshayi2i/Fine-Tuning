@@ -130,7 +130,7 @@ def test_a_sliced_key_resolves_its_file_on_the_base():
     assert schemas.slice_of("policy:gl") is None
 
     # A self-contained file's version, and a common-model bundle's.
-    for lob, version in (("equipment_breakdown", "1.5.0"), ("gl", f"3.3.0+common.{_COMMON_VERSION}")):
+    for lob, version in (("equipment_breakdown", "1.5.0"), ("gl", f"3.5.0+common.{_COMMON_VERSION}")):
         for group in groups_for(lob):
             assert schemas.schema_version("policy", None, lob, group) == version
             assert schemas.is_canonical("policy", None, lob)
@@ -246,7 +246,12 @@ COMMON_MODEL_LINES = (
 )
 
 
-@pytest.mark.parametrize("lob", COMMON_MODEL_LINES)
+#: Homeowners composes the countersignature and participating-insurers blocks since
+#: its 1.4.0 (common model 1.7.0, 2026-12-02): they are what its remainder reads.
+THREE_GROUP_LINES = tuple(lob for lob in COMMON_MODEL_LINES if lob != "homeowners")
+
+
+@pytest.mark.parametrize("lob", THREE_GROUP_LINES)
 def test_a_common_model_line_is_read_in_three_groups(lob):
     # Declarations, schedules, and the forms list as a job of its own (decision
     # 2026-10-23). No line block, so the remainder holds nothing and is never
@@ -254,6 +259,20 @@ def test_a_common_model_line_is_read_in_three_groups(lob):
     assert groups_for(lob) == ("decl", "arrays", "forms")
     assert sections_for("forms", lob) == ("forms_and_endorsements",)
     assert sections_for("lineblk", lob) == ()
+    for group in groups_for(lob):
+        for section in sections_for(group, lob):
+            assert not section.startswith("fideon:") and section != "text_sections"
+
+
+@pytest.mark.parametrize("lob,blocks", [
+    ("homeowners", {"countersignature", "participating_insurers"}),
+    ("bopgl", {"claims_made_terms", "countersignature"}),
+])
+def test_a_line_that_gained_its_own_blocks_reads_them_in_the_remainder(lob, blocks):
+    """Blocks a line newly composes, and no other group names, are asked for in
+    `lineblk` - not dropped - which is what defining it as the remainder is for."""
+    assert groups_for(lob) == ("decl", "arrays", "forms", "lineblk")
+    assert set(sections_for("lineblk", lob)) == blocks
     for group in groups_for(lob):
         for section in sections_for(group, lob):
             assert not section.startswith("fideon:") and section != "text_sections"
@@ -326,10 +345,12 @@ def test_a_common_model_group_keeps_its_task_and_page_rule():
 
 def test_general_liability_reads_its_forms_and_its_own_blocks_apart():
     """The forms list is a job of its own; what is left of general liability's
-    schema - its claims-made terms and countersignature - is the remainder's."""
+    schema - its claims-made terms, countersignature and (since gl 3.5.0, common
+    model 1.7.0) participating insurers - is the remainder's."""
     assert groups_for("gl") == ("decl", "arrays", "forms", "lineblk")
     assert sections_for("forms", "gl") == ("forms_and_endorsements",)
-    assert set(sections_for("lineblk", "gl")) == {"claims_made_terms", "countersignature"}
+    assert set(sections_for("lineblk", "gl")) == {
+        "claims_made_terms", "countersignature", "participating_insurers"}
 
 
 def test_a_group_off_the_common_model_profile_keeps_its_task_and_page_rule():
