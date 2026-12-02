@@ -714,10 +714,14 @@ class EvalReport:
         scores = self.per_document_scores().get(SERVED_FIELD_MATCH, {})
         weights = self.per_document_weights().get(SERVED_FIELD_MATCH, {})
         ids = sorted(scores)
+        # Real test policies per line, so the preview reflects the real-policy floor the gate applies (FT-02).
+        document_lines = self.per_document_lines()
+        rp_by_line = dict(Counter(str(document_lines.get(d) or "unknown") for d in ids)) if ids else None
         evidence = tier_evidence(
             # As the gate reads it back from this report: rounded to 4 places.
             {} if point is None else {SERVED_FIELD_MATCH: round(point, 4)},
             ([scores[d] for d in ids], [weights.get(d, 1.0) for d in ids]) if ids else None,
+            real_policies_by_line=rp_by_line,
         ).as_dict()
         evidence["tier_if_gate_passes"] = evidence.pop("tier")
         evidence["tier_confidence_if_gate_passes"] = evidence.pop("tier_confidence")

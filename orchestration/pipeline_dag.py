@@ -2936,6 +2936,26 @@ def served_document_scores(
     return ([float(scores[d]) for d in ids], [float(weights.get(d) or 1.0) for d in ids])
 
 
+def real_policies_by_line(ctx: StageContext) -> dict[str, int] | None:
+    """``{line: real test policies}`` from the candidate's eval report (its
+    ``per_document`` served scores grouped by ``per_document_lines``): how many
+    real test policies each line of business has, for the real-policy floor
+    (``gating.tier_evidence``, FT-02 / decision 2026-11-25 review S7). ``None``
+    when the report or its per-document served scores are missing - the floor,
+    set or not, then binds nothing here."""
+    from collections import Counter
+
+    from evaluation.gating import SERVED_FIELD_MATCH
+
+    key = paths.eval_report(ctx.out_version, scope=ADAPTER.name)
+    report = ctx.client.read_json(key) if ctx.client.exists(key) else {}
+    scores = (report.get("per_document") or {}).get(SERVED_FIELD_MATCH) or {}
+    if not scores:
+        return None
+    lines = report.get("per_document_lines") or {}
+    return dict(Counter(str(lines.get(source) or "unknown") for source in scores))
+
+
 def line_evidence(
     ctx: StageContext, parent_run_id: str, warnings: list[str] | None = None,
 ) -> tuple[Any, str | None]:
@@ -3188,6 +3208,9 @@ def stage_evaluation_gate(ctx: StageContext) -> StageResult:
     # The candidate's per-document served field match: the tier's lower bound
     # is bootstrapped from it (decision 2026-10-26).
     served = served_document_scores(ctx, warnings=pairing)
+    # Real test policies per line, for the real-policy floor (FT-02): a line below
+    # a set floor cannot be production. Unset floor leaves the tier unchanged.
+    rp_by_line = real_policies_by_line(ctx)
     result = promotion_gate(
         candidate,
         baseline,
@@ -3205,6 +3228,7 @@ def stage_evaluation_gate(ctx: StageContext) -> StageResult:
         line_evidence_missing=line_missing,
         override=ctx.gate_override,
         served_documents=served,
+        real_policies_by_line=rp_by_line,
     )
 
     # `gate_decision`, not `eval_report`. Writing here used to clobber the

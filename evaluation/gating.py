@@ -764,6 +764,7 @@ def promotion_gate(
     warnings: Sequence[str] | None = None,
     baseline_not_comparable: str | None = None,
     served_documents: ServedDocuments | None = None,
+    real_policies_by_line: Mapping[str, int] | None = None,
 ) -> GateResult:
     """Decide whether a candidate release may be promoted.
 
@@ -983,7 +984,8 @@ def promotion_gate(
         )
     result.passed = not result.blocking_reasons
     result.tier_evidence = tier_evidence(
-        candidate_metrics, served_documents, small_eval_set=small_eval_set, passed=result.passed)
+        candidate_metrics, served_documents, small_eval_set=small_eval_set, passed=result.passed,
+        real_policies_by_line=real_policies_by_line)
     result.tier = result.tier_evidence.tier
     log.info("%s", result.report())
     return result
@@ -1086,6 +1088,7 @@ def tier_evidence(
     *,
     small_eval_set: bool = False,
     passed: bool = True,
+    real_policies_by_line: Mapping[str, int] | None = None,
 ) -> TierEvidence:
     """The tier of a release, and what it rests on (decision 2026-10-26).
 
@@ -1102,8 +1105,22 @@ def tier_evidence(
     ``tier_confidence`` qualifies a production tier: ``confirmed`` when the
     lower bound itself reaches :data:`CONFIRMED_LOWER_BOUND`, ``unconfirmed``
     when only the point estimate does.
+
+    ``real_policies_by_line`` is ``{line: real test policies}`` (FT-02). When the
+    user has set a real-policy floor (:func:`real_test_policy_floor`, config
+    ``FIDEON_REAL_TEST_POLICY_FLOOR``), a line with fewer than the floor cannot be
+    reported at production tier: each short line is named as a reason, which caps
+    the tier at INTERIM. While the floor is unset (the default) this adds nothing,
+    so the tier is decided exactly as before (decision 2026-11-25 review S7).
     """
     reasons: list[str] = []
+    floor = real_test_policy_floor()
+    if floor is not None and real_policies_by_line:
+        for line, count in sorted(real_policies_by_line.items()):
+            if count < floor:
+                reasons.append(
+                    f"line {line} has {count} real test policy(ies), below the floor of {floor} "
+                    "(FIDEON_REAL_TEST_POLICY_FLOOR): not enough to call it production")
     point = metrics.get(SERVED_FIELD_MATCH)
     point = float(point) if _finite(point) else None
     scores, weights = _served_scores(served_documents)
@@ -1136,10 +1153,12 @@ def tier_evidence(
 
 
 def release_tier(metrics: dict[str, Any], *, small_eval_set: bool = False,
-                 served_documents: ServedDocuments | None = None) -> str:
+                 served_documents: ServedDocuments | None = None,
+                 real_policies_by_line: Mapping[str, int] | None = None) -> str:
     """``production`` or ``interim`` for a release that passed the gate
     (:func:`tier_evidence`, which says why)."""
-    return str(tier_evidence(metrics, served_documents, small_eval_set=small_eval_set).tier)
+    return str(tier_evidence(metrics, served_documents, small_eval_set=small_eval_set,
+                             real_policies_by_line=real_policies_by_line).tier)
 
 
 def _block(result: GateResult, gate: str, reason: str) -> None:
