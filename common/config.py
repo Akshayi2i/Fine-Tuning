@@ -222,6 +222,14 @@ def served_mineru() -> dict[str, str]:
     return {"version": str(block["version"]), "tier": str(block["tier"])}
 
 
+def ocr_release_exceptions() -> list[dict[str, Any]]:
+    """The releases served under the pin although another MinerU read their corpus
+    (configs/shared/ocr.yaml ``serve_releases_trained_on_other_ocr``; none when unset):
+    each ``{release_id, trained_on: {mineru_version, mineru_tier}, served_with: {version, tier}}``."""
+    entries = load_yaml(SHARED_OCR_CONFIG).get("serve_releases_trained_on_other_ocr") or []
+    return [dict(entry) for entry in entries if isinstance(entry, dict)]
+
+
 def ocr_every_page() -> bool:
     """Whether MinerU reads every page by OCR, a PDF with a text layer too
     (configs/shared/ocr.yaml ``read_every_page_by_ocr``; off when unset), for the

@@ -37,3 +37,21 @@ served_mineru:
 # records it, a corpus read the other way is refused, and serving refuses a
 # release trained under the other setting (scripts.served_adapter.assert_ocr_pin).
 read_every_page_by_ocr: true
+
+# Releases SERVED under this pin although another MinerU read their corpus.
+# Decision 2026-12-02 (user: "B, switch now without the check"): production
+# moves to 4.2.3 standard now, with v4. Production reads a policy's page
+# IMAGES (serving.fields_first, image_only); MinerU's text checks the values
+# (serving.printed_values) and fills text_sections, so the model's input is the
+# same under either MinerU. NOT MEASURED for these releases: accuracy (the
+# printed-values check reads other text), speed against the 2-minute target,
+# and GPU memory beside the model on one H100.
+#
+# An entry holds for exactly that release, trained on exactly that reading,
+# served at exactly the pin it names - a later pin change does not carry it.
+# Serving only (the Azure worker's cold start, scripts/served_adapter, promote):
+# a training corpus is still held to the pin itself.
+serve_releases_trained_on_other_ocr:
+  - release_id: v4
+    trained_on: {mineru_version: "4.0.12", mineru_tier: basic}
+    served_with: {version: "4.2.3", tier: standard}

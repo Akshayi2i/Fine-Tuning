@@ -242,7 +242,7 @@ def check_release(plan: Any) -> None:
             f"release {release.release_id} is served as {release.served_as!r}: the pod's vLLM serves a release "
             "as a LoRA on the base (lora_on_base, every release packaged since 2026-10-23)")
     try:
-        assert_ocr_pin(release.ocr_pin, served_mineru())
+        assert_ocr_pin(release.ocr_pin, served_mineru(), release_id=release.release_id)
     except ServedAdapterError as exc:
         raise ColdStartError(str(exc)) from exc
     assert_prompt_hash(plan)

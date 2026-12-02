@@ -43,7 +43,8 @@ from orchestration.runpod_controller import (
 )
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-#: The MinerU every seeded page was read by: the served one, the OCR pin.
+#: The MinerU every seeded page was read by: the served one, the OCR pin - read when used, not when this module is
+#: first imported (a test that patches the pin, tests/conftest.py mineru_40_pin, may be the first to import it).
 SERVED_MINERU = served_mineru()
 
 #: A candidate that measures every gating metric and beats nothing — the shape a
@@ -128,7 +129,7 @@ def seed_corpus(client: BlobClient) -> list[str]:
             "source_id": source_id, "doc_type": doc_type, "page_count": 1,
             # Read by the served MinerU, as the OCR pin asks (configs/shared/ocr.yaml),
             # every page by OCR, as a served reading records.
-            "mineru_version": SERVED_MINERU["version"], "mineru_tier": SERVED_MINERU["tier"],
+            "mineru_version": served_mineru()["version"], "mineru_tier": served_mineru()["tier"],
             "read_every_page_by_ocr": True, "read_by_ocr": True,
             "ocr_device": "cuda", "resolution_cap_px": 1792,
             "source_checksum": f"sha-{source_id}", "table_row_counts": {"1": 0}, "failed_pages": [],
@@ -2225,8 +2226,8 @@ def test_package_writes_the_release_bundle_it_pins(client, controller):
     # What it may serve: policies. Which lines is trained_lines' to say.
     assert bundle["doc_types"] == ["policy"]
     assert bundle["prompt_hash"] and bundle["vllm_config_hash"] and bundle["lockfile_hash"]
-    assert bundle["ocr_pin"]["mineru_version"] == SERVED_MINERU["version"]
-    assert bundle["ocr_pin"]["mineru_tier"] == SERVED_MINERU["tier"]
+    assert bundle["ocr_pin"]["mineru_version"] == served_mineru()["version"]
+    assert bundle["ocr_pin"]["mineru_tier"] == served_mineru()["tier"]
     assert "bf16" in bundle["gate_reports"]
 
     index = client.read_json(paths.release_index())

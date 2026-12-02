@@ -164,8 +164,23 @@ On the pod (the 4.1+ path is from MinerU's docs and runs here first):
 - [ ] Speed: note the seconds per page from `check`. Production's target is a
       200-page scan in 2 minutes on one H100 beside the model; if standard is far
       off it, the fallback is 4.2.3 `basic` (one line in the pin).
-- [ ] On the day the cycle 3 model goes live: production's MinerU server is
-      upgraded to 4.2.3 standard at the same time.
+- [ ] ~~On the day the cycle 3 model goes live~~ **NOW, with v4** (Akshay 2026-12-02,
+      "B, switch now without the check"): production moves to 4.2.3 standard
+      before cycle 3. v4 (trained on 4.0.12 basic) is served at 4.2.3 standard by
+      a recorded exception in `configs/shared/ocr.yaml`
+      (`serve_releases_trained_on_other_ocr`: v4 only, that reading only, this pin
+      only; training corpora are still held to the pin). The team, together:
+      1. production's MinerU server on RunPod → MinerU 4.2.3, tier standard
+         (`mineru[full]==4.2.3`, `mineru-kit models download --tier standard ...`,
+         `mineru-kit api-server ... --tier standard`);
+      2. redeploy the Azure service from this code (it now speaks MinerU's 4.1
+         Tasks API and expects the server to report 4.2.3 / standard);
+      3. the cold start logs "served ... by the recorded exception" for v4 - that
+         line is expected; a refusal naming MinerU means the server or code is not
+         at 4.2.3 standard yet.
+      NOT measured before the switch (user's choice): v4's accuracy with the
+      4.2.3 text in the printed-values check, the 200-page / 2-minute speed, and
+      GPU memory beside the model (the pod vLLM uses 80%, ~16 GB left).
 
 ---
 

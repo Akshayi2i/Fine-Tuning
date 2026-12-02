@@ -330,7 +330,7 @@ def test_the_server_refuses_a_tier_other_than_the_pinned_one(tmp_path, pod, monk
     base = ["--work-dir", str(tmp_path), "--model-url", "https://m", "--mineru-url", "https://o"]
     with pytest.raises(SystemExit):
         extract_server.main([*base, "--tier", "flash"])
-    assert "--tier flash is not the pinned tier (basic)" in capsys.readouterr().err
+    assert "--tier flash is not the pinned tier (standard)" in capsys.readouterr().err
     assert pod == []
     for argv in ([*base, "--concurrency", "0"], ["--work-dir", str(tmp_path), "--model-url", "http://10.1.2.3:8000"],
                  ["--work-dir", str(tmp_path), "--mineru-url", "http://10.1.2.3:8001"]):

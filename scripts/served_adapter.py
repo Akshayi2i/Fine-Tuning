@@ -89,7 +89,7 @@ def prepare(client: Any, *, tenant: str | None, out: Path, pod_dir: str) -> dict
             f"release {release.release_id} is served as {release.served_as!r}, not as an adapter on the base: "
             "only a release packaged since 2026-10-23 (lora_on_base) can be loaded into the pod's vLLM"
         )
-    assert_ocr_pin(release.ocr_pin, served_mineru())
+    assert_ocr_pin(release.ocr_pin, served_mineru(), release_id=release.release_id)
     name = lora_name(release.release_id)
     local = out / name
     client.download_dir(release.adapter_dir, local)

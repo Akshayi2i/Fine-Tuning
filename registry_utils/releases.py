@@ -483,7 +483,7 @@ def serving_refusal(bundle: dict[str, Any]) -> str | None:
         assert_base_model_served(plan)
     except ColdStartError as exc:
         return str(exc) + code_hint(bundle)
-    refusal = ocr_pin_refusal(bundle.get("ocr_pin"))
+    refusal = ocr_pin_refusal(bundle.get("ocr_pin"), release_id=bundle.get("release_id"))
     return refusal + code_hint(bundle) if refusal else None
 
 
@@ -504,7 +504,8 @@ def serving_pair(bundle: dict[str, Any]) -> str:
     return f"{bundle.get('release_id')} = adapter {adapter} + code commit {commit}{image}"
 
 
-def ocr_pin_refusal(ocr_pin: dict[str, Any] | None, pin: dict[str, str] | None = None) -> str | None:
+def ocr_pin_refusal(ocr_pin: dict[str, Any] | None, pin: dict[str, str] | None = None, *,
+                    release_id: str | None = None) -> str | None:
     """Why serving would refuse a release whose corpus ``ocr_pin`` records, or None.
 
     ``scripts.served_adapter.assert_ocr_pin`` - what the Azure worker
@@ -514,7 +515,9 @@ def ocr_pin_refusal(ocr_pin: dict[str, Any] | None, pin: dict[str, str] | None =
     recorded is refused too. And the tier, where the corpus recorded one: a
     reading at another tier was made by other models (an in-process reading
     records none and is held to its version alone, as ``find_unprocessed``
-    holds it).
+    holds it). ``release_id``: a release the pin file excepts for exactly this
+    reading and pin (``serve_releases_trained_on_other_ocr``) is not refused; a
+    training corpus's check names none.
     """
     from common.config import served_mineru
     from contracts.served_release import ServedAdapterError, assert_ocr_pin
@@ -522,7 +525,7 @@ def ocr_pin_refusal(ocr_pin: dict[str, Any] | None, pin: dict[str, str] | None =
     pin = pin or served_mineru()
     recorded = dict(ocr_pin or {})
     try:
-        assert_ocr_pin(recorded, pin)
+        assert_ocr_pin(recorded, pin, release_id=release_id)
     except ServedAdapterError as exc:
         return str(exc)
     return None

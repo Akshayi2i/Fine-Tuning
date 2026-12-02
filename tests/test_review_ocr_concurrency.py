@@ -26,6 +26,8 @@ from data_pipeline.ocr import mineru_version as mv
 from data_pipeline.ocr import run_mineru
 from data_pipeline.ocr.run_mineru import OcrError, PageOutput
 
+pytestmark = pytest.mark.usefixtures("mineru_40_pin")   # stored readings and fakes are MinerU 4.0.12/basic
+
 
 @pytest.fixture
 def client() -> BlobClient:
