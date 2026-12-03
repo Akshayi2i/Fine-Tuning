@@ -50,6 +50,10 @@ pages only with ``--keep-files`` - and their content is never logged.
 
     GET  /health                                       ready, model, jobs, the largest PDF taken
     POST /jobs?lob=personal_auto&mode=ocr_plus_image&name=a.pdf   body: the PDF -> 202 {"job": ...}
+         lob: one line (lob=gl), or several, comma-separated, for a package (lob=gl,auto): a package is
+         read against _fallback.json. allow_lob_fallback=true: a line with no schema (lob=other), or
+         none at all (lob left out), is read by the base model against _fallback.json, flagged
+         route:lob_fallback_used, instead of refused.
     GET  /jobs                                         every job, summarised
     GET  /jobs/<id>                                    one job: status, then its summary and timings
     GET  /jobs/<id>/result                             the summary and the served canonical JSON
@@ -194,12 +198,27 @@ class OcrWorker:
 # --------------------------------------------------------------------------
 
 
+def parse_lob(text: str | None) -> list[str]:
+    """The lines a ``lob`` query value names: ``gl``, ``gl,auto``, and the forms a caller types by hand -
+    ``'gl' , 'auto'``, ``["gl","auto"]`` - alike (quotes, brackets and spaces dropped)."""
+    cleaned = (text or "").strip().strip("[]")
+    return [part.strip().strip("'\"").strip() for part in cleaned.split(",") if part.strip().strip("'\"").strip()]
+
+
+def truthy(text: str | None) -> bool:
+    """A query flag: ``true``, ``1``, ``yes``, ``on`` (any case) are on; anything else off."""
+    return (text or "").strip().lower() in ("true", "1", "yes", "on")
+
+
 @dataclass
 class Job:
     id: str
     name: str
-    lob: str
+    #: One line, a list of lines (a package), or None (no line: allow_lob_fallback only).
+    lob: str | list[str] | None
     mode: str
+    #: Read a line with no schema, or none, against _fallback.json instead of refusing it.
+    allow_lob_fallback: bool = False
     submitted: float = field(default_factory=time.time)
     status: str = "queued"          # queued -> running -> (fields_ready ->) done | failed
     #: Seconds from submission to the fields (fields_first: what the gate holds the job to).
@@ -213,6 +232,8 @@ class Job:
         """What a poll answers: never the extraction itself (``/result`` holds it)."""
         out: dict[str, Any] = {"job": self.id, "name": self.name, "lob": self.lob, "mode": self.mode,
                                "status": self.status}
+        if self.allow_lob_fallback:
+            out["allow_lob_fallback"] = True
         if self.status == "queued":
             out["waiting_s"] = round(time.time() - self.submitted, 1)
         if self.status == "running" and self.started is not None:
@@ -269,7 +290,7 @@ class ExtractService:
             threading.Thread(target=self._text_worker, name="full-text", daemon=True).start()
 
     def submit(self, pdf: bytes, *, name: str, lob: str, mode: str | None = None,
-               password: str | None = None) -> Job:
+               password: str | None = None, allow_lob_fallback: bool = False) -> Job:
         from common.pdf_access import PdfLocked, unlocked_pdf
         from serving.vllm_entrypoint import ServingError, request_lob
 
@@ -288,14 +309,20 @@ class ExtractService:
             raise RequestError(f"mode must be one of {list(MODES)}, got {mode!r}")
         if mode == FIELDS_FIRST and not hasattr(self.ocr, "ocr_text"):
             raise RequestError("fields_first needs the served MinerU: start the server with --mineru-url")
-        if not lob:
-            raise RequestError("lob is required (e.g. lob=personal_auto): a policy is read against "
-                               "its line's schema")
-        try:
-            line = request_lob({"lob": lob})
-        except ServingError as exc:
-            raise RequestError(str(exc)) from exc
-        job = Job(id=uuid.uuid4().hex[:12], name=Path(name or "document.pdf").name, lob=str(line), mode=mode)
+        lines = parse_lob(lob)
+        if not lines and not allow_lob_fallback:
+            raise RequestError("lob is required (e.g. lob=personal_auto, or lob=gl,auto for a package): a policy "
+                               "is read against its line's schema. To read it against _fallback.json without "
+                               "a line, send allow_lob_fallback=true")
+        line: str | list[str] | None = None
+        if lines:
+            try:
+                line = request_lob({"lob": lines[0] if len(lines) == 1 else lines,
+                                    "allow_lob_fallback": allow_lob_fallback})
+            except ServingError as exc:
+                raise RequestError(str(exc)) from exc
+        job = Job(id=uuid.uuid4().hex[:12], name=Path(name or "document.pdf").name, lob=line, mode=mode,
+                  allow_lob_fallback=allow_lob_fallback)
         folder = self.work_dir / job.id
         folder.mkdir(parents=True)
         (folder / "document.pdf").write_bytes(pdf)
@@ -391,7 +418,7 @@ class ExtractService:
             reader=self.ocr, pages_dir=folder / "pages", classifier=StaticClassifier("policy"),
             calibration=CalibrationParams(method="temperature", doc_type="policy", model_version=self.model.tag,
                                           temperature=1.0),
-            turns=self.turns, verify=not self.unverified_fields)
+            turns=self.turns, verify=not self.unverified_fields, allow_lob_fallback=job.allow_lob_fallback)
         result, served, count = fields["result"], fields["served"], len(fields["images"])
         every_page, declarations_page = pages_to_read(None, count)
         summary = {
@@ -458,7 +485,7 @@ class ExtractService:
         request = ExtractionRequest(
             source_id=job.id, image_paths=images, page_texts=texts, modality_mode=job.mode,
             known_doc_type="policy", known_lob=job.lob, source_file_name=job.name,
-            ocr_meta={"modality": ocr.get("modality")},
+            allow_lob_fallback=job.allow_lob_fallback, ocr_meta={"modality": ocr.get("modality")},
         )
         # The windows the pipeline plans, by the function it plans them with.
         every_page, declarations_page = pages_to_read(texts or None, count)
@@ -656,7 +683,8 @@ def handler_for(service: ExtractService, token: str) -> type[BaseHTTPRequestHand
             try:
                 job = service.submit(body, name=query.get("name", "document.pdf"), lob=query.get("lob", ""),
                                      mode=query.get("mode", service.default_mode),
-                                     password=self.headers.get("X-PDF-Password") or None)
+                                     password=self.headers.get("X-PDF-Password") or None,
+                                     allow_lob_fallback=truthy(query.get("allow_lob_fallback", "")))
             except RequestError as exc:
                 self._send(400, {"error": str(exc)})
                 return

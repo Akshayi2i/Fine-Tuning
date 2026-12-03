@@ -335,3 +335,74 @@ def test_the_client_reads_a_windows_path_and_reports_a_failed_job():
     report = extract_client.table([{"name": "x.pdf", "lob": "homeowners", "status": "failed",
                                     "error": "OCR failed: no GPU"}])
     assert "FAILED: OCR failed: no GPU" in report
+
+
+# --------------------------------------------------------------------------
+# lob as Postman sends it: several lines, and the base-model fallback (2026-12-03)
+# --------------------------------------------------------------------------
+
+
+def test_the_lob_value_is_read_as_one_or_several_lines_however_it_is_typed():
+    from testing.extract_server import parse_lob, truthy
+
+    assert parse_lob("gl") == ["gl"]
+    assert parse_lob("gl,auto") == ["gl", "auto"]
+    assert parse_lob("'gl' , 'auto'") == ["gl", "auto"]          # the value that was refused, 2026-12-03
+    assert parse_lob('["gl","auto"]') == ["gl", "auto"]
+    assert parse_lob("") == parse_lob(None) == parse_lob(" , ") == []
+    assert all(truthy(v) for v in ("true", "TRUE", "1", "yes", "on"))
+    assert not any(truthy(v) for v in ("", "false", "0", "no", None))
+
+
+def test_a_package_names_its_lines_and_is_read(tmp_path, model):
+    service = ExtractService(model, fake_ocr(), tmp_path, start=False)
+    job = service.submit(PDF, name="pkg.pdf", lob="'gl' , 'auto'")
+    assert job.lob == ["gl", "auto"]
+    service.run(job)
+    assert job.status == "done", job.error
+
+
+def test_a_line_with_no_schema_is_read_against_the_fallback_only_when_asked(tmp_path, model):
+    service = ExtractService(model, fake_ocr(), tmp_path, start=False)
+    with pytest.raises(RequestError, match="no canonical policy schema"):
+        service.submit(PDF, name="x.pdf", lob="other")
+    job = service.submit(PDF, name="x.pdf", lob="other", allow_lob_fallback=True)
+    assert job.lob == "other" and job.view()["allow_lob_fallback"] is True
+    service.run(job)
+    assert job.status == "done", job.error
+    assert job.summary["review_flag_kinds"].get("route:lob_fallback_used") == 1
+
+
+def test_with_the_fallback_the_line_may_be_left_out(tmp_path, model):
+    service = ExtractService(model, fake_ocr(), tmp_path, start=False)
+    with pytest.raises(RequestError, match="allow_lob_fallback=true"):
+        service.submit(PDF, name="x.pdf", lob="")
+    job = service.submit(PDF, name="x.pdf", lob="", allow_lob_fallback=True)
+    assert job.lob is None
+    service.run(job)
+    assert job.status == "done", job.error
+
+
+def test_allow_lob_fallback_is_taken_from_the_query(server):
+    import urllib.request
+
+    base, _service = server
+    request = urllib.request.Request(f"{base}/jobs?lob=other&allow_lob_fallback=true&name=x.pdf", data=PDF,
+                                     method="POST", headers={"Authorization": "Bearer secret-token",
+                                                             "Content-Type": "application/pdf"})
+    with urllib.request.urlopen(request, timeout=10) as answer:
+        posted = json.loads(answer.read())
+    assert answer.status == 202 and posted["lob"] == "other" and posted["allow_lob_fallback"] is True
+    views = extract_client.wait(base, "secret-token", [posted["job"]], poll_s=0.05)
+    assert views[posted["job"]]["status"] == "done"
+
+
+def test_a_fields_first_job_reads_a_line_with_no_schema_against_the_fallback_when_asked(tmp_path, model):
+    service = ExtractService(model, _FieldsFirstReader(), tmp_path, start=False, default_mode="fields_first")
+    job = service.submit(PDF, name="scan.pdf", lob="other", allow_lob_fallback=True)
+    service.run(job)
+    assert job.status == "fields_ready", job.error
+    fields = json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    assert fields["review_flag_kinds"].get("route:lob_fallback_used") == 1
+    service.add_text(job)
+    assert job.status == "done" and job.error is None

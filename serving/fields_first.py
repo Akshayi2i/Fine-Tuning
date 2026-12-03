@@ -288,10 +288,10 @@ def verify_fields(pdf: bytes, result: Any, *, name: str, lob: str, reader: Any, 
             "pages": pages, "ocr": text["info"], "seconds": round(time.perf_counter() - started, 2)}
 
 
-def read_fields(pdf: bytes, *, name: str, lob: str, source_id: str, model: Any, reader: Any, pages_dir: Path,
-                classifier: Any, calibration: Any, publish_pages: Any = None,
+def read_fields(pdf: bytes, *, name: str, lob: str | list[str] | None, source_id: str, model: Any, reader: Any,
+                pages_dir: Path, classifier: Any, calibration: Any, publish_pages: Any = None,
                 turns: GpuTurns | None = None, verify: bool = True,
-                extract_options: Mapping[str, Any] | None = None) -> dict[str, Any]:
+                extract_options: Mapping[str, Any] | None = None, allow_lob_fallback: bool = False) -> dict[str, Any]:
     """Phase 1: the pages rendered, the model reading their images, and the
     fields held to the pages they cite (:func:`verify_fields`).
 
@@ -318,7 +318,7 @@ def read_fields(pdf: bytes, *, name: str, lob: str, source_id: str, model: Any, 
         rendered = time.perf_counter()
         request = ExtractionRequest(
             source_id=source_id, image_paths=read["images"], page_texts={}, modality_mode="image_only",
-            known_doc_type="policy", known_lob=lob, source_file_name=name,
+            known_doc_type="policy", known_lob=lob, source_file_name=name, allow_lob_fallback=allow_lob_fallback,
         )
         result = extract(request, model, classifier, calibration, settings=ReadSettings.served(extract_options))
         answered = time.perf_counter()
