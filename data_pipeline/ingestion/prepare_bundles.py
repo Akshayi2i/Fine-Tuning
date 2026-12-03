@@ -1065,7 +1065,7 @@ def line_layout(source: Path, lines: frozenset[str] | None = None) -> tuple[
     or a kind other than :data:`DOCUMENT_KINDS`, is refused - a typo would
     otherwise bundle documents nobody can read. Lines outside ``lines`` are left out.
     """
-    from common.lob import known_lines
+    from common.lob import adapter_lines
 
     pdfs: dict[PurePosixPath, Path] = {}
     golds: dict[PurePosixPath, Path] = {}
@@ -1078,7 +1078,7 @@ def line_layout(source: Path, lines: frozenset[str] | None = None) -> tuple[
                 raise BundleError(f"{path}: expected {root.name}/<line>/<kind>/<name>{suffix}")
             folder, kind, file = parts
             line = LINE_FOLDERS.get(folder.lower()) or delivery_line(folder)
-            if line not in known_lines():
+            if line not in adapter_lines():
                 raise BundleError(f"{root.name}/{folder}: no canonical policy schema for {line!r}")
             if kind not in DOCUMENT_KINDS:
                 raise BundleError(f"{root.name}/{folder}/{kind}: a kind is one of {list(DOCUMENT_KINDS)}")
@@ -1424,7 +1424,7 @@ def read_exclusions(path: Path) -> dict[str, str]:
 
 def read_lob_overrides(path: Path) -> list[tuple[str, str]]:
     """``[(source_prefix, lob)]`` from a ``source_prefix,lob,reason`` CSV; empty when there is none."""
-    from common.lob import known_lines
+    from common.lob import adapter_lines
 
     if not path.is_file():
         return []
@@ -1439,7 +1439,7 @@ def read_lob_overrides(path: Path) -> list[tuple[str, str]]:
         # Classic auto is read as personal auto (common.lob.MERGED_LINES): an
         # override file written before the merge still names it.
         lob = str(merge_line(r["lob"].strip()))
-        if lob not in known_lines():
+        if lob not in adapter_lines():
             raise BundleError(f"{path}: {lob!r} is not a line with a canonical schema")
         out.append((r["source_prefix"].strip(), lob))
     return out

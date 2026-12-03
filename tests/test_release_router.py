@@ -505,7 +505,7 @@ def test_a_package_of_personal_lines_is_read_by_the_base_model(client):
 
 
 def test_the_endpoint_loads_the_base_whenever_a_line_would_fall_back(client):
-    from common.lob import known_lines
+    from common.lob import adapter_lines
     from serving.vllm_entrypoint import serves_base_with_loras
 
     assert not serves_base_with_loras(build_serving_plan(client))            # nothing promoted
@@ -513,7 +513,8 @@ def test_the_endpoint_loads_the_base_whenever_a_line_would_fall_back(client):
     assert not serves_base_with_loras(build_serving_plan(client))            # it reads every line
 
     every = BlobClient(backend=InMemoryBackend(), container="main", raw_container="raw")
-    promote(every, "v3", lines=sorted(known_lines()))
+    # Every line, the lines read against _fallback.json among them (configs/shared/fallback_lines.yaml).
+    promote(every, "v3", lines=sorted(adapter_lines()))
     assert not serves_base_with_loras(build_serving_plan(every))             # trained on every line
 
     personal = BlobClient(backend=InMemoryBackend(), container="main", raw_container="raw")

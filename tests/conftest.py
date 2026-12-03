@@ -79,3 +79,17 @@ def mineru_40_pin(monkeypatch):
     import common.config
 
     monkeypatch.setattr(common.config, "served_mineru", lambda: {"version": "4.0.12", "tier": "basic"})
+
+
+@pytest.fixture
+def commercial_package_own_schema(monkeypatch):
+    """commercial_package read against its own file (commercial_package.json, the older self-contained shape),
+    as before 2026-12-03, for the tests whose fixtures exercise that file's nested per-location schedule.
+    Since then configs/shared/fallback_lines.yaml reads it against _fallback.json; every other line on that
+    list stays there. The schema caches are keyed by the schema chosen, so nothing stale carries over."""
+    import common.lob
+
+    lines, spellings = common.lob._fallback_config()
+    monkeypatch.setattr(common.lob, "_fallback_config",
+                        lambda: (lines - {"commercial_package"},
+                                 {k: v for k, v in spellings.items() if v != "commercial_package"}))

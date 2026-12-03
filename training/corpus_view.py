@@ -1,8 +1,10 @@
 """The adapter's view of one corpus (arch v2.1 §8.2).
 
-The adapter trains on the corpus's **single-line policy rows** (a package and
-a policy with no line go to the base model at serving, so they do not train),
-written beside the corpus under ``train/scope/policy/`` with the data mix,
+The adapter trains on the corpus's **single-line policy rows** - a line with a
+schema of its own, or one read against ``_fallback.json`` and listed in
+configs/shared/fallback_lines.yaml (commercial_package and the lines with no
+schema, decision 2026-12-03). A package naming several lines and a policy with
+no line do not train: no line names them. The rows are written beside the corpus under ``train/scope/policy/`` with the data mix,
 render rotation and line balance applied. The split and the group assignment are the corpus's own, so
 two versions trained on one corpus stay comparable.
 
@@ -111,12 +113,13 @@ class CorpusView:
 
 
 def _filter(text: str) -> tuple[str, int, int]:
-    """Keep the rows the adapter trains on: policies of ONE known line.
+    """Keep the rows the adapter trains on: policies of ONE line it can learn
+    (:func:`common.lob.adapter_lines`) - a line with a schema of its own, or one
+    read against ``_fallback.json`` and listed in configs/shared/fallback_lines.yaml.
 
-    A package (several lines) and a policy with no line are read against
-    ``_fallback.json``, a shape the adapter is not taught, and serving sends
-    them to the base model (``ServedRelease.covers_lob``); training on them
-    would teach inputs the adapter is never asked. Returns ``(jsonl, kept, dropped)``.
+    A package naming several lines and a policy with no line are left out: no
+    line names them, so neither a line's settings nor its score can hold them.
+    Returns ``(jsonl, kept, dropped)``.
     """
     rows, dropped = _filter_rows(text)
     kept = [line for line, _ in rows]
@@ -125,9 +128,9 @@ def _filter(text: str) -> tuple[str, int, int]:
 
 def _filter_rows(text: str) -> tuple[list[tuple[str, dict]], int]:
     """:func:`_filter`'s rows, each as ``(its JSONL line, the row)``, and the rows dropped."""
-    from common.lob import known_lines, single_line
+    from common.lob import adapter_lines, single_line
 
-    lines = known_lines()
+    lines = adapter_lines()
     kept: list[tuple[str, dict]] = []
     dropped = 0
     for line in text.splitlines():

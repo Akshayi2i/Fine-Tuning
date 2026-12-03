@@ -39,6 +39,8 @@ from typing import NamedTuple
 from common.constants import LOB_COVERAGE_TARGET
 
 LOB_ENUM_PATH = Path(__file__).resolve().parent.parent / "schemas" / "lob.enum.json"
+#: The lines read against the client's _fallback.json and still trained, scored and served (decision 2026-12-03).
+FALLBACK_LINES_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "shared" / "fallback_lines.yaml"
 
 
 class LobError(ValueError):
@@ -59,11 +61,57 @@ class LobError(ValueError):
 MERGED_LINES: dict[str, str] = {"classic_auto": "personal_auto", "watercraft": "ocean_marine"}
 
 
+@lru_cache(maxsize=1)
+def _fallback_config() -> tuple[frozenset[str], dict[str, str]]:
+    """``(lines, other spelling -> line)`` from configs/shared/fallback_lines.yaml (none when absent)."""
+    from common.config import load_yaml
+
+    if not FALLBACK_LINES_CONFIG.exists():
+        return frozenset(), {}
+    lines: set[str] = set()
+    spellings: dict[str, str] = {}
+    for line, others in (load_yaml(FALLBACK_LINES_CONFIG).get("lines") or {}).items():
+        name = str(line).strip().lower()
+        lines.add(name)
+        for other in others or []:
+            spellings[str(other).strip().lower()] = name
+    return frozenset(lines), spellings
+
+
+def fallback_schema_lines() -> frozenset[str]:
+    """The lines read against ``_fallback.json`` though they are trained, scored and served as lines of their
+    own (configs/shared/fallback_lines.yaml, decision 2026-12-03): ``commercial_package``, whose own schema
+    file is in the older self-contained shape, and the lines with no schema (``mobile_homeowners``,
+    ``comprehensive_personal_liability``, ``life``, ``other``)."""
+    return _fallback_config()[0]
+
+
+def adapter_lines() -> frozenset[str]:
+    """Every line the adapter can train on, be scored on and serve: the lines with a canonical schema of
+    their own (:func:`known_lines`) and the lines read against ``_fallback.json`` (:func:`fallback_schema_lines`)."""
+    return known_lines() | fallback_schema_lines()
+
+
+def reads_fallback_schema(lob: object) -> bool:
+    """Whether a policy of this line is read against ``_fallback.json``: a line listed in
+    configs/shared/fallback_lines.yaml, a line with no schema of its own, a package (several lines) or
+    no line at all - as :func:`common.schemas.schema_key` selects it."""
+    found = lob_lines(lob)
+    if len(found) != 1:
+        return True
+    line = next(iter(found))
+    return line in fallback_schema_lines() or line not in known_lines()
+
+
 def merge_line(lob: object) -> object:
     """``lob`` with every merged line replaced by the line it is read as, in the
-    shape it came (a string, a list - de-duplicated, order kept - or None)."""
+    shape it came (a string, a list - de-duplicated, order kept - or None): a
+    :data:`MERGED_LINES` name, or another spelling of a line read against
+    ``_fallback.json`` (``cpl`` is ``comprehensive_personal_liability``)."""
     if isinstance(lob, str):
-        return MERGED_LINES.get(lob.strip().lower(), lob)
+        key = lob.strip().lower()
+        lines, spellings = _fallback_config()
+        return MERGED_LINES.get(key) or spellings.get(key) or (key if key in lines else lob)
     if isinstance(lob, (list, tuple)):
         out: list[object] = []
         for value in lob:
@@ -253,9 +301,11 @@ def single_line(lob: object) -> str | None:
     """The one canonical line a policy is of, or None for a package (several
     lines) or a policy with no line.
 
-    The adapter trains on, is scored on and serves single-line policies only: a
-    package and a policy with no line are read against ``_fallback.json``, a
-    shape the adapter is not taught, so the base model reads them.
+    The adapter trains on and is scored on single-line policies. A line read against
+    ``_fallback.json`` (:func:`fallback_schema_lines`) is a single line like any
+    other; a package and a policy with no line are read against it too, and go to
+    the adapter only when its release trained on such a line
+    (``serving.release_router.ServingPlan.route``).
     """
     found = lob_lines(lob)
     return next(iter(found)) if len(found) == 1 else None
@@ -293,10 +343,10 @@ def parse_lines(value: str | None) -> frozenset[str] | None:
     if not value or not value.strip():
         return None
     lines = lob_lines([part for part in value.split(",") if part.strip()])
-    unknown = sorted(lines - known_lines())
+    unknown = sorted(lines - adapter_lines())
     if unknown:
         raise LobError(f"--lines names {unknown}, which have no canonical policy schema; "
-                       f"known lines: {sorted(known_lines())}")
+                       f"known lines: {sorted(adapter_lines())}")
     return lines
 
 

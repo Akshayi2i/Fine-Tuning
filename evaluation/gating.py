@@ -385,13 +385,14 @@ INFRASTRUCTURE_FAILURES = "infrastructure_failures"
 def is_gate(name: str) -> bool:
     """Whether ``name`` is a gate :func:`promotion_gate` can fail, so an override
     can waive it: a gating metric, one of :data:`OTHER_GATES`, or ``line:<line>``
-    for a line of business with a canonical policy schema."""
-    from common.lob import known_lines
+    for a line of business the adapter can be scored on (a canonical policy schema
+    of its own, or one read against _fallback.json, configs/shared/fallback_lines.yaml)."""
+    from common.lob import adapter_lines
 
     if name in GATING_METRICS or name in OTHER_GATES:
         return True
     kind, sep, line = name.partition(":")
-    return bool(sep) and kind == "line" and line in known_lines()
+    return bool(sep) and kind == "line" and line in adapter_lines()
 
 
 class GateError(RuntimeError):

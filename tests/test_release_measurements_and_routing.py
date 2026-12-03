@@ -9,7 +9,7 @@ import pytest
 
 from artifact_registry import paths
 from artifact_registry.blob_client import BlobClient, InMemoryBackend
-from common.lob import known_lines
+from common.lob import adapter_lines
 from common.schemas import SNAPSHOT_LINES
 from evaluation import release_measurements
 from evaluation.release_measurements import BASE_MODEL, latency_by_adapter, measurements, p95
@@ -127,7 +127,9 @@ def test_every_line_is_routed_and_the_releases_own_lines_reach_it():
     bundle = _candidate()
     plan = plan_with_candidate(bundle.model_dump(mode="json"))
     rows = routing_table(plan, bundle.release_id, bundle.lines)
-    assert [row["lob"] for row in rows] == sorted(known_lines())
+    # Every line the adapter can serve: those with a schema of their own and those read against
+    # _fallback.json (configs/shared/fallback_lines.yaml, 2026-12-03).
+    assert [row["lob"] for row in rows] == sorted(adapter_lines())
     assert set(rows[0]) == {"lob", "release_id", "adapter", "lob_fallback_used"}
     by_line = {row["lob"]: row for row in rows}
     assert by_line["personal_auto"]["release_id"] == bundle.release_id
@@ -174,7 +176,7 @@ def test_the_release_step_writes_the_measurements_and_the_table_or_stops(client)
     record_release_measurements(ctx, bundle)
     assert bundle.latency_p95_ms_by_adapter == {"policy-v3": 812.5}
     assert bundle.peak_gpu_memory_mb == 70100.0 and bundle.measured_with == "the golden eval"
-    assert len(bundle.routing) == len(known_lines())
+    assert len(bundle.routing) == len(adapter_lines())
 
     with pytest.raises(PipelineError, match="is not released: routing check failed"):
         record_release_measurements(ctx, _candidate(doc_types=["acord"]))

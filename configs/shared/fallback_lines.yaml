@@ -1,0 +1,30 @@
+# Lines read against the client's canonical _fallback.json (the common model's
+# general shape) instead of a schema of their own - and still trained on,
+# scored apart and served by the adapter (decision 2026-12-03, Akshay).
+#
+# Read by training, the dataset build, the gate and serving alike
+# (common.lob.fallback_schema_lines): one list, every reader.
+#
+#   commercial_package               146 policies in the cycle 3 set. Its own
+#                                    file (commercial_package.json) is in the
+#                                    older self-contained shape, which one
+#                                    adapter cannot learn beside the common
+#                                    model (common.adapter.assert_one_output_shape),
+#                                    so it is read against _fallback.json.
+#   mobile_homeowners, comprehensive_personal_liability, life, other
+#                                    lines with no canonical schema of their own.
+#
+# Each line is its own line everywhere - its own score in the gate, its own
+# entry in the release's lines, its own line balance - only the schema is
+# shared. The names under a line are other spellings of it, read as the line.
+# A policy that names several lines (a package sent as lob=gl,auto), or none
+# (with allow_lob_fallback), is read against _fallback.json too, and goes to
+# the adapter when its release trained on any line here.
+#
+# Changing this list changes what a line is read against: a retraining event.
+lines:
+  commercial_package: []
+  mobile_homeowners: [mobile_home]
+  comprehensive_personal_liability: [cpl]
+  life: []
+  other: []

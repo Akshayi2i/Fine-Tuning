@@ -456,11 +456,15 @@ def schema_key(
     lines = [lob] if isinstance(lob, str) else list(lob or [])
     base = doc_type
     if len(lines) == 1:
-        from common.lob import merge_line
+        from common.lob import fallback_schema_lines, merge_line
 
         line = str(merge_line(str(lines[0]).strip().lower()))
-        scoped = f"{doc_type}:{LOB_SCHEMA_ALIASES.get(line, line)}"
-        if scoped in _sources():
+        line = LOB_SCHEMA_ALIASES.get(line, line)
+        scoped = f"{doc_type}:{line}"
+        # A line listed in configs/shared/fallback_lines.yaml is read against the
+        # fallback even where a file of its own exists (commercial_package: its
+        # file is in the older self-contained shape; decision 2026-12-03).
+        if scoped in _sources() and not (doc_type == "policy" and line in fallback_schema_lines()):
             base = scoped
     return f"{base}{SLICE_SEPARATOR}{sections}" if sections else base
 

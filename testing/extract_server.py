@@ -50,10 +50,11 @@ pages only with ``--keep-files`` - and their content is never logged.
 
     GET  /health                                       ready, model, jobs, the largest PDF taken
     POST /jobs?lob=personal_auto&mode=ocr_plus_image&name=a.pdf   body: the PDF -> 202 {"job": ...}
-         lob: one line (lob=gl), or several, comma-separated, for a package (lob=gl,auto): a package is
-         read against _fallback.json. allow_lob_fallback=true: a line with no schema (lob=other), or
-         none at all (lob left out), is read by the base model against _fallback.json, flagged
-         route:lob_fallback_used, instead of refused.
+         lob: one line (lob=gl), or several, comma-separated, for a package (lob=gl,auto). The lines in
+         configs/shared/fallback_lines.yaml (commercial_package, mobile_homeowners, comprehensive_personal_
+         liability, life, other) are lines like any other, read against _fallback.json; so is a package.
+         allow_lob_fallback=true: a line with no schema and not listed there, or none at all (lob left
+         out), is read against _fallback.json, flagged route:lob_fallback_used, instead of refused.
     GET  /jobs                                         every job, summarised
     GET  /jobs/<id>                                    one job: status, then its summary and timings
     GET  /jobs/<id>/result                             the summary and the served canonical JSON

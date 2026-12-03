@@ -76,13 +76,24 @@ class ServedRelease:
 
     def covers_lob(self, lob: object) -> bool:
         """Every line when unrestricted (an older bundle that records none);
-        otherwise a policy of ONE line the release trained on. Never a package:
-        it is read against ``_fallback.json``, a shape the adapter is not taught."""
+        otherwise a policy of ONE line the release trained on - a line read
+        against ``_fallback.json`` too, when it trained on it. A package or a
+        policy with no line is never covered here (:meth:`ServingPlan.route`
+        decides those by :meth:`learned_fallback`)."""
         if not self.lines:
             return True
         from common.lob import single_line
 
         return single_line(lob) in set(self.lines)
+
+    def learned_fallback(self) -> bool:
+        """Whether this release trained on a line read against ``_fallback.json``
+        (configs/shared/fallback_lines.yaml): then it has learned that shape, and a
+        package or a policy with no line - read against it too - goes to it, not
+        to the base model."""
+        from common.lob import fallback_schema_lines
+
+        return bool(set(self.lines) & fallback_schema_lines())
 
     def describe(self) -> str:
         lines = f", lines {list(self.lines)}" if self.lines else ""
@@ -105,14 +116,14 @@ class Routed:
 
 def _unroutable(lob: object) -> str | None:
     """Why a policy with this line cannot be routed, or None when it can."""
-    from common.lob import known_lines, lob_lines
+    from common.lob import adapter_lines, lob_lines
 
     lines = lob_lines(lob)
     if not lines:
         return ("a policy with no line of business is not routed: its schema cannot be chosen. "
                 "Send its `lob`, or ask for the base-model fallback (allow_lob_fallback) to "
                 "read it against _fallback.json.")
-    unknown = sorted(lines - known_lines())
+    unknown = sorted(lines - adapter_lines())
     if unknown:
         return (f"line(s) of business {unknown} have no canonical policy schema; ask for the "
                 "base-model fallback (allow_lob_fallback) to read the policy against "
@@ -183,26 +194,39 @@ class ServingPlan:
     def route(self, doc_type: str, lob: object = None, *, allow_fallback: bool = False) -> Routed:
         """Where this document goes (Fideon SPEC_06 §9a, handoff item 4).
 
-        A policy of a line the release trained on goes to the release. Any other
-        known line, a package of known lines - or every line, while nothing is
-        promoted - is read by the base model with no LoRA against
-        ``_fallback.json`` (``lob_fallback_used``).
+        A policy of a line the release trained on goes to the release - a line
+        read against ``_fallback.json`` too (configs/shared/fallback_lines.yaml).
+        A package of known lines goes to the release when it learned the
+        fallback's shape (:meth:`ServedRelease.learned_fallback`); otherwise it,
+        any other known line - or every line, while nothing is promoted - is read
+        by the base model with no LoRA against ``_fallback.json``
+        (``lob_fallback_used``).
         A policy with no line, or a line with no schema, is never routed
         silently: refused, unless the caller chose the fallback - or an older
         release recording no lines is promoted, which reads any line against the
-        fallback, as it was trained to. Other types route as
-        :meth:`release_for` does.
+        fallback, as it was trained to. When the caller chose the fallback and the
+        release learned the fallback's shape, the release reads it. Other types
+        route as :meth:`release_for` does.
         """
         if doc_type != "policy":
             return Routed(self.release_for(doc_type, lob))
+        from common.lob import lob_lines
+
         problem = _unroutable(lob)
         if problem:
             release = self.release
             if release is not None and "policy" in release.covers and not release.lines:
                 return Routed(release)
             if allow_fallback:
+                if release is not None and "policy" in release.covers and release.learned_fallback():
+                    return Routed(release)
                 return Routed(None, lob_fallback_used=True)
             raise UnservedDocType(problem)
+        release = self.release
+        if (release is not None and "policy" in release.covers and len(lob_lines(lob)) > 1
+                and release.learned_fallback()):
+            # A package of known lines is read against _fallback.json: the release learned that shape.
+            return Routed(release)
         try:
             return Routed(self.release_for(doc_type, lob))
         except UnservedDocType:

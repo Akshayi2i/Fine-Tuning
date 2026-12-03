@@ -4261,7 +4261,7 @@ def trained_lines(ctx: StageContext, corpus_manifest: dict[str, Any]) -> list[st
     ``training.train`` always records the view, and refuses a view with no
     train rows.
     """
-    from common.lob import known_lines, lob_lines
+    from common.lob import adapter_lines, lob_lines
 
     manifest = manifest_of(ctx)
     if manifest is None:
@@ -4282,7 +4282,7 @@ def trained_lines(ctx: StageContext, corpus_manifest: dict[str, Any]) -> list[st
     else:
         found = {line for line, count in (corpus_manifest.get("policy_line_counts") or {}).items()
                  if count}
-    return sorted(found & known_lines())
+    return sorted(found & adapter_lines())
 
 
 def served_lines(ctx: StageContext) -> list[str]:

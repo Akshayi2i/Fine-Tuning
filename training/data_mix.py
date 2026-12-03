@@ -131,10 +131,10 @@ def parse_settings(raw: dict[str, Any] | None, *, lines: frozenset[str] = frozen
 def mix_settings() -> MixSettings:
     from common.adapter import ADAPTER
     from common.config import training_config
-    from common.lob import known_lines
+    from common.lob import adapter_lines
 
     return parse_settings(training_config(ADAPTER.training_config).get("data_mix"),
-                          lines=known_lines())
+                          lines=adapter_lines())
 
 
 def configured_modality_mix() -> dict[str, float]:

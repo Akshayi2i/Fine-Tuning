@@ -247,9 +247,10 @@ def test_no_other_schema_has_what_the_fill_now_leaves_out():
             schema = load_schema(key, None, None)
         assert list(found(schema)) == [], key
         checked += 1
-    # 9 self-contained lines (statutory_disability reads with health since the owner's
-    # map routed it there), ACORD 25/125/140, loss runs
-    assert checked >= 13
+    # 8 self-contained lines (statutory_disability reads with health since the owner's
+    # map routed it there; commercial_package reads _fallback.json since 2026-12-03),
+    # ACORD 25/125/140, loss runs
+    assert checked >= 12
 
 
 # --------------------------------------------------------------------------

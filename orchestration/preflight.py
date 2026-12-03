@@ -371,10 +371,10 @@ def check_output_shape(results: list[Check], labels: list) -> None:
     output shapes (``common.adapter.assert_one_output_shape``): training would
     refuse the run, after staging, and every later one of this tenant."""
     from common.adapter import AdapterError, assert_one_output_shape
-    from common.lob import known_lines, single_line
+    from common.lob import adapter_lines, single_line
 
     lines = sorted({line for doc_type, _sid, meta in labels if doc_type == "policy"
-                    and (line := single_line((meta or {}).get("lob"))) in known_lines()})
+                    and (line := single_line((meta or {}).get("lob"))) in adapter_lines()})
     try:
         assert_one_output_shape(lines)
     except AdapterError as exc:

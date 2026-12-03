@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from data_pipeline.dataset_builder.policy_windows import (
     PolicyWindowPlan,
     TargetReport,
@@ -18,6 +20,8 @@ from data_pipeline.dataset_builder.policy_windows import (
     with_inferred_pages,
 )
 from serving.policy_merge import PolicyWindow, merge_policy_windows
+
+pytestmark = pytest.mark.usefixtures("commercial_package_own_schema")   # its own file's nested schedule
 
 
 def _env(value, *pages):

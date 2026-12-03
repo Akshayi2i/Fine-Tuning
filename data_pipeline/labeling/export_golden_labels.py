@@ -122,13 +122,13 @@ def validate_golden_label(
         # that have a schema; absent is allowed, because the canonical fallback
         # exists for exactly that case.
         if lob:
-            from common.lob import known_lines, lob_lines
+            from common.lob import adapter_lines, lob_lines
 
-            unknown = sorted(lob_lines(lob) - known_lines())
+            unknown = sorted(lob_lines(lob) - adapter_lines())
             if not lob_lines(lob) or unknown:
                 problems.append(
                     f"line of business {lob!r} names no canonical policy schema "
-                    f"({unknown or 'empty'}); known lines: {sorted(known_lines())}"
+                    f"({unknown or 'empty'}); known lines: {sorted(adapter_lines())}"
                 )
     elif "line_of_business" not in label:
         problems.append(

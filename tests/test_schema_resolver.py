@@ -31,7 +31,8 @@ def test_an_overlay_is_registered_as_a_common_model_line(lob):
 
 def test_the_self_contained_lines_are_not_common_model_lines():
     # The lines not yet moved to the common model keep their self-contained files.
-    for lob in ("business_owners", "commercial_package", "crime_fidelity", "epli", "management_liability"):
+    # commercial_package reads _fallback.json since 2026-12-03 (configs/shared/fallback_lines.yaml).
+    for lob in ("business_owners", "crime_fidelity", "epli", "management_liability"):
         assert not S.is_common_model("policy", lob=lob), lob
 
 

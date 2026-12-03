@@ -805,9 +805,13 @@ sequence for every tenant, because runs and weights are not kept per tenant. The
   hash or window plan, or an adapter trained on another base): run `promote` from the code v2 was packaged
   with, and serve that code. The next cycle then continues v2.
 - **Lines.** The adapter trains on, is scored on and serves **single-line policies** of the lines it trained
-  on; the release records those lines. A policy of any other line, a package of several lines, or a policy
-  with no line goes to the base model against `_fallback.json`, flagged `lob_fallback_used` (a policy with
-  no line only when the caller sends `allow_lob_fallback`). A release that trained on no line is refused.
+  on; the release records those lines. The lines in `configs/shared/fallback_lines.yaml` -
+  `commercial_package`, `mobile_homeowners` (`mobile_home`), `comprehensive_personal_liability` (`cpl`),
+  `life`, `other` - are lines like any other, each with its own score, read against `_fallback.json`
+  (decision 2026-12-03). A package of several lines, or a policy with no line (only when the caller sends
+  `allow_lob_fallback`), is read against `_fallback.json` too: by the release when it trained on one of
+  those lines, else by the base model, flagged `lob_fallback_used` - as is a policy of any line the release
+  did not train on. A release that trained on no line is refused.
 - **One output shape.** Policies of lines on the common model (today the seven personal lines and `gl`)
   cannot train beside policies of lines on self-contained schema files. The audit blocks such a folder and
   the preflight fails such a tenant, before training would refuse it; leave those lines out before import

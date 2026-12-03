@@ -259,14 +259,14 @@ def serves_base_with_loras(plan: Any) -> bool:
     with no LoRA (``lob_fallback_used``), and an engine holding the merged model
     has no base to read it with. Otherwise the engine is that merged model.
     """
-    from common.lob import known_lines
+    from common.lob import adapter_lines
 
     served = list(plan.served)
     if not served:
         return False
     if any(getattr(release, "served_as", "merged") == "lora_on_base" for release in served):
         return True
-    return any(plan.route("policy", line).lob_fallback_used for line in known_lines())
+    return any(plan.route("policy", line).lob_fallback_used for line in adapter_lines())
 
 
 def line_classifier(model: Any, plan: Any) -> Any:
@@ -686,10 +686,12 @@ def request_lob(payload: Mapping[str, Any]) -> str | list[str] | None:
     if len(lines) == 1 and not payload.get("allow_lob_fallback"):
         # Unless the caller chose the base-model fallback: then a line with no
         # schema is read against _fallback.json, flagged (ServingPlan.route).
+        from common.lob import fallback_schema_lines
         from common.schemas import LOB_SCHEMA_ALIASES
 
         line = lines[0]
-        known = {q for doc_type, _, q in schema_selectors() if doc_type == "policy" and q}
+        # A line read against _fallback.json by configs/shared/fallback_lines.yaml is a line, not a refusal.
+        known = {q for doc_type, _, q in schema_selectors() if doc_type == "policy" and q} | fallback_schema_lines()
         if LOB_SCHEMA_ALIASES.get(line, line) not in known:
             from serving.release_router import business_owners_hint
 

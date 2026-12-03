@@ -32,11 +32,11 @@ def plan_with_candidate(bundle: dict[str, Any], fmt: str = "bf16") -> ServingPla
 
 def routing_table(plan: ServingPlan, release_id: str, release_lines: list[str] | tuple[str, ...]) -> list[dict]:
     """One row per line: where it goes. Raises :class:`RoutingCheckError`."""
-    from common.lob import known_lines
+    from common.lob import adapter_lines
 
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
-    for line in sorted(known_lines()):
+    for line in sorted(adapter_lines()):
         try:
             routed = plan.route("policy", line)
         except UnservedDocType as exc:

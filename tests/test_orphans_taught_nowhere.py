@@ -8,6 +8,8 @@ window builder now records what each kept window teaches, and an orphan's values
 
 from __future__ import annotations
 
+import pytest
+
 from data_pipeline.dataset_builder.build_jsonl import _lost_kind, _merge_report
 from data_pipeline.dataset_builder.policy_windows import (
     PolicyWindowPlan,
@@ -15,6 +17,8 @@ from data_pipeline.dataset_builder.policy_windows import (
     orphans_taught_nowhere,
     window_target,
 )
+
+pytestmark = pytest.mark.usefixtures("commercial_package_own_schema")   # its own file's nested schedule
 
 
 def _env(value, *pages):

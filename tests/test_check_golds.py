@@ -70,7 +70,7 @@ def test_the_labelling_rules_a_gold_breaks_are_named():
 
 
 def test_a_line_the_rules_do_not_hold_on_gets_only_the_form_search():
-    found = check_gold(_gold(), PAGES, lob="commercial_package")
+    found = check_gold(_gold(), PAGES, lob="management_liability")   # a self-contained line
     assert {f["check"] for f in found} == {PRINTED_NOT_IN_GOLD}
 
 

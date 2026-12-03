@@ -71,10 +71,13 @@ def test_a_package_or_a_policy_with_no_line_is_judged_by_the_fallback_it_is_read
 
 def test_general_liability_with_a_self_contained_line_is_refused_too():
     """General liability composes the common model, and auto does since
-    auto.json 2.0.0; a commercial package does not yet."""
+    auto.json 2.0.0; management liability does not yet. A commercial package is
+    read against _fallback.json, the common model, since 2026-12-03
+    (configs/shared/fallback_lines.yaml), so it trains beside them."""
     assert_one_output_shape({"gl": 40, "auto": 3})
+    assert_one_output_shape({"gl": 40, "commercial_package": 3, "life": 1, "cpl": 1})
     with pytest.raises(AdapterError, match="two output shapes"):
-        assert_one_output_shape({"gl": 40, "commercial_package": 3})   # a line-count mapping reads as its lines
+        assert_one_output_shape({"gl": 40, "management_liability": 3})   # a line-count mapping reads as its lines
 
 
 # --------------------------------------------------------------------------

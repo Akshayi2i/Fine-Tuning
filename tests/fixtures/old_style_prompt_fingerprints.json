@@ -77,36 +77,6 @@
   "required": "12c3df5d7b0b2792a8943b6fa700e351c961ece5cb941fe2bfd90a20ffd59781",
   "schema": "69d1424c2d180ef61b709353a7167d93c27e57517d7a4f9fa316fdbf753db922"
  },
- "policy_commercial_package#arrays": {
-  "prompt.image_only": "eface2d0e8e676c5683aac204879bd930e89b5b9f902af780c63971ade3bc970",
-  "prompt.ocr_plus_image": "51e35bad4e01801bbf4c063b6dd30aea962232ffa6c5587ee80ecb67234dcdba",
-  "required": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "schema": "88e089f171d46bea49e916e6b07e79c1272416c02ba06b79a862bb1a454ce9d7"
- },
- "policy_commercial_package#decl": {
-  "prompt.image_only": "f858d343b5dd975ceaecfc4f3f99f0a53511f1badeb6d2901e5c2ad24ecd418e",
-  "prompt.ocr_plus_image": "f11d5181910e9c4ab14b41c7c7fc20dd25aeefff50755a96f81ef6df681be6d3",
-  "required": "12c3df5d7b0b2792a8943b6fa700e351c961ece5cb941fe2bfd90a20ffd59781",
-  "schema": "3355cd6802990a1f30b328eeed91e4239e87054e8b6154c5b5d5dfb7cafcf647"
- },
- "policy_commercial_package#dtd": {
-  "prompt.image_only": "21d9b66383c0bc5386f7a3a9ebafc68673cb900edc56d0bdad8ea037d2941164",
-  "prompt.ocr_plus_image": "c7aa882d9f3b6783909b321633e6f981aecad5933a7305faba22a05a16a98f46",
-  "required": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "schema": "8119501b53dbe52de19880b7af97d5065b5b165f5ff4315b74d5bfcf3a7b262e"
- },
- "policy_commercial_package#lineblk": {
-  "prompt.image_only": "9ac4c57cafb754238d85e02944a782a0bc59d09e93f91b012b1f4f963eca0b0d",
-  "prompt.ocr_plus_image": "6b262e978ae10f63046338618779889947263603db1d89e55cfeaacfefce18fa",
-  "required": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "schema": "fcbb24219f98ed183dec862959a1a7d9a3a6ce5d0e45c66a2e5f7beaa3dd4c09"
- },
- "policy_commercial_package#whole": {
-  "prompt.image_only": "c0182efb81512a1819a2840f6bf324432e771f0cbe7dfb5b755426296ee4003d",
-  "prompt.ocr_plus_image": "99ff41b2237ea4fede8a80ffb32fa81e531eba2ef68bfcadb0e2d8d302c582fd",
-  "required": "12c3df5d7b0b2792a8943b6fa700e351c961ece5cb941fe2bfd90a20ffd59781",
-  "schema": "f03c65bd6d1b03a8dfcfa850d66a1bdde266173796caca5a273f47a5b26045b0"
- },
  "policy_crime_fidelity#arrays": {
   "prompt.image_only": "fdbeba110c299ac6e34633b900cebf2b813c2e08b39b51d99b71c3e34bfed24a",
   "prompt.ocr_plus_image": "602f47e33389313987b6c32d621be2a9c5fc046d39ceadeee38e995cda79efab",

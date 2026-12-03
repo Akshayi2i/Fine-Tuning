@@ -20,6 +20,8 @@ from data_pipeline.dataset_builder.policy_windows import (
 )
 from serving.policy_merge import PolicyWindow, merge_policy_windows
 
+pytestmark = pytest.mark.usefixtures("commercial_package_own_schema")   # its own file's nested schedule
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

@@ -309,7 +309,7 @@ def _image_pages(pdf: Path) -> set[int]:
 
 
 def audit_document(folder: Path, report: AuditReport, checksums: dict[str, str]) -> DocumentAudit:
-    from common.lob import known_lines, lob_lines, within_lines
+    from common.lob import adapter_lines, lob_lines, within_lines
     from data_pipeline.ingestion.import_labeled_pdfs import LabeledPdf, check_bundle
 
     name = str(folder.relative_to(report.root)) if Path(report.root) in folder.parents else folder.name
@@ -370,7 +370,7 @@ def audit_document(folder: Path, report: AuditReport, checksums: dict[str, str])
     if not lines:
         block("label", "metadata.json has no lob (line of business)")
     else:
-        unknown = sorted(lines - known_lines())
+        unknown = sorted(lines - adapter_lines())
         if unknown:
             block("label", f"lob {lob!r}: {unknown} has no canonical schema")
         elif not within_lines(lob, report.lines):
@@ -1004,9 +1004,9 @@ def output_shape_findings(documents: list[DocumentAudit]) -> list[Finding]:
     build takes every policy, and training refuses every cycle of the tenant.
     """
     from common.adapter import AdapterError, assert_one_output_shape
-    from common.lob import known_lines
+    from common.lob import adapter_lines
 
-    lines = sorted({doc.line for doc in documents if doc.line and doc.line in known_lines()})
+    lines = sorted({doc.line for doc in documents if doc.line and doc.line in adapter_lines()})
     try:
         assert_one_output_shape(lines)
     except AdapterError as exc:

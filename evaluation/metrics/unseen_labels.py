@@ -57,7 +57,13 @@ def common_model_aliases(lob: str) -> dict[str, list[str]]:
                 walk(child, here, seen | ({target} if target else set()))
 
     walk(bundle, "", frozenset())
-    overlay = json.loads((CANONICAL_DIR / f"{lob}.json").read_text(encoding="utf-8"))
+    # The file the line is read against, as schema_key selects it: a line with no file of its own, a line
+    # listed in configs/shared/fallback_lines.yaml or a package reads the fallback's overlay.
+    from common.schemas import CANONICAL_FALLBACK, schema_key
+
+    key = schema_key("policy", None, lob)
+    overlay_name = key.split(":", 1)[1] if ":" in key else CANONICAL_FALLBACK
+    overlay = json.loads((CANONICAL_DIR / f"{overlay_name}.json").read_text(encoding="utf-8"))
     for path, labels in (overlay.get("fideon:aliases") or {}).items():
         add(re.sub(r"\[\d*\]", "", path), labels)
     code_file = overlay.get("fideon:coverage_codes_file")
