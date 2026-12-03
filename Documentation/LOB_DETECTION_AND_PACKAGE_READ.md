@@ -300,3 +300,86 @@ Per read: the common read and each part are scored against their own gold and sc
 merged-whole score is a later, second number, to be added before packages go live in production
 (`merged_package_documents` raises until then).
 
+## 11. Comparing the part models: base vs adapter (test only)
+
+`scripts/compare_package_part_models.py` (logic in `evaluation/package_part_compare.py`) answers one question:
+on package parts, does the adapter read better than the base model? It reads saved package results made under
+part model `both` (the default), where the output is the base model's merged JSON and the adapter's answer per
+part sits in `package.comparison`.
+
+```
+python scripts/compare_package_part_models.py --results <folder or files of saved results> \
+    --golds <reviewed golds folder, optional> --out reports/package_part_models.xlsx
+```
+
+- `--results`: the result JSONs as the Azure worker (`output.package`) or the test server
+  (`<work>/<job>/result.json`) write them; other JSON files are skipped and listed in the Notes.
+- `--golds`: bundle folders (`golden.json`, `golden.part.<line>.json`, `parts.json`) or the delivery layout of
+  section 5, matched to a result by document name or source id. Without golds only agreement is reported.
+- Writes the workbook and a JSON of the same numbers beside it, **locally only** (real policy data; nothing is
+  uploaded). Sheets: **Summary** (per line, all parts, the common read: values scored, base / adapter accuracy,
+  agreement, invented, winner, recommendation and why), **Parts** (each document part: pages, errors, flags,
+  status), **Fields** (each field per part: reviewed, base, adapter, verdicts; wrong / missing / invented and
+  disagreements coloured), **Notes** (failed, unmerged and unmatched parts, missing golds, merge notes).
+
+How to read it:
+- *Right / wrong / missing / invented* mean what the quality gate means (same scoring code, same row pairing).
+- **Only part of the base's answer can be compared.** A saved result keeps the base's merged JSON, not its
+  per-part answer. The base's part read is recovered from the rows the merge tags with their part (coverages,
+  locations, buildings, vehicles, drivers, watercraft, scheduled items, rating exposures, participating
+  insurers), and both models are compared on those tables only. The rest of the adapter's part answer is
+  scored alone ("adapter only"; the Summary's "adapter accuracy, whole part"). A part of a line off the common
+  model is not merged; its whole base answer is in `package.unmerged_parts` and is compared whole.
+- The common read is read by one model (the base, G20), so it gets an accuracy and no recommendation.
+- A line is judged only with 200 values scored per model or more (`run_eval.WORST_LINE_MIN_VALUES`, the
+  gate's own floor). Then a sign test over the fields only one model got right decides: "adapter better" or
+  "base better" when chance alone would give that split less than 1 time in 20, else "no clear difference".
+  Below the floor: "not enough reviewed values".
+
+## 11. Measuring detection before it is switched on (A7, D4)
+
+Two measurements, one scorer (`evaluation/lob_detection_measure.py`), so their numbers mean the same thing.
+
+- **Sure** = what would go straight through: a decision made in mode `on` that needs no review (the
+  measurements decide in mode `on` whatever the config says; in `shadow` every job is held, so "sure" cannot
+  be seen). A package is never sure.
+- **Coverage** = share of documents decided sure. **Wrong rate** = wrong lines among sure decisions.
+- **The D4 bar (PASS/FAIL), real documents only** (a synthetic copy is reported, never counted): wrong rate at
+  most 1%; each line with at least 10 real documents (`--line-min-docs`) has no wrong sure decision and a
+  sure accuracy of at least 95%; the same 1% held on each slice apart (scans, digital, held-out carriers,
+  seen carriers); no page lost by the package map; no document the measurement could not read. With no sure
+  decision there is nothing to measure: FAIL. The report also gives the 95% upper bound of the wrong rate
+  (few sure decisions = a wide bound), per-line accuracy, the confusion matrix, uncertain / undetected
+  counts, package precision / recall, the package map against `parts.json` (pages in the right part, lost
+  pages), pages read until the decision, and every flag.
+- **Privacy.** The reports hold ids, lines, scores, flags and page numbers only - never page text, quotes or
+  carrier names.
+
+**Laptop, text detector alone (no GPU, no model)** - an indication: alone, the text is always held (G5), so
+"sure" here is the text detector's own sure, confirmed on every page.
+
+```
+python scripts/measure_lob_detection_text.py --input data/bundles_c3 \
+    [--labels labels.csv] [--held-out-carriers "Carrier A,Carrier B" | @carriers.txt] \
+    [--caller-check] [--show-quotes] [--out reports/lob_detection_text.json]
+```
+
+`--input`: one folder per document - `metadata.json` (lob, package_lines, carrier, synthetic,
+held_out_carrier, render_mode / document_kind) + `page_N.md` (MinerU markdown per page; `page_001.md` too) +
+`parts.json` for a package; or plain `page_001.md ...` folders with `--labels` (CSV `source_id,lob[,package_lines]`,
+optional `carrier`, `synthetic`, `scanned`, `held_out_carrier`). A missing or empty page is a no-text page; a
+document with no text at all is counted (undetected, scanned), never skipped. `--caller-check` sends each
+single-line document's own line as the caller's and counts false alarms. `--show-quotes` prints the evidence
+quotes to the console only. Writes the JSON and a Markdown summary beside it (`.md`).
+
+**GPU, the whole chain (the switch-on verdict)** - needs the GPU to itself: stop any running pipeline first.
+
+```
+python scripts/measure_lob_detection.py --corpus <corpus> [--tenant T] [--mode ocr_plus_image] \
+    [--adapter <release adapter dir or Blob prefix>] [--held-out-carriers ...] [--out reports/lob_detection.json]
+```
+
+The frozen golden eval set, read as the golden eval reads it, each policy's line withheld, decided by
+`decide_lob` with both detectors at the configured thresholds; the model detector reads with the base model
+(`NO_ADAPTER`) unless `--adapter` is given. A package's map is scored against the page map in its label
+metadata. `routing.lob_detection.mode` stays `shadow` until this report says PASS.

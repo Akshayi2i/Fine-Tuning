@@ -1,5 +1,19 @@
 """Measure line-of-business detection before it routes production policies.
 
+**The detection chain** (decision 2026-12-03, Documentation/LOB_DETECTION_AND_PACKAGE_READ.md):
+:func:`measure_detection_chain` reads each frozen policy as serving reads a policy sent with no line -
+``serving.lob_detection.decide.decide_lob`` with BOTH detectors (the text detector over the page text,
+the model detector with the base model, or an adapter to try), at the configured thresholds, decided in
+mode ``on`` so the decisions that would go straight through can be seen (``shadow`` holds every one) -
+builds the package map for a package, and scores it with :mod:`evaluation.lob_detection_measure`
+against the switch-on bar (D4: at most 1% wrong lines among sure decisions, a per-line floor, scans and
+held-out carriers held apart, real documents only). ``routing.lob_detection.mode`` stays ``shadow``
+until this passes. ``scripts/measure_lob_detection.py`` runs it on the GPU.
+
+**The older classifier detection** (``routing.detect_lob``: the zero-shot classifier's line, which
+still works with ``lob_detection.mode: off``) is measured by :func:`measure_lob_detection`, kept as it
+was:
+
 A policy that reaches L3 with no line can have its line read by the classifier
 (``serving.pipeline._resolve_lob``), and routing then trusts that reading: at or
 above the line threshold it goes to the line's adapter and schema with no flag.
@@ -241,3 +255,142 @@ def measure_lob_detection(
             })
     body["sweep"] = sweep
     return body
+
+
+# --------------------------------------------------------------------------
+# The detection chain (decision 2026-12-03)
+# --------------------------------------------------------------------------
+
+#: What the chain measurement says it measured (the report's ``scope``).
+CHAIN_SCOPE = ("the detection chain (decide_lob: text detector + model detector) over the frozen golden eval "
+               "set, each policy's line withheld, decided in mode on")
+
+
+@dataclass
+class ChainCase:
+    """One frozen policy as the detection chain receives it: no line, its pages, and what it is."""
+
+    source_id: str
+    #: Its line, or its part lines for a package (``commercial_package``: a package of unknown parts).
+    expected_lob: Any
+    page_texts: dict[int, str]
+    image_paths: list[str]
+    package_expected: bool = False
+    #: A package's page map (``parts.json`` shape) when its label metadata holds one.
+    parts_expected: dict[str, Any] | None = None
+    is_scanned: bool | None = None
+    carrier: str | None = None
+    held_out_carrier: bool | None = None
+    synthetic: bool = False
+
+
+def chain_cases(
+    documents: Iterable[Any], local_images: Mapping[str, str], *, mode: str = "ocr_plus_image", seed: int = 42,
+    package_maps: Mapping[str, Mapping[str, Any]] | None = None,
+) -> list[ChainCase]:
+    """The frozen policies with a known line or package, read as :func:`evaluation.golden_eval.evaluate`
+    reads them: the same pages, no text for ``image_only``, every page corrupted for ``noisy_ocr_image``
+    (the same call and seed). ``package_maps``: ``{source_id: parts map}`` from the label metadata (the
+    frozen metadata does not carry it)."""
+    from common.lob import lob_lines
+    from data_pipeline.dataset_builder.noisy_ocr_augment import corrupt_ocr_pages
+    from serving.lob_detection.decide import COMMERCIAL_PACKAGE
+
+    cases = []
+    for doc in documents:
+        if doc.doc_type != "policy":
+            continue
+        lines = lob_lines(doc.lob)
+        if not lines:
+            continue
+        parts = (package_maps or {}).get(doc.source_id)
+        texts = dict(doc.page_texts)
+        if mode == "noisy_ocr_image":
+            corrupted, _details = corrupt_ocr_pages([texts[p] for p in sorted(texts)], doc.source_id, seed=seed)
+            texts = dict(zip(sorted(texts), corrupted, strict=True))
+        cases.append(ChainCase(
+            source_id=doc.source_id, expected_lob=doc.lob,
+            page_texts={} if mode == "image_only" else texts,
+            image_paths=[local_images[key] for key in doc.image_keys],
+            package_expected=bool(parts) or len(lines) >= 2 or lines == {COMMERCIAL_PACKAGE},
+            parts_expected=dict(parts) if parts else None, is_scanned=doc.is_scanned, carrier=doc.carrier,
+            held_out_carrier=doc.held_out_carrier, synthetic=doc.synthetic))
+    return cases
+
+
+def adapter_model_detect(adapter: str | None) -> Any:
+    """The model detector reading with ``adapter`` (a LoRA the loaded model can serve) instead of the base
+    model ``decide_lob`` asks for; None: the chain's own detector (the base, ``NO_ADAPTER``)."""
+    if not adapter:
+        return None
+    from serving.lob_detection.model_detector import detect_with_model
+
+    def detect(model: Any, generate: Any, **kwargs: Any) -> Any:
+        return detect_with_model(model, generate, **{**kwargs, "adapter": adapter})
+
+    return detect
+
+
+def measure_detection_chain(
+    cases: Iterable[ChainCase],
+    *,
+    model: Any,
+    generate: Any,
+    settings: Any = None,
+    adapter: str | None = None,
+    held_out_carriers: Iterable[str] | None = None,
+    bar: Any = None,
+    text_detect: Any = None,
+    model_detect: Any = None,
+    progress: Any = None,
+) -> dict[str, Any]:
+    """Each case decided by the chain with no line, scored against D4
+    (:func:`evaluation.lob_detection_measure.build_report`).
+
+    ``settings``: the configured ``routing.lob_detection`` (its thresholds), decided in mode ``on``.
+    ``adapter``: the model detector reads with this LoRA instead of the base. ``text_detect`` /
+    ``model_detect``: the detectors (tests); ``progress(i, n, source_id, status)`` is told each result.
+    A package decided, or expected, has its package map built (``build_package_map``, the decision's
+    lines as the hint) and scored against its ``parts.json`` when known.
+    """
+    from evaluation.lob_detection_measure import DetectionRecord, build_report, expected_of, outcome_of
+    from serving.lob_detection.decide import decide_lob, detection_settings
+    from serving.package.package_map import build_package_map
+
+    if model is None:
+        raise ValueError("the chain measurement needs the base model for the model detector")
+    configured = settings or detection_settings()
+    on = replace(configured, mode="on")
+    detect = model_detect or adapter_model_detect(adapter)
+    cases = list(cases)
+    records = []
+    for i, case in enumerate(cases, start=1):
+        page_count = len(case.image_paths)
+        record = DetectionRecord(
+            source_id=case.source_id, expected_lob=case.expected_lob, package_expected=case.package_expected,
+            parts_expected=case.parts_expected, scanned=case.is_scanned, carrier=case.carrier,
+            held_out_carrier=case.held_out_carrier, synthetic=case.synthetic, page_count=page_count or None,
+            no_text_pages=tuple(p for p in range(1, page_count + 1) if not (case.page_texts.get(p) or "").strip()))
+        try:
+            record.decision = decide_lob(None, page_texts=case.page_texts, image_paths=case.image_paths, model=model,
+                                         generate=generate, settings=on, text_detect=text_detect,
+                                         model_detect=detect)
+        except Exception as exc:  # noqa: BLE001 - counted (and it fails the bar); the rest are measured
+            record.error = type(exc).__name__
+        decision = record.decision
+        if decision is not None and (decision.package or expected_of(record).package) and page_count:
+            try:
+                record.package_map = build_package_map(case.page_texts, page_count=page_count,
+                                                       lines_hint=list(decision.package_lines))
+            except Exception as exc:  # noqa: BLE001 - counted; a map that cannot be built fails the bar
+                record.package_map_error = type(exc).__name__
+        records.append(record)
+        if progress is not None:
+            progress(i, len(cases), case.source_id, outcome_of(record).status if not expected_of(record).unscored
+                     else "unscored")
+    return build_report(
+        records, scope=CHAIN_SCOPE, bar=bar, held_out_carriers=held_out_carriers,
+        settings={"configured_mode": configured.mode, "measured_mode": "on", "text_sure": configured.text_sure,
+                  "model_sure": configured.model_sure, "model_uncertain": configured.model_uncertain,
+                  "batch_pages": configured.batch_pages, "max_pages": configured.max_pages,
+                  "model_detector_adapter": adapter or "none (base model)"})
