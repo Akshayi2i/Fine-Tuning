@@ -269,7 +269,11 @@ def test_every_call_but_health_needs_a_key_and_sees_its_own_tenants_jobs_only(se
     (PDF, {"lob": "personal_auto", "webhook_url": "http://hooks.example.com/x"}, 400, "https"),
     (PDF, {"lob": "personal_auto", "webhook_url": "https://169.254.169.254/latest"}, 400, "private network"),
     (b"%PDF" + b"0" * 5000, {"lob": "personal_auto"}, 413, "at most"),
-])
+    # Explicit, stable ids: without them pytest derives the id from `body`, and a PDF built by make_pdf()
+    # carries a RANDOM document id, so the test's name differed between pytest-xdist workers and parallel
+    # runs aborted with "Different tests were collected" (xdist requires deterministic collection).
+], ids=["not-a-pdf", "truncated-pdf", "no-lob", "unknown-lob", "webhook-not-https", "webhook-private-ip",
+        "too-large"])
 def test_a_request_the_pipeline_cannot_read_is_refused_before_anything_is_stored(tmp_path, body, params, status,
                                                                                   why):
     service = Service(tmp_path, max_pdf_bytes=4096 if status == 413 else 150 * 2**20)
