@@ -15,6 +15,19 @@ the testing extraction server's do (``testing.extract_server.ExtractService``):
   are read (:func:`serving.fields_first.add_full_text`). The final result
   replaces the fields and the job is ``done``.
 
+**A job sent with no line** (``routing.lob_detection.mode`` shadow or on, decision 2026-12-03) has
+its line detected first (:meth:`Worker._detect`, ``serving.lob_detection.decide``): its pages are
+rendered once, MinerU reads their text from page 1 in runs - ``batch_pages`` pages, then twice as many
+each run - only as far as the text detector needs, and the model detector asks the base model (this
+worker's ``ALLOW_BASE_FALLBACK`` model; without one the line is read from the text alone). Every page
+read then serves the fields' check and the full text (``CachingReader``): none is read twice. A single
+line is read as a caller's would be (a line with no schema of its own with the ``line_named`` hint); a
+package is read part by part and ended in phase 1 (:meth:`Worker._read_package`, route
+``package_read``; it needs the base model); nothing found is read against ``_fallback.json``. The
+decision (``lob_detection``) and ``needs_review`` are in the job's record and result, and a job held
+for review carries the decision's flags in its review flags. A caller's line is cross-checked on the
+full text in phase 2 (``lob:caller_disagrees``), never overridden.
+
 **Job lifecycle.** ``queued`` (the API) -> ``running`` -> ``fields_ready`` ->
 ``done``, or ``failed``. Fields that could not be checked (no cited page had
 text) are never served: such a job goes from ``running`` to ``failed``.
@@ -98,6 +111,37 @@ class Lease:
 class _Phase2:
     record: dict[str, Any]
     lease: Lease
+
+
+#: The route of a package read part by part by the base model (the hinted read).
+PACKAGE_ROUTE = "package_read"
+
+
+@dataclass(frozen=True)
+class _Flags:
+    """What telemetry counts of a package's result: its review flags."""
+
+    review_flags: list[str]
+    window_stats: tuple = ()
+
+
+def package_adapter(runtime: Any) -> tuple[str | None, Any]:
+    """The release adapter a package's adapter part reads use, as ``(name, model)``: the tenant's promoted
+    release served as a LoRA on the base by this vLLM (``lora_on_base`` - the engine the base model is on, so
+    the two answers differ by the adapter alone), asked by its served name. ``(None, None)`` when there is
+    none (nothing promoted, or a release served otherwise)."""
+    release = runtime.release
+    model = runtime.release_model
+    if release is None or model is None or getattr(release, "served_as", None) != "lora_on_base":
+        return None, None
+    return str(model.tag), model
+
+
+def read_as(record: dict[str, Any]) -> Any:
+    """The line a job is read with: the caller's, else the one detected in phase 1 (None: the fallback)."""
+    if record.get("lob"):
+        return record["lob"]
+    return (record.get("lob_detection") or {}).get("lob")
 
 
 def restore_result(answer: dict[str, Any]) -> Any:
@@ -320,34 +364,82 @@ class Worker:
     def _read_fields(self, record: dict[str, Any], lease: Lease) -> None:
         from serving.doc_type_classifier import StaticClassifier
         from serving.fields_first import read_fields
+        from serving.lob_detection.decide import (
+            CachingReader,
+            detection_settings,
+            needs_detection,
+            record_decision,
+        )
 
         job_id, tenant = record["job_id"], record["tenant"]
         folder = self.settings.work_dir / job_id
         published: list[str] = []
         try:
-            reading = self.runtime.tenant(tenant).reading(record["lob"])
             already_served = record["status"] == "fields_ready"
-            now = self.clock()
-            record.update(status="fields_ready" if already_served else "running", error=None,
-                          started=record.get("started") or now, model=reading.model.tag,
-                          release=reading.release_id, route=reading.route,
-                          calibration=RELEASE_CALIBRATION if reading.calibrators is not None else IDENTITY_CALIBRATION,
-                          pins={**reading.pins, "schema_version": schema_pin(record["lob"])})
-            record.setdefault("timings_s", {})["queued"] = round(record["started"] - record["submitted"], 2)
-            self._write_status(record, lease)
-            pdf = self.store.read_pdf(tenant, job_id)
+            pdf: bytes | None = None
+            decision = None
+            settings = detection_settings()
+            # Every page MinerU reads for this job, kept: detection's pages are the extraction's too.
+            pages = CachingReader(self.runtime.reader)
 
             def publish(paths: list[str]) -> dict[str, Any]:
                 published.extend(paths)
                 return self.links.publish(paths, job_id)
 
+            publish_pages = publish if self.links is not None else None
+            if not record.get("lob") and settings.mode == "off":
+                raise JobRefused("no line of business was sent and line detection is off "
+                                 "(routing.lob_detection.mode: off): send the policy's lob")
+            if needs_detection(record.get("lob"), settings):
+                now = self.clock()
+                record.update(status="fields_ready" if already_served else "running", error=None,
+                              started=record.get("started") or now)
+                record.setdefault("timings_s", {})["queued"] = round(record["started"] - record["submitted"], 2)
+                self._write_status(record, lease)
+                pdf = self.store.read_pdf(tenant, job_id)
+                decision = self._detect(record, pdf, pages, folder, settings, publish_pages)
+                if decision.package and self.runtime.tenant(tenant).base_model is None:
+                    # No base model to read the parts with: read once against _fallback.json, as before the
+                    # hinted read - flagged and held, never refused (R1 M4b).
+                    from serving.lob_detection.decide import decision_record, unavailable_package
+
+                    decision = unavailable_package(decision, "this worker has no base model (ALLOW_BASE_FALLBACK)")
+                    record["lob_detection"] = decision_record(decision)
+                    record["needs_review"] = True
+                if decision.package:
+                    # Read whole here and ended: no phase 2 (every page's text is read for the map).
+                    self._read_package(record, lease, pdf, pages, folder, decision)
+                    return
+            lob = decision.lob if decision is not None else record["lob"]
+            reading = self.runtime.tenant(tenant).reading(lob)
+            now = self.clock()
+            record.update(status="fields_ready" if already_served else "running", error=None,
+                          started=record.get("started") or now, model=reading.model.tag,
+                          release=reading.release_id, route=reading.route,
+                          calibration=RELEASE_CALIBRATION if reading.calibrators is not None else IDENTITY_CALIBRATION,
+                          pins={**reading.pins, "schema_version": schema_pin(lob)})
+            record.setdefault("timings_s", {})["queued"] = round(record["started"] - record["submitted"], 2)
+            self._write_status(record, lease)
+            if pdf is None:
+                pdf = self.store.read_pdf(tenant, job_id)
+
+            hint = None
+            if decision is not None:
+                from serving.lob_detection.decide import reading_hint
+
+                hint = reading_hint(decision)
             fields = read_fields(
-                pdf, name=record["document"], lob=record["lob"], source_id=job_id, model=reading.model,
-                reader=self.runtime.reader, pages_dir=folder / "pages", classifier=StaticClassifier("policy"),
+                pdf, name=record["document"], lob=lob, source_id=job_id, model=reading.model,
+                reader=pages, pages_dir=folder / "pages", classifier=StaticClassifier("policy"),
                 calibration=identity_calibration(reading.model),
-                publish_pages=publish if self.links is not None else None, turns=self.turns, verify=True,
-                extract_options=reading.extract_options(self.runtime.tuning))
+                publish_pages=publish_pages, turns=self.turns, verify=True,
+                extract_options=reading.extract_options(self.runtime.tuning),
+                **({"allow_lob_fallback": lob is None, "hint": hint} if decision is not None else {}))
             result, served = fields["result"], fields["served"]
+            # The decision in the model's answer and in the fields served: held for review, never straight through.
+            record_decision(result, decision)
+            if served is not None:
+                record_decision(served, decision)
             count = len(fields["images"])
             now = self.clock()
             timings = {key: value for key, value in fields["timings_s"].items() if value is not None}
@@ -362,7 +454,8 @@ class Worker:
                 "answer": json.loads(json.dumps(dataclasses.asdict(dataclasses.replace(result, calibrated_with=None)),
                                                 default=str)),
                 "page_count": count,
-                "cited_texts": {str(page): text for page, text in fields["cited_texts"].items()},
+                # Every page MinerU read so far - detection's and the fields' check - so none is read again.
+                "cited_texts": {str(page): text for page, text in {**pages.texts, **fields["cited_texts"]}.items()},
             })
             if served is not None and not already_served:
                 record["timings_s"]["fields_ready"] = round(now - record["submitted"], 2)
@@ -392,6 +485,108 @@ class Worker:
             shutil.rmtree(folder / "pages", ignore_errors=True)
         self._text.put(_Phase2(record, lease))
 
+    def _detect(self, record: dict[str, Any], pdf: bytes, pages: Any, folder: Any, settings: Any,
+                publish_pages: Any) -> Any:
+        """The job's line, when it came with none (or as ``commercial_package``): its pages rendered once, MinerU
+        reading their text from page 1 in runs as the detectors ask (``ProgressivePages``), the model detector
+        asking the base model when this worker reads with one. Recorded on the job: the decision, its flags and
+        whether it is held for review."""
+        from serving.lob_detection.decide import ProgressivePages, decide_lob, decision_record
+
+        started = time.perf_counter()
+        tenant = self.runtime.tenant(record["tenant"])
+        base = tenant.base_model
+        if base is None:
+            log.info("job %s: no base model on this worker (ALLOW_BASE_FALLBACK off): the line is read from the "
+                     "text alone", record["job_id"])
+        # The GPU's turn is this document's: its detection is part of reading its fields.
+        with self.turns.fields():
+            rendered = pages.read(pdf, folder / "pages", name=record["document"], with_text=False,
+                                  publish_pages=publish_pages)
+            texts = ProgressivePages(pages.pages_reader(pdf, name=record["document"]), len(rendered["images"]),
+                                     run_pages=settings.batch_pages)
+            decision = decide_lob(record.get("lob"), page_texts=texts, image_paths=rendered["images"], model=base,
+                                  settings=settings)
+        record["lob_detection"] = decision_record(decision)
+        record["needs_review"] = decision.needs_review
+        # Seconds in the timings (telemetry reads every timing as a stage's seconds); the pages beside them.
+        record.setdefault("timings_s", {})["detect"] = round(time.perf_counter() - started, 2)
+        record["detect_pages"] = len(texts.read())
+        log.info("job %s: line %s by %s (%s)%s", record["job_id"], decision.lob, decision.source,
+                 ", ".join(decision.flags) or "no flags", ", held for review" if decision.needs_review else "")
+        return decision
+
+    def _read_package(self, record: dict[str, Any], lease: Lease, pdf: bytes, pages: Any, folder: Any,
+                      decision: Any) -> None:
+        """A package, read whole in phase 1: every page's text (the map needs them all - most are read already),
+        the map, the lines confirmed, the common read and one read per part
+        (``serving.lob_detection.decide.read_decided_package``). Its result is final and held for review.
+
+        The part model (``FIDEON_PACKAGE_PART_MODEL``): ``base`` reads with the base model; ``both`` (the default,
+        D2) reads with the base and keeps the release adapter's answer beside it; ``adapter`` reads with the
+        release adapter. The adapter is the release's LoRA served by name on this vLLM (``lora_on_base``, the
+        engine the base model is on), asked as served (:func:`package_adapter`). With no such release, ``both``
+        reads with the base alone, flagged ``package:no_adapter_to_compare``, and ``adapter`` is refused."""
+        from serving.doc_type_classifier import StaticClassifier
+        from serving.lob_detection.decide import ProgressivePages, package_output, read_decided_package
+        from serving.package.package_reads import package_settings
+        from serving.read_settings import ReadSettings
+
+        job_id, tenant = record["job_id"], record["tenant"]
+        runtime = self.runtime.tenant(tenant)
+        base = runtime.base_model
+        if base is None:
+            # A served release cannot be asked for "no adapter" per request: the map's confirm call and the common
+            # read need the base.
+            raise JobRefused(f"a package policy ({list(decision.package_lines)}) is read part by part with the base "
+                             "model, and this worker has none (ALLOW_BASE_FALLBACK is off)")
+        part_settings = package_settings()
+        adapter_name, adapter_model = package_adapter(runtime)
+        if part_settings.part_model == "adapter" and adapter_model is None:
+            raise JobRefused(f"a package policy ({list(decision.package_lines)}) is to be read with the release "
+                             "adapter (FIDEON_PACKAGE_PART_MODEL=adapter), and this worker serves none as a LoRA on "
+                             "the base: promote a release (served lora_on_base) or set the part model to base or both")
+        started = time.perf_counter()
+        with self.turns.fields():
+            rendered = pages.read(pdf, folder / "pages", name=record["document"], with_text=False)
+            images = rendered["images"]
+            texts = ProgressivePages(pages.pages_reader(pdf, name=record["document"]), len(images),
+                                     known=pages.texts).read_all()
+            read = read_decided_package(
+                decision, source_id=job_id, name=record["document"], image_paths=images, page_texts=texts,
+                modality_mode="image_only", model=base, classifier=StaticClassifier("policy"),
+                calibration=identity_calibration(base), adapter=adapter_name, adapter_model=adapter_model,
+                package_settings=part_settings, read_settings=ReadSettings.served(self.runtime.tuning))
+        now = self.clock()
+        runtime.build_pins()
+        read_parts = [part for part in read.parts if part.extraction is not None]
+        uses_adapter = adapter_model is not None and part_settings.part_model != "base"
+        # The output's model: the adapter's under part model adapter, else the base's (under both the adapter's
+        # answers are kept beside, for the comparison D2 asks for).
+        by_adapter = uses_adapter and part_settings.part_model == "adapter"
+        record.update(model=adapter_model.tag if by_adapter else base.tag,
+                      release=runtime.release.release_id if uses_adapter else None,
+                      route=PACKAGE_ROUTE, calibration=IDENTITY_CALIBRATION,
+                      pins={**((runtime.release_pins if by_adapter else runtime.base_pins) or {}),
+                            "schema_version": schema_pin(None)}, pages=len(images),
+                      # Verified only when every read part was held to its printed text (R1 M6): never claimed.
+                      fields_served=True, fields_verified=bool(read_parts) and all(p.printed_checked
+                                                                                   for p in read_parts),
+                      full_text=any((text or "").strip() for text in texts.values()), needs_review=True,
+                      package_part_model=part_settings.part_model,
+                      package_adapter=adapter_model.tag if uses_adapter else None)
+        record["timings_s"].update(package=round(time.perf_counter() - started, 2),
+                                   total=round(now - record["submitted"], 2))
+        output = package_output(read, decision)
+        self._assert_current(record, lease)
+        self.store.write_result(tenant, job_id, {**self._result({**record, "status": "done"}, None, final=True),
+                                                 "output": output})
+        record.update(status="done", finished=now, error=None)
+        self._write_status(record, lease)
+        log.info("job %s: package of %d part(s) done in %.1f s, held for review", job_id, len(read.parts),
+                 record["timings_s"]["total"])
+        self._finish(record, lease, "done", _Flags(output["review_flags"]))
+
     # ------------------------------------------------------------------
     # Phase 2: the full text
     # ------------------------------------------------------------------
@@ -407,6 +602,7 @@ class Worker:
 
     def _full_text(self, record: dict[str, Any], lease: Lease) -> None:
         from serving.fields_first import add_full_text
+        from serving.lob_detection.decide import CachingReader
 
         job_id, tenant = record["job_id"], record["tenant"]
         folder = self.settings.work_dir / job_id
@@ -418,14 +614,17 @@ class Worker:
             result = restore_result(checkpoint["answer"])
             known = {int(page): text for page, text in (checkpoint.get("cited_texts") or {}).items()}
             pdf = self.store.read_pdf(tenant, job_id)
+            lob = read_as(record)
             # The release's calibrators and thresholds, as phase 1 scored with: the
             # result restored from its checkpoint does not carry them, and without
             # them its confidence is not scored again on the full text.
-            reading = self.runtime.tenant(tenant).reading(record["lob"])
-            full = add_full_text(pdf, result, name=record["document"], lob=record["lob"],
-                                 reader=self.runtime.reader, pages_dir=folder / "pages",
+            reading = self.runtime.tenant(tenant).reading(lob)
+            pages = CachingReader(self.runtime.reader, known)
+            full = add_full_text(pdf, result, name=record["document"], lob=lob,
+                                 reader=pages, pages_dir=folder / "pages",
                                  page_count=int(checkpoint["page_count"]), turns=self.turns, known_texts=known,
                                  calibrators=reading.calibrators, thresholds=reading.thresholds)
+            self._check_caller_line(record, result, pages.texts)
             now = self.clock()
             record.setdefault("timings_s", {}).update(full["timings_s"])
             record["timings_s"]["total"] = round(now - record["submitted"], 2)
@@ -447,6 +646,20 @@ class Worker:
             return
         self._finish(record, lease, "done", result)
 
+    @staticmethod
+    def _check_caller_line(record: dict[str, Any], result: Any, texts: dict[int, str]) -> None:
+        """The job's line checked on the whole document's text, read already
+        (``serving.lob_detection.decide.check_on_full_text``): a caller's line cross-checked
+        (``lob:caller_disagrees``, ``lob:package`` - never overridden), a detected line read again on every page
+        (``lob:full_read_differs``). A finding holds the result. A caller's phase-1 fields were served before
+        this check (they are the caller's line, read as sent); the final result carries its finding."""
+        from serving.lob_detection.decide import check_on_full_text
+
+        found = check_on_full_text(record.get("lob"), record.get("lob_detection"), result, texts)
+        if found is not None:
+            record["lob_detection"] = found
+            record["needs_review"] = True
+
     # ------------------------------------------------------------------
     # Endings
     # ------------------------------------------------------------------
@@ -460,7 +673,13 @@ class Worker:
             "calibration": record.get("calibration"), "lob": record.get("lob"), "pages": record.get("pages"),
             "fields_verified": record.get("fields_verified"), "timings_s": dict(record.get("timings_s") or {}),
             "pins": dict(record.get("pins") or {}),
-            "output": result.as_dict(),
+            "output": result.as_dict() if result is not None else None,
+            # How the line was decided, when it was not simply the caller's (serving.lob_detection.decide);
+            # a job held for review is never straight through.
+            **({"lob_detection": record["lob_detection"],
+                "needs_review": bool(record.get("needs_review"))
+                or bool(result is not None and result.needs_review)}
+               if record.get("lob_detection") is not None else {}),
         }
 
     def _failed(self, record: dict[str, Any], lease: Lease, exc: BaseException, *, phase: int,

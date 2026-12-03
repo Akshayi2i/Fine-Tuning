@@ -1,0 +1,67 @@
+{
+ "id": "I04_property_construction",
+ "category": "indirect",
+ "situation": "Construction, protection class, building and BPP values for a retail store; no line title.",
+ "why": "Construction/protection class -> property; a business insured is commercial property.",
+ "pages": [
+  "Ironworks Insurance Company\nPolicy Number: RB 3310046\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# DECLARATIONS\nPremises No. 1 Building No. 1: 400 Main Street, Riverbend, OH 43001\nConstruction: Joisted Masonry   Protection Class: 4   Year Built: 1987   Occupancy: Retail hardware store\n<table><tr><td>Building - Replacement Cost</td><td>$1,450,000</td><td>Coinsurance 90%</td></tr><tr><td>Business Personal Property</td><td>$600,000</td><td>Coinsurance 80%</td></tr></table>"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "property",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Construction: Joisted Masonry"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "property",
+    "boppr",
+    "commercial_fire"
+   ]
+  },
+  "decision": {
+   "source_in": [
+    "text",
+    "model"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "line": "property"
+  },
+  "schema_key": "policy:property",
+  "line_named_hint": null
+ }
+}

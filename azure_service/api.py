@@ -2,7 +2,7 @@
 
     python -m azure_service.api                # in the api container (azure_service/Dockerfile)
 
-    POST /v1/extractions?lob=personal_auto[&webhook_url=https://...][&name=a.pdf]
+    POST /v1/extractions[?lob=personal_auto][&webhook_url=https://...][&name=a.pdf]
          body: the PDF (application/pdf), or multipart/form-data with `file`
          (and `lob`, `webhook_url`, `name`, `password` as form fields)
          [X-PDF-Password: <the PDF's password>]                  -> 202 {"job_id", "status_url", "result_url"}
@@ -19,8 +19,9 @@ time, against every configured key.
 Refused before anything is stored: a body over ``MAX_PDF_MB`` (413), one that
 is not a PDF or cannot be opened, needs a password and came without its own, or
 has more pages than ``MAX_PAGES`` (413), a line of business with no canonical policy schema
-(400, by ``serving.vllm_entrypoint.request_lob``), a webhook that is not HTTPS
-(400), a password in the URL (400).
+(400, by ``serving.vllm_entrypoint.request_lob``), no line at all while line detection is off
+(400; ``routing.lob_detection.mode``, decision 2026-12-03 - in shadow or on the worker detects it),
+a webhook that is not HTTPS (400), a password in the URL (400).
 
 **Encrypted PDFs** (``common.pdf_access``). One that only restricts printing
 or copying is taken as it is. One that needs a password to open is read with
@@ -116,12 +117,18 @@ def pdf_pages(pdf: bytes, max_pages: int) -> int | None:
     return count
 
 
-def checked_lob(lob: str | None) -> str:
-    """One line of business with a canonical policy schema, as serving takes it."""
+def checked_lob(lob: str | None) -> str | None:
+    """One line of business with a canonical policy schema, as serving takes it - or None, when none
+    was sent and line detection is on (``routing.lob_detection.mode`` shadow or on): the worker then
+    detects the line (``serving.lob_detection.decide``). With detection off a line is required."""
+    from serving.lob_detection.decide import detection_settings
     from serving.vllm_entrypoint import ServingError, request_lob
 
     if not lob or not lob.strip():
-        raise Refused(400, "lob is required (e.g. lob=personal_auto): a policy is read against its line's schema")
+        if detection_settings().mode != "off":
+            return None
+        raise Refused(400, "lob is required (e.g. lob=personal_auto): a policy is read against its line's schema, "
+                           "and line detection is off (routing.lob_detection.mode)")
     try:
         line = request_lob({"lob": lob.strip()})
     except ServingError as exc:
@@ -265,7 +272,8 @@ def create_app(settings: Settings, store: JobStore, queue: JobQueue) -> FastAPI:
             store.delete_transient(tenant, job_id)
             log.error("job %s could not be queued: %s", job_id, exc)
             raise Refused(503, "the job could not be queued; send it again") from exc
-        log.info("job %s queued: tenant %s, %d bytes, %s pages, lob %s%s%s", job_id, tenant, len(pdf), pages, line,
+        log.info("job %s queued: tenant %s, %d bytes, %s pages, lob %s%s%s", job_id, tenant, len(pdf), pages,
+                 line or "to be detected",
                  ", webhook" if webhook_url else "", f", unencrypted (it came with {encrypted})" if encrypted else "")
         return record
 

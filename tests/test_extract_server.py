@@ -268,17 +268,36 @@ def test_a_failed_ocr_fails_its_job_not_the_server(tmp_path, model):
     assert job.status == "failed" and "no GPU" in job.error and job.view()["status"] == "failed"
 
 
+def detection_mode(monkeypatch, mode):
+    """``routing.lob_detection.mode`` as the server reads it (``decide.detection_settings``)."""
+    from serving.lob_detection.decide import DetectionSettings
+
+    settings = DetectionSettings(mode=mode)
+    monkeypatch.setattr("serving.lob_detection.decide.detection_settings", lambda config=None: settings)
+
+
 @pytest.mark.parametrize("body, lob, mode, why", [
     (b"not a pdf", "personal_auto", "ocr_plus_image", "not a PDF"),
     (PDF, "", "ocr_plus_image", "lob is required"),
     (PDF, "underwater_basket_weaving", "ocr_plus_image", "no canonical policy schema"),
     (PDF, "personal_auto", "noisy_ocr_image", "mode must be"),
 ])
-def test_a_request_the_pipeline_cannot_read_is_refused_up_front(tmp_path, model, body, lob, mode, why):
+def test_a_request_the_pipeline_cannot_read_is_refused_up_front(tmp_path, model, monkeypatch, body, lob, mode,
+                                                                why):
+    # No lob is refused only with line detection off (decision 2026-12-03); shadow and on detect it.
+    detection_mode(monkeypatch, "off")
     service = ExtractService(model, fake_ocr(), tmp_path, start=False)
     with pytest.raises(RequestError, match=why):
         service.submit(body, name="x.pdf", lob=lob, mode=mode)
     assert not service.jobs
+
+
+@pytest.mark.parametrize("mode", ["shadow", "on"])
+def test_no_lob_is_taken_for_detection_when_detection_is_on(tmp_path, model, monkeypatch, mode):
+    detection_mode(monkeypatch, mode)
+    service = ExtractService(model, fake_ocr(), tmp_path, start=False)
+    job = service.submit(PDF, name="x.pdf", lob="")
+    assert job.lob is None and job.allow_lob_fallback is False and service.jobs
 
 
 def test_review_flags_are_counted_by_kind():
@@ -315,14 +334,42 @@ def test_a_pdf_posted_is_answered_at_once_and_its_result_polled(server, tmp_path
     assert result["document"] == "plymouth__scan.pdf" and "extraction" in result
 
 
-def test_every_call_but_health_needs_the_token(server, tmp_path):
+def test_every_call_but_health_needs_the_token(server, tmp_path, monkeypatch):
     base, _service = server
+    detection_mode(monkeypatch, "shadow")           # the no-lob case below: detected, whatever the config says
     with pytest.raises(extract_client.ClientError, match="401"):
         extract_client.call(f"{base}/jobs", "wrong")
     pdf = tmp_path / "a.pdf"
     pdf.write_bytes(PDF)
     with pytest.raises(extract_client.ClientError, match="401"):
         extract_client.submit(base, "wrong", pdf, "personal_auto", "ocr_plus_image")
+    # No lob with the right token: taken, its line detected (routing.lob_detection.mode shadow, the default).
+    posted = extract_client.submit(base, "secret-token", pdf, "", "ocr_plus_image")
+    assert posted["lob"] is None
+    views = extract_client.wait(base, "secret-token", [posted["job"]], poll_s=0.05)
+    assert views[posted["job"]]["status"] == "done", views[posted["job"]].get("error")
+
+
+def test_a_refused_upload_is_answered_not_reset(server, tmp_path):
+    """A POST refused before its body is read (wrong token, wrong path) is read first and answered: closing the
+    socket on an unread upload makes the OS reset it, and the client saw "the connection broke" instead of the
+    401 - intermittently, by whether it had finished sending (seen in the full suite, 2026-12-03). A body large
+    enough to still be in flight when the server answers makes the race certain without the fix."""
+    base, _service = server
+    big = tmp_path / "big.pdf"
+    big.write_bytes(PDF + b"0" * (8 * 2**20))
+    for _attempt in range(3):
+        with pytest.raises(extract_client.ClientError, match="401"):
+            extract_client.submit(base, "wrong", big, "personal_auto", "ocr_plus_image")
+    with pytest.raises(extract_client.ClientError, match="404"):
+        extract_client.call(f"{base}/nowhere", "secret-token", data=big.read_bytes())
+
+
+def test_with_detection_off_a_post_with_no_lob_is_refused(server, tmp_path, monkeypatch):
+    base, _service = server
+    detection_mode(monkeypatch, "off")
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(PDF)
     with pytest.raises(extract_client.ClientError, match="400.*lob is required"):
         extract_client.submit(base, "secret-token", pdf, "", "ocr_plus_image")
 
@@ -373,7 +420,9 @@ def test_a_line_with_no_schema_is_read_against_the_fallback_only_when_asked(tmp_
     assert job.summary["review_flag_kinds"].get("route:lob_fallback_used") == 1
 
 
-def test_with_the_fallback_the_line_may_be_left_out(tmp_path, model):
+def test_with_the_fallback_the_line_may_be_left_out(tmp_path, model, monkeypatch):
+    # Detection off: no lob is refused unless the fallback is asked for (in shadow/on it would be detected).
+    detection_mode(monkeypatch, "off")
     service = ExtractService(model, fake_ocr(), tmp_path, start=False)
     with pytest.raises(RequestError, match="allow_lob_fallback=true"):
         service.submit(PDF, name="x.pdf", lob="")

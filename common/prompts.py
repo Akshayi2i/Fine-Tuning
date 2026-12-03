@@ -296,6 +296,51 @@ def fast_layout(
             and is_canonical(doc_type, acord_form, lob))
 
 
+#: The context a read is told about its document (prompts/hints/context.jinja).
+_HINT_TEMPLATE = "hints/context.jinja"
+HINT_KINDS = ("package_common", "package_part", "line_named")
+
+
+def _pages_phrase(pages: Iterable[int]) -> str:
+    numbers = sorted({int(p) for p in pages})
+    if not numbers:
+        return "no pages"
+    runs: list[str] = []
+    start = prev = numbers[0]
+    for n in numbers[1:] + [None]:  # type: ignore[list-item]
+        if n is not None and n == prev + 1:
+            prev = n
+            continue
+        runs.append(str(start) if start == prev else f"{start}-{prev}")
+        if n is not None:
+            start = prev = n
+    return ("page " if len(numbers) == 1 else "pages ") + ", ".join(runs)
+
+
+def render_hint(kind: str, *, line: str | None = None, lines: Iterable[str] = (),
+                pages_by_line: dict[str, Iterable[int]] | None = None,
+                declarations_page: int | None = None) -> str:
+    """The context sentence(s) a read is given about its document - one wording for training and serving.
+
+    ``package_common``: ``lines`` (and optionally ``pages_by_line``) of a package. ``package_part``: ``line``,
+    and the ``declarations_page`` the part is read with. ``line_named``: ``line``, a policy of one line read
+    against the fallback schema. Rendered from prompts/hints/context.jinja, part of the prompt hash."""
+    if kind not in HINT_KINDS:
+        raise PromptError(f"unknown hint kind {kind!r}; one of {HINT_KINDS}")
+    values: dict[str, Any] = {"kind": kind, "declarations_page": declarations_page, "line": line or "",
+                              "lines": [], "pages_by_line": {}}
+    if kind == "package_common":
+        names = list(dict.fromkeys(lines))
+        if not names:
+            raise PromptError("a package_common hint names the package's lines")
+        values["lines"] = names
+        values["pages_by_line"] = {n: _pages_phrase(pages_by_line[n])
+                                   for n in names if pages_by_line and pages_by_line.get(n)}
+    elif not line:
+        raise PromptError(f"a {kind} hint names its line")
+    return " ".join(_env().get_template(_HINT_TEMPLATE).render(**values).split())
+
+
 def render_group_block(
     doc_type: str,
     acord_form: str | None = None,
@@ -326,6 +371,8 @@ def render_group_block(
 #: Between a fast-layout window's last page and its group block. The trainer
 #: and the chat template both join a turn's text parts with nothing between.
 GROUP_BLOCK_SEPARATOR = "\n\n"
+#: The heading a read's context (render_hint) is sent under, after the pages (input_builder.build_messages).
+HINT_HEADER = "\n\n# About this document\n"
 
 
 def prompt_text(

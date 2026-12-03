@@ -1,0 +1,34 @@
+{
+ "id": "C06_caller_cpl_mixed_case",
+ "category": "caller",
+ "situation": "Caller sends lob='comprehensive_personal_Liability' on a CPL policy.",
+ "why": "Case differences must not create a new line, a refusal or a caller flag; _fallback + line_named hint.",
+ "pages": [
+  "Hearthstone Mutual Insurance Company\nPolicy Number: CPL 2007781\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Ellen Park\n# COMPREHENSIVE PERSONAL LIABILITY POLICY DECLARATIONS\nInsured Location: 410 Orchard Road, Lancaster, PA 17601\n<table><tr><td>Coverage L - Personal Liability</td><td>$300,000 each occurrence</td></tr><tr><td>Coverage M - Medical Payments To Others</td><td>$1,000 each person</td></tr></table>\nForm: CPL 00 01 (personal liability only - no property coverage)"
+ ],
+ "image_only": false,
+ "caller_lob": "comprehensive_personal_Liability",
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "comprehensive_personal_liability",
+   "source": "caller",
+   "flags_exclude": [
+    "lob:caller_disagrees"
+   ]
+  },
+  "schema_key": "policy",
+  "line_named_hint": "comprehensive_personal_liability",
+  "model_not_called": true
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "id": "X06_gl_with_professional_exclusion_model_says_pl",
+ "category": "contradictory",
+ "situation": "GL policy with a professional liability exclusion endorsement (CG 22 43); the model, misled, says pl at 0.93 quoting the exclusion title.",
+ "why": "Text sure of gl; the model's pl quote is a gl exclusion's words, not pl's own evidence: capped and flagged lob:model_quote_not_line_evidence - gl (the literal evidence), held even in mode on.",
+ "pages": [
+  "Great Plains Casualty Company\nPolicy Number: GLP 4410287\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\n<table><tr><td>LIMITS OF INSURANCE</td></tr><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit (Other Than Products-Completed Operations)</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Personal And Advertising Injury Limit</td><td>$1,000,000</td></tr><tr><td>Damage To Premises Rented To You Limit</td><td>$100,000</td></tr><tr><td>Medical Expense Limit</td><td>$5,000</td></tr></table>\nForm Of Business: Limited Liability Company\nForms applicable: CG 00 01 04 13, CG 21 47 12 07, CG 20 11 04 13\nCG DS 01 10 01",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE FORM\nCG 00 01 04 13\nSECTION I - COVERAGES\nCOVERAGE A - BODILY INJURY AND PROPERTY DAMAGE LIABILITY\n1. Insuring Agreement a. We will pay those sums that the insured becomes legally obligated to pay as damages because of \"bodily injury\" or \"property damage\" to which this insurance applies.",
+  "# EXCLUSION - ENGINEERS, ARCHITECTS OR SURVEYORS PROFESSIONAL LIABILITY\nTHIS ENDORSEMENT CHANGES THE POLICY. PLEASE READ IT CAREFULLY.\nThis endorsement modifies insurance provided under the following: COMMERCIAL GENERAL LIABILITY COVERAGE PART\nThis insurance does not apply to \"bodily injury\", \"property damage\" or \"personal and advertising injury\" arising out of the rendering of or failure to render any professional services.\nCG 22 43 04 13"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "on",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     3
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "pl",
+       "confidence": 0.93,
+       "evidence": [
+        {
+         "page": 3,
+         "quote": "ENGINEERS, ARCHITECTS OR SURVEYORS PROFESSIONAL LIABILITY"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [
+    {
+     "line": "pl",
+     "confidence": 0.93,
+     "evidence": [
+      {
+       "page": 3,
+       "quote": "ENGINEERS, ARCHITECTS OR SURVEYORS PROFESSIONAL LIABILITY"
+      }
+     ]
+    }
+   ],
+   "package": false,
+   "reasoning": "read the pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "gl"
+  },
+  "decision": {
+   "line": "gl",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text",
+    "lob:model_quote_not_line_evidence"
+   ],
+   "needs_review": true
+  }
+ }
+}

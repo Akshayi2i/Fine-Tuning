@@ -109,6 +109,9 @@ class ValidationGeneration:
             # saw the carrier (both on every row of a current corpus).
             "carrier": self.row.get("carrier"),
             "carrier_seen_in_train": self.row.get("carrier_seen_in_train"),
+            # A package read (package_rows): which read, and the line it is scored as - the common read
+            # commercial_package, a part its line - not the row's lob (the common read's is none, R2 M1).
+            **({"read": self.row["read"], "line": self.row.get("line")} if self.row.get("read") else {}),
         }
 
     def span_view(self) -> dict[str, Any]:
@@ -725,8 +728,9 @@ def _with_repeat(first: list[tuple[Any, Any, dict[str, Any]]],
         raise ValueError(f"the repeat pass read {len(second)} reading(s), the first {len(first)}")
     out = []
     for (gold, answer, metadata), (_gold, again, other) in zip(first, second, strict=True):
-        reading = (metadata.get("source_id"), metadata.get("modality_mode"), metadata.get("sections"))
-        if reading != (other.get("source_id"), other.get("modality_mode"), other.get("sections")):
+        reading = (metadata.get("source_id"), metadata.get("modality_mode"), metadata.get("sections"),
+                   metadata.get("read"))
+        if reading != (other.get("source_id"), other.get("modality_mode"), other.get("sections"), other.get("read")):
             raise ValueError(f"the repeat pass is out of step with the first at {reading}")
         out.append((gold, answer, {**metadata, REPEAT_ANSWER: again}))
     return out
@@ -757,8 +761,9 @@ def _with_document_repeat(first: list[tuple[Any, Any, dict[str, Any]]],
     (``run_eval.REPEAT_ANSWER``), paired by document and mode; the rest as they are."""
     from evaluation.run_eval import REPEAT_ANSWER
 
-    def key(metadata: dict[str, Any]) -> tuple[Any, Any, Any]:
-        return metadata.get("source_id"), metadata.get("modality_mode"), metadata.get("sections")
+    def key(metadata: dict[str, Any]) -> tuple[Any, Any, Any, Any]:
+        # The package read too (R2 H5): a package's common and part reads are one document's, not one reading.
+        return metadata.get("source_id"), metadata.get("modality_mode"), metadata.get("sections"), metadata.get("read")
 
     again = {}
     for _gold, answer, metadata in second:
@@ -782,9 +787,14 @@ def reading_key(row: Mapping[str, Any]) -> str:
     keeping the window's index (review #38), and without it two halves were
     one reading. A row read whole has none ("")."""
     pages = row.get("window_pages")
-    return json.dumps([str(row.get("source_id") or ""), str(row.get("modality_mode") or "ocr_plus_image"),
-                       row.get("sections"), row.get("window_index"), str(row.get("window_half") or ""),
-                       [int(p) for p in pages] if pages else None], separators=(",", ":"))
+    key = [str(row.get("source_id") or ""), str(row.get("modality_mode") or "ocr_plus_image"),
+           row.get("sections"), row.get("window_index"), str(row.get("window_half") or ""),
+           [int(p) for p in pages] if pages else None]
+    if row.get("read"):
+        # A package's reads can share a window's group, index and pages (each reads the declarations page):
+        # the read keeps them apart. Added only for them, so every saved answer of any other row keeps its key.
+        key.append(str(row["read"]))
+    return json.dumps(key, separators=(",", ":"))
 
 
 def _half_order(row: Mapping[str, Any]) -> tuple[int, ...]:
@@ -1028,6 +1038,23 @@ def served_documents(generations: Sequence[ValidationGeneration], *,
     return out
 
 
+def merged_package_documents(documents: Sequence[MergedDocument]) -> list[MergedDocument]:
+    """One whole-package document per package and reading mode: its reads (:func:`merged_windows` scores each
+    on its own) merged as serving merges them (``serving.package.package_merge.merge_package``), golds and
+    answers alike.
+
+    Not built, by decision (user, 2026-12-03): the gate scores a package **per read** - the common read and
+    each part against its own gold and schema (:func:`merged_windows`), which shows which part is weak and
+    measures exactly what each read was trained on. A merged-whole score (the parts' golds merged by the same
+    code as the answers) is to be added later as a second number, before packages go live. Raised, never
+    approximated.
+    """
+    raise NotImplementedError(
+        "a whole-package score is not built: the gate scores a package per read (decision 2026-12-03; "
+        "merged_windows scores each read on its own); the merged-whole score is a later addition "
+        f"({sum(1 for d in documents if d.metadata.get('read'))} package read(s) here)")
+
+
 @dataclass
 class MergedDocument:
     """One document's windows merged as serving merges them."""
@@ -1048,14 +1075,20 @@ def _as_read(generation: ValidationGeneration) -> list[ValidationGeneration]:
 
 
 def merged_windows(generations: Sequence[ValidationGeneration]) -> list[MergedDocument]:
-    """Each policy document read in windows, per reading mode, merged."""
+    """Each policy document read in windows, per reading mode, merged.
+
+    A package policy is several reads (``package_rows``: the common read and one read per line part, each its
+    own gold, schema and pages; the row's ``read``): each read is merged and scored as a document of its own -
+    never one read's windows merged into another's. Its metadata names the read (``read``). A whole-package
+    score from the reads merged as serving merges them is :func:`merged_package_documents` (not decided yet).
+    """
     from common.schema_sections import group_names
     from serving.policy_merge import PolicyWindow, merge_policy_windows
 
-    documents: dict[tuple[Any, Any], list[ValidationGeneration]] = {}
+    documents: dict[tuple[Any, Any, Any], list[ValidationGeneration]] = {}
     for generation in generations:
         if _is_window(generation):
-            key = (generation.row.get("source_id"), generation.row.get("modality_mode"))
+            key = (generation.row.get("source_id"), generation.row.get("modality_mode"), generation.row.get("read"))
             documents.setdefault(key, []).append(generation)
 
     out: list[MergedDocument] = []
@@ -1084,6 +1117,7 @@ def merged_windows(generations: Sequence[ValidationGeneration]) -> list[MergedDo
             pages.update(generation.ocr_pages or {})
         metadata = {
             **members[0].metadata,
+            **({"read": members[0].row["read"]} if members[0].row.get("read") else {}),
             "sections": None,
             "page_count": len({int(p) for g in members for p in g.row["window_pages"]}),
             "ocr_pages": pages or None,

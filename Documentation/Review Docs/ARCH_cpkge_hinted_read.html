@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPKGE Hinted Read</title>
+<style>
+  :root{
+    --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --sub:#475569; --line:#94a3b8;
+    --input:#e0f2fe; --input-s:#0284c7; --l1:#dcfce7; --l1-s:#16a34a;
+    --l3:#ede9fe; --l3-s:#7c3aed; --model:#fef3c7; --model-s:#d97706;
+    --check:#ffe4e6; --check-s:#e11d48; --side:#f1f5f9; --side-s:#64748b;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#020617; --card:#0b1220; --ink:#f1f5f9; --sub:#a8b6ca; --line:#64748b;
+      --input:#0c2a3d; --input-s:#38bdf8; --l1:#0b2e23; --l1-s:#34d399;
+      --l3:#221a45; --l3-s:#a78bfa; --model:#33240c; --model-s:#fbbf24;
+      --check:#3a1220; --check-s:#fb7185; --side:#111c30; --side-s:#94a3b8;
+    }
+  }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,Arial,sans-serif;padding:20px 16px 32px}
+  .wrap{max-width:1248px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  p.sub{margin:0 0 14px;color:var(--sub);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 24px;overflow-x:auto}
+  svg{display:block;min-width:1080px;width:100%;height:auto}
+  text{fill:var(--ink);font-family:"Segoe UI",system-ui,Arial,sans-serif}
+  .t{font-size:13px;font-weight:600}
+  .s{font-size:11.5px;fill:var(--sub)}
+  .lbl{font-size:11px;fill:var(--sub)}
+  .head{font-size:13px;font-weight:700;fill:var(--l3-s)}
+  .input{fill:var(--input);stroke:var(--input-s);stroke-width:1.5}
+  .l1{fill:var(--l1);stroke:var(--l1-s);stroke-width:1.5}
+  .l3{fill:var(--l3);stroke:var(--l3-s);stroke-width:1.5}
+  .model{fill:var(--model);stroke:var(--model-s);stroke-width:1.5}
+  .check{fill:var(--check);stroke:var(--check-s);stroke-width:1.5}
+  .side{fill:var(--side);stroke:var(--side-s);stroke-width:1.2}
+  .zone{fill:none;stroke:var(--l3-s);stroke-width:1.2;stroke-dasharray:7 5}
+  .flow{fill:none;stroke:var(--line);stroke-width:1.6;marker-end:url(#a)}
+  .dash{fill:none;stroke:var(--line);stroke-width:1.4;stroke-dasharray:5 4;marker-end:url(#a)}
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+  .notes div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--sub)}
+  .notes b{display:block;color:var(--ink);margin-bottom:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CPKGE: hinted package read at L3</h1>
+  <p class="sub">Commercial package policies. L1 is unchanged. L3 is the new design, being built on 3 December 2026; it has not yet been run on a real model.</p>
+  <div class="card">
+  <svg viewBox="0 0 1200 1390" role="img" aria-label="Architecture of the commercial package read: MinerU, L1, a five-step hinted read at L3, audit, the package JSON and then human review">
+    <defs>
+      <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#7c8aa0"/></marker>
+    </defs>
+
+    <!-- input -->
+    <rect class="input" x="340" y="10" width="300" height="46" rx="23"/>
+    <text class="t" x="490" y="38" text-anchor="middle">CPKGE document (PDF)</text>
+    <path class="flow" d="M490 56 L490 84"/>
+
+    <rect class="input" x="250" y="86" width="480" height="56" rx="8"/>
+    <text class="t" x="490" y="110" text-anchor="middle">MinerU 4.2.3</text>
+    <text class="s" x="490" y="128" text-anchor="middle">Markdown and image for every page (also for scans)</text>
+    <path class="flow" d="M490 142 L490 178"/>
+
+    <!-- L1 -->
+    <rect class="l1" x="250" y="180" width="480" height="86" rx="8"/>
+    <text class="t" x="490" y="204" text-anchor="middle">L1: rules and carrier registry, no model (unchanged)</text>
+    <text class="s" x="490" y="224" text-anchor="middle">Detects the package from section banners or the ISO master page</text>
+    <text class="s" x="490" y="242" text-anchor="middle">Reads each line's part with that line's field map</text>
+
+    <path class="flow" d="M730 200 L806 200"/>
+    <rect class="l1" x="808" y="172" width="380" height="56" rx="8"/>
+    <text class="t" x="998" y="196" text-anchor="middle">All parts read</text>
+    <text class="s" x="998" y="214" text-anchor="middle">L1 package JSON, then human review</text>
+
+    <path class="flow" d="M730 246 L806 276"/>
+    <rect class="l1" x="808" y="248" width="380" height="68" rx="8"/>
+    <text class="t" x="998" y="270" text-anchor="middle">Some parts failed</text>
+    <text class="s" x="998" y="288" text-anchor="middle">L1 keeps the good parts; only failed parts go to L3,</text>
+    <text class="s" x="998" y="304" text-anchor="middle">each with its own line schema (existing path)</text>
+
+    <path class="flow" d="M490 266 L490 396"/>
+    <text class="lbl" x="502" y="330">whole package reaches L3</text>
+    <text class="lbl" x="502" y="346">(nothing read at L1, or sent to L3)</text>
+
+    <!-- L3 zone -->
+    <rect class="zone" x="30" y="358" width="920" height="766" rx="14"/>
+    <text class="head" x="48" y="382">L3: hinted package read</text>
+
+    <rect class="l3" x="250" y="398" width="480" height="84" rx="8"/>
+    <text class="t" x="490" y="421" text-anchor="middle">1. Map the package (package_map.py)</text>
+    <text class="s" x="490" y="441" text-anchor="middle">From MinerU Markdown: lines, pages of each line, common pages</text>
+    <text class="s" x="490" y="459" text-anchor="middle">Backups: PDF text layer, then the line hint. No page is lost.</text>
+    <path class="flow" d="M490 482 L490 510"/>
+
+    <rect class="model" x="250" y="512" width="480" height="68" rx="8"/>
+    <text class="t" x="490" y="536" text-anchor="middle">2. Confirm the lines: base model, one short call</text>
+    <text class="s" x="490" y="556" text-anchor="middle">The map is a hint: the model may add or drop a line</text>
+    <path class="flow" d="M490 580 L490 608"/>
+
+    <rect class="model" x="250" y="610" width="480" height="86" rx="8"/>
+    <text class="t" x="490" y="634" text-anchor="middle">3. Common read: base model + _fallback schema</text>
+    <text class="s" x="490" y="654" text-anchor="middle">Common pages + hint "package policy; lines and their pages"</text>
+    <text class="s" x="490" y="672" text-anchor="middle">Carrier, insured, policy, premium, forms</text>
+
+    <path class="flow" d="M490 696 L490 716 L190 716 L190 758"/>
+    <path class="flow" d="M490 696 L490 758"/>
+    <path class="flow" d="M490 696 L490 716 L790 716 L790 758"/>
+    <text class="head" x="46" y="735">4. One read per line</text>
+    <text class="lbl" x="46" y="751">(package_reads.py)</text>
+
+    <rect class="l3" x="60" y="760" width="262" height="104" rx="8"/>
+    <text class="t" x="191" y="784" text-anchor="middle">GL part (example)</text>
+    <text class="s" x="191" y="804" text-anchor="middle">GL pages + declarations page</text>
+    <text class="s" x="191" y="822" text-anchor="middle">Schema: gl</text>
+    <text class="s" x="191" y="840" text-anchor="middle">Hint: "this is the GL part"</text>
+
+    <rect class="l3" x="359" y="760" width="262" height="104" rx="8"/>
+    <text class="t" x="490" y="784" text-anchor="middle">Property part (example)</text>
+    <text class="s" x="490" y="804" text-anchor="middle">Property pages + declarations page</text>
+    <text class="s" x="490" y="822" text-anchor="middle">Schema: property</text>
+    <text class="s" x="490" y="840" text-anchor="middle">Hint: "this is the property part"</text>
+
+    <rect class="l3" x="658" y="760" width="262" height="104" rx="8"/>
+    <text class="t" x="789" y="784" text-anchor="middle">Each further line</text>
+    <text class="s" x="789" y="804" text-anchor="middle">Its pages + declarations page</text>
+    <text class="s" x="789" y="822" text-anchor="middle">Its own schema; none: _fallback</text>
+    <text class="s" x="789" y="840" text-anchor="middle">Hint: "this is that part"</text>
+
+    <rect class="model" x="60" y="884" width="860" height="62" rx="8"/>
+    <text class="t" x="490" y="908" text-anchor="middle">Model for the line reads: base (default), adapter, or both</text>
+    <text class="s" x="490" y="928" text-anchor="middle">"both": the base answer is the output; the adapter answer is saved beside it for comparison (about double the line calls)</text>
+
+    <path class="flow" d="M191 864 L191 884"/>
+    <path class="flow" d="M490 864 L490 884"/>
+    <path class="flow" d="M789 864 L789 884"/>
+    <path class="flow" d="M490 946 L490 980"/>
+
+    <rect class="l3" x="250" y="982" width="480" height="104" rx="8"/>
+    <text class="t" x="490" y="1006" text-anchor="middle">5. Merge into one JSON (package_merge.py)</text>
+    <text class="s" x="490" y="1026" text-anchor="middle">Common fields from step 3; lob_parts[] with one entry per line</text>
+    <text class="s" x="490" y="1044" text-anchor="middle">Line items tagged with their part; each part checked on its schema</text>
+    <text class="s" x="490" y="1062" text-anchor="middle">A failed call flags only that part; the rest is kept</text>
+
+    <path class="flow" d="M490 1086 L490 1156"/>
+
+    <!-- audit -->
+    <rect class="check" x="250" y="1158" width="480" height="62" rx="8"/>
+    <text class="t" x="490" y="1182" text-anchor="middle">Audit gate</text>
+    <text class="s" x="490" y="1202" text-anchor="middle">Flags lob_fallback_used, reason package_fallback</text>
+    <path class="flow" d="M490 1220 L490 1250"/>
+
+    <rect class="input" x="340" y="1252" width="300" height="46" rx="23"/>
+    <text class="t" x="490" y="1280" text-anchor="middle">Package JSON (with audit flags)</text>
+    <path class="flow" d="M490 1298 L490 1324"/>
+
+    <rect class="check" x="250" y="1326" width="480" height="54" rx="8"/>
+    <text class="t" x="490" y="1349" text-anchor="middle">Human review of the package JSON</text>
+    <text class="s" x="490" y="1367" text-anchor="middle">A package never goes straight through</text>
+
+    <!-- side panels -->
+    <rect class="side" x="975" y="398" width="213" height="176" rx="8"/>
+    <text class="t" x="989" y="422">Settings</text>
+    <text class="s" x="989" y="446">FIDEON_PACKAGE_READ</text>
+    <text class="s" x="989" y="464">  hinted (default, this diagram)</text>
+    <text class="s" x="989" y="482">  fallback: one _fallback read</text>
+    <text class="s" x="989" y="500">  parts: the old read</text>
+    <text class="s" x="989" y="528">FIDEON_PACKAGE_PART_MODEL</text>
+    <text class="s" x="989" y="546">  base (default)</text>
+    <text class="s" x="989" y="564">  adapter, or both</text>
+
+    <rect class="side" x="975" y="610" width="213" height="140" rx="8"/>
+    <text class="t" x="989" y="634">Pod</text>
+    <text class="s" x="989" y="658">vLLM: Qwen3-VL-8B-Instruct</text>
+    <text class="s" x="989" y="676">  base model</text>
+    <text class="s" x="989" y="694">  + pooled policy adapter</text>
+    <text class="s" x="989" y="712">Adapter name on the pod</text>
+    <text class="s" x="989" y="730">  must match the pipeline's</text>
+    <path class="dash" d="M975 650 L734 552"/>
+    <path class="dash" d="M975 670 L734 652"/>
+    <path class="dash" d="M1030 750 L1030 915 L924 915"/>
+
+    <rect class="side" x="975" y="982" width="213" height="142" rx="8"/>
+    <text class="t" x="989" y="1006">Comparison (test only)</text>
+    <text class="s" x="989" y="1030">compare_package_part</text>
+    <text class="s" x="989" y="1048">  _models.py</text>
+    <text class="s" x="989" y="1066">Excel: base vs adapter,</text>
+    <text class="s" x="989" y="1084">  against reviewed values</text>
+    <text class="s" x="989" y="1102">  where they exist</text>
+    <path class="dash" d="M730 1034 L973 1034"/>
+    <text class="lbl" x="962" y="1025" text-anchor="end">saved results (both)</text>
+  </svg>
+  </div>
+  <div class="notes">
+    <div><b>Colours</b>Blue: input and output. Green: L1 rules. Amber: model calls and model choice. Violet: L3 processing. Red: checks and review.</div>
+    <div><b>Why line schemas</b>The _fallback schema has only general fields. It has no sections for locations, buildings or vehicles, so each line is read with its own schema.</div>
+    <div><b>Not covered here</b>The fine-tuning repository's pod test server is separate code. This design applies to our pipeline only, once it is deployed.</div>
+  </div>
+</div>
+</body>
+</html>

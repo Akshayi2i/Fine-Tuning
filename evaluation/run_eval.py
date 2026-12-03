@@ -837,7 +837,9 @@ def score_subset(
     # Each common-model document's line, read once: classic auto is personal
     # auto (common.lob.merge_line) - one row of the report, one alias table.
     # Every other document keeps the line its metadata names, as before.
-    lines = [merge_line(m.get("lob")) if cm else m.get("lob")
+    # A package read is scored as the line it reads (``line``: commercial_package for the common read, the
+    # part's line for a part), never its row's lob - the common read has none (R2 M1).
+    lines = [m.get("line") or (merge_line(m.get("lob")) if cm else m.get("lob"))
              for (_e, _g, m), cm in zip(scored, common_model, strict=True)]
     model_tally = CommonModelTally()
     # Field accuracy on printed labels training showed vs never showed, where the
@@ -901,7 +903,8 @@ def score_subset(
             accuracy = score_fields(expected, got)
         key = (metadata.get("source_id") or f"#{index}", metadata.get("modality_mode"))
         if metadata.get("source_id") and not metadata.get("synthetic"):
-            document_line = single_line(metadata.get("lob"))
+            # A package document is a commercial_package one, whichever of its reads is scored last (R2 M1).
+            document_line = "commercial_package" if metadata.get("read") else single_line(metadata.get("lob"))
             if document_line:
                 report.per_document_line[str(metadata["source_id"])] = document_line
         if not metadata.get("synthetic"):

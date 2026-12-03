@@ -1,0 +1,42 @@
+{
+ "id": "M07_model_sure_on_one_word_quote",
+ "category": "model_quote",
+ "situation": "Mode on. A weak change endorsement; the model says cyber at 0.97 and its only quote is the word 'policy' (printed on the page).",
+ "why": "A one-word quote is printed on nearly every page: it can never make a line sure (R1 M1).",
+ "pages": [
+  "Great Plains Casualty Company\nPolicy Number: GLP 4410287\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# POLICY CHANGE ENDORSEMENT\nThis endorsement changes the policy effective 03/01/2026.\nChange: the Each Occurrence limit shown in the Declarations is increased to $1,000,000.\nAdditional premium: $210. All other terms and conditions remain unchanged."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "on",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [
+    {
+     "line": "cyber",
+     "confidence": 0.97,
+     "evidence": [
+      {
+       "page": 1,
+       "quote": "policy"
+      }
+     ]
+    }
+   ],
+   "package": false,
+   "reasoning": "read the pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "needs_review": true,
+   "line_not": "cyber_sure"
+  },
+  "model": {
+   "not_sure_of": "cyber"
+  }
+ }
+}

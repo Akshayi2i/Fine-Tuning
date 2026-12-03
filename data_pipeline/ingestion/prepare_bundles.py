@@ -178,8 +178,21 @@ REVIEWS_FILE = "reviews.csv"
 #: recheck went into train).
 EXCLUSIONS_FILE = "exclusions.csv"
 
-#: Line names a delivery misspells, in its folders and its manifest's lob column.
-DELIVERY_SPELLINGS = {"motorcyle": "motorcycle"}
+#: Line names a delivery misspells or abbreviates, in its folders and its
+#: manifest's lob column: the cycle 3 folders name commercial package policies
+#: ``cpkge`` (``policy_pdfs_cpkge``), mobile homeowners ``mhome`` and
+#: comprehensive personal liability ``cpl`` (life and other name themselves).
+DELIVERY_SPELLINGS = {
+    "motorcyle": "motorcycle",
+    "cpkge": "commercial_package", "policy_pdfs_cpkge": "commercial_package",
+    "mhome": "mobile_homeowners", "cpl": "comprehensive_personal_liability",
+}
+#: A package policy's per-part gold beside its common gold (spec
+#: Documentation/LOB_DETECTION_AND_PACKAGE_READ.md §5): ``<name>.part.<line>.gold.json``
+#: per line part and ``<name>.parts.json``, the page map. A bundle holds them as
+#: ``golden.part.<line>.json`` and ``parts.json`` (import_prepared reads them).
+PART_GOLD_INFIX = ".part."
+PARTS_SUFFIX = ".parts.json"
 
 #: Coverage codes in no list of their line, and the listed code each one is
 #: (the overlays' changelogs; see the file).
@@ -655,6 +668,15 @@ def _gold_changed(notes: list[tuple[str, str]]) -> bool:
     return any(kind not in ("renders identical", PRINTED_NOWHERE) for kind, _ in notes)
 
 
+def _common_notes(notes: list[tuple[str, str]], package: dict[str, Any] | None) -> list[tuple[str, str]]:
+    """A package's notes on its common gold alone: those :func:`corrected_package` wrote for a part start with
+    ``"<line> part: "``."""
+    if not package:
+        return notes
+    prefixes = tuple(f"{line} part: " for line in package["golds"])
+    return [(kind, detail) for kind, detail in notes if not detail.startswith(prefixes)]
+
+
 def _unprinted(notes: list[tuple[str, str]]) -> list[str]:
     from data_pipeline.ingestion.label_rules import PRINTED_NOWHERE
 
@@ -886,7 +908,10 @@ def prepare_original_bundles(
     <name>.gold.json`` (:func:`line_layout`), each gold first held to its folder's
     line (:func:`own_line_gold`). Each gold is corrected as a seed's is
     (:func:`corrected_gold`); one outside the line's schema, or a package policy,
-    is left out with the reason. The split is drawn by insured family, every line
+    is left out with the reason - unless it is delivered per part (several lines:
+    ``<name>.parts.json`` and ``<name>.part.<line>.gold.json`` beside its gold,
+    :func:`corrected_package`), when it is bundled whole as ``commercial_package``
+    with ``golden.part.<line>.json`` and ``parts.json``. The split is drawn by insured family, every line
     in one draw - several lines balanced within each line and kind
     (``assign_cell_splits``) - and written into each document's metadata, so the
     corpus build uses it as delivered.
@@ -937,6 +962,8 @@ def prepare_original_bundles(
         raise BundleError(f"two documents would share the folder name(s) {duplicate}")
 
     kept: dict[str, tuple[Path, dict, list[tuple[str, str]], Path]] = {}
+    #: A package bundle's page map, part golds and per-part unprinted values (corrected_package).
+    packages: dict[str, dict[str, Any]] = {}
     for key in sorted(pdfs.keys() | golds.keys()):
         name = names[key]
         if key not in golds or key not in pdfs:
@@ -946,6 +973,17 @@ def prepare_original_bundles(
             report.skipped[f"excluded: {exclusions[name]}"] += 1
             continue
         gold = json.loads(golds[key].read_text(encoding="utf-8"))
+        files = package_files(golds[key]) if by_line else None
+        if files is not None:
+            # A package delivered per part: its common gold, part golds and page map, corrected together.
+            gold, notes, problem, package = corrected_package(gold, files, text_pdf=pdfs[key], recodes=recodes)
+            if problem:
+                report.skipped[f"package left out: {problem.split(':', 1)[0]}"] += 1
+                report.correction_rows.append((name, "left out", problem))
+                continue
+            packages[name] = package
+            kept[name] = (pdfs[key], gold, notes, golds[key])
+            continue
         held: list[tuple[str, str]] = []
         if by_line:
             gold, held = own_line_gold(gold, line_of[key])
@@ -1001,8 +1039,12 @@ def prepare_original_bundles(
             report.corrections[kind] += 1
             report.correction_rows.append((name, kind, detail))
         key = key_of[name]
+        package = packages.get(name)
         metadata = {
-            "lob": line_of[key],
+            "lob": "commercial_package" if package else line_of[key],
+            # A package's lines, in its page map's order (import_prepared stores the map itself).
+            **({"package_lines": [part["line"] for part in package["map"]["parts"]],
+                "package_unprinted_values": package["unprinted"]} if package else {}),
             "synthetic": False,
             "template_id": family[name],
             "split": split,
@@ -1011,7 +1053,9 @@ def prepare_original_bundles(
             "source_system": "original",
             "sample": None,
             "render_mode": None,
-            "unprinted_values": _unprinted(notes),
+            # The common gold's own: a part's unprinted values (noted "<line> part: ...") are stored per part in
+            # package_unprinted_values, never mixed into the common read's (R2 M8).
+            "unprinted_values": _unprinted(_common_notes(notes, package)),
             "held_out_carrier": name in unseen,
             # A scan, or a PDF with a text layer (the several-lines layout's own folders).
             **({"document_kind": kind_of[key]} if key in kind_of else {}),
@@ -1027,10 +1071,14 @@ def prepare_original_bundles(
         folder = out / name
         folder.mkdir(parents=True, exist_ok=True)
         _place(pdf, folder / "document.pdf", mode, report)
-        if _gold_changed(notes):
+        if _gold_changed(notes) or package:
             _write_gold(folder / "golden.json", gold)
         else:
             _place(gold_path, folder / "golden.json", mode, report)
+        if package:
+            for line, part_gold in package["golds"].items():
+                _write_gold(folder / f"golden.part.{line}.json", part_gold)
+            _write_new(folder / "parts.json", json.dumps(package["map"], indent=2))
         _write_new(folder / "metadata.json", json.dumps(metadata, indent=2))
 
     # What an earlier run bundled of this source and this one leaves out.
@@ -1077,6 +1125,9 @@ def line_layout(source: Path, lines: frozenset[str] | None = None) -> tuple[
             if len(parts) != 3:
                 raise BundleError(f"{path}: expected {root.name}/<line>/<kind>/<name>{suffix}")
             folder, kind, file = parts
+            if suffix == ".gold.json" and PART_GOLD_INFIX in file:
+                # A package part's gold: bundled with its package (package_files), no document of its own.
+                continue
             line = LINE_FOLDERS.get(folder.lower()) or delivery_line(folder)
             if line not in adapter_lines():
                 raise BundleError(f"{root.name}/{folder}: no canonical policy schema for {line!r}")
@@ -1087,6 +1138,75 @@ def line_layout(source: Path, lines: frozenset[str] | None = None) -> tuple[
             key = PurePosixPath(folder, kind, file[: -len(suffix)])
             found[key], line_of[key], kind_of[key] = path, line, kind
     return pdfs, golds, line_of, kind_of
+
+
+def package_files(gold_path: Path) -> tuple[Path, dict[str, Path]] | None:
+    """``(page map, {part line as named: part gold})`` beside a package's common gold
+    (``<name>.parts.json``, ``<name>.part.<line>.gold.json``), or None for a document
+    delivered as one gold. Part golds without the page map are refused: the parts are
+    read over their own pages, which only the map names."""
+    stem = gold_path.name[: -len(".gold.json")]
+    parts_path = gold_path.with_name(stem + PARTS_SUFFIX)
+    part_golds = {path.name[len(stem) + len(PART_GOLD_INFIX): -len(".gold.json")]: path
+                  for path in sorted(gold_path.parent.glob(f"{stem}{PART_GOLD_INFIX}*.gold.json"))}
+    if not parts_path.is_file():
+        if part_golds:
+            raise BundleError(f"{gold_path}: part golds {sorted(part_golds)} and no {parts_path.name}")
+        return None
+    return parts_path, part_golds
+
+
+def corrected_package(
+    gold: dict, files: tuple[Path, dict[str, Path]], *, text_pdf: Path, recodes: dict[str, dict[str, str]],
+) -> tuple[dict, list[tuple[str, str]], str | None, dict[str, Any] | None]:
+    """``(common gold, notes, problem, package)`` for a package delivered per part
+    (decision D1). The page map is checked (``package_rows.parse_package_map``: two
+    or more parts of lines the adapter trains, every page placed once - against the
+    PDF's page count where its text layer can be read, else against the pages it
+    names; import_prepared checks the count again on the page images); the common
+    gold is corrected against ``_fallback.json`` as commercial_package's is, keeping
+    every part in its ``lob_parts``; each part's gold is held to its line
+    (:func:`own_line_gold`) and corrected against that line's schema
+    (:func:`corrected_gold`). ``package`` is ``{"map", "golds", "unprinted"}``;
+    a problem anywhere leaves the whole package out."""
+    from data_pipeline.dataset_builder.package_rows import PackageError, package_line, parse_package_map
+    from data_pipeline.ingestion.label_rules import page_texts
+
+    parts_path, part_paths = files
+    try:
+        data = json.loads(parts_path.read_text(encoding="utf-8"))
+        named = [part.get("pages") or [] for part in data.get("parts") or [] if isinstance(part, dict)]
+        placed = [page for pages in [data.get("common_pages") or [], *named] for page in pages
+                  if isinstance(page, int)]
+        page_count = len(page_texts(text_pdf)) or max(placed, default=0)
+        package_map = parse_package_map(data, page_count)
+        paths = {package_line(name): path for name, path in part_paths.items()}
+    except (PackageError, ValueError, AttributeError) as exc:
+        return gold, [], f"package map: {exc}", None
+    if set(paths) != set(package_map.lines):
+        return gold, [], (f"package parts: golds for {sorted(paths)}, page map parts {sorted(package_map.lines)}"), None
+    notes: list[tuple[str, str]] = []
+    if "coverages" not in gold:
+        # The fallback schema may ask for the table; the common gold holds none - each part's read has them.
+        gold = {**gold, "coverages": []}
+        notes.append(("coverages missing", "coverages = [] (the common read: each part holds its own)"))
+    gold, common_notes, problem = corrected_gold(gold, "commercial_package", carrier="", text_pdf=text_pdf,
+                                                 recodes=recodes)
+    notes += common_notes
+    if problem:
+        return gold, notes, f"common gold: {problem}", None
+    golds: dict[str, dict] = {}
+    unprinted: dict[str, list[str]] = {}
+    for line in package_map.lines:
+        part_gold, held = own_line_gold(json.loads(paths[line].read_text(encoding="utf-8")), line)
+        part_gold, part_notes, problem = corrected_gold(part_gold, line, carrier="", text_pdf=text_pdf,
+                                                        recodes=recodes)
+        if problem:
+            return gold, notes, f"{line} part gold: {problem}", None
+        notes += [(kind, f"{line} part: {detail}") for kind, detail in held + part_notes]
+        golds[line] = part_gold
+        unprinted[line] = _unprinted(part_notes)
+    return gold, notes, None, {"map": package_map.map_dict(), "golds": golds, "unprinted": unprinted}
 
 
 def template_of(row: dict[str, str]) -> str:

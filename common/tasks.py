@@ -63,13 +63,18 @@ class Task(StrEnum):
     #: gathered, so they are found by page tagging rather than by position.
     POLICY_ENDORSEMENTS = "policy_endorsements"
 
+    #: A page group -> which line(s) of business the pages print, with quotes (the model line
+    #: detector, serving.lob_detection.model_detector; decision 2026-12-03). Read at full resolution:
+    #: the serving engine resizes every page to the extraction budget.
+    LOB_DETECTION = "lob_detection"
+
 
 #: Tasks that read page images at full extraction resolution. The two thumbnail
 #: tasks are excluded: they recognise layout, and paying extraction resolution
 #: for that is the single most wasteful thing this pipeline could do.
 FULL_RESOLUTION_TASKS: frozenset[Task] = frozenset({
     Task.EXTRACT, Task.LOSSRUN_HEADER, Task.LOSSRUN_ROWS, Task.LOSSRUN_TOTALS,
-    Task.POLICY_DECLARATIONS, Task.POLICY_SCHEDULE, Task.POLICY_ENDORSEMENTS,
+    Task.POLICY_DECLARATIONS, Task.POLICY_SCHEDULE, Task.POLICY_ENDORSEMENTS, Task.LOB_DETECTION,
 })
 
 #: The Loss Run decomposition, in the order the serving flow runs it.

@@ -54,6 +54,8 @@ class Adapter:
     tasks: tuple[Task, ...] = (
         Task.CLASSIFY, Task.EXTRACT,
         Task.POLICY_DECLARATIONS, Task.POLICY_SCHEDULE, Task.POLICY_ENDORSEMENTS,
+        # The line question (configs/training/unified.yaml lob_detection.line_question_rows, off by default).
+        Task.LOB_DETECTION,
     )
 
     #: Which ``configs/training/{name}.yaml`` the run reads.

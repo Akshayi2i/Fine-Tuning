@@ -274,8 +274,14 @@ def test_every_call_but_health_needs_a_key_and_sees_its_own_tenants_jobs_only(se
     # runs aborted with "Different tests were collected" (xdist requires deterministic collection).
 ], ids=["not-a-pdf", "truncated-pdf", "no-lob", "unknown-lob", "webhook-not-https", "webhook-private-ip",
         "too-large"])
-def test_a_request_the_pipeline_cannot_read_is_refused_before_anything_is_stored(tmp_path, body, params, status,
-                                                                                  why):
+def test_a_request_the_pipeline_cannot_read_is_refused_before_anything_is_stored(tmp_path, monkeypatch, body,
+                                                                                  params, status, why):
+    # No lob is refused only with line detection off (decision 2026-12-03); in shadow or on the worker detects
+    # it (tests/test_lob_wiring.py::test_the_api_takes_a_policy_with_no_line_when_detection_is_on).
+    from serving.lob_detection.decide import DetectionSettings
+
+    off = DetectionSettings(mode="off")
+    monkeypatch.setattr("serving.lob_detection.decide.detection_settings", lambda config=None: off)
     service = Service(tmp_path, max_pdf_bytes=4096 if status == 413 else 150 * 2**20)
     answer = service.client.post("/v1/extractions", params=params, content=body,
                                  headers={"X-API-Key": KEY, "Content-Type": "application/pdf"})

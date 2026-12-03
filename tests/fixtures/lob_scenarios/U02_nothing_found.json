@@ -1,0 +1,37 @@
+{
+ "id": "U02_nothing_found",
+ "category": "undetected",
+ "situation": "Two pages: a policyholder notice and a billing schedule; no line anywhere; the model finds none.",
+ "why": "Nothing found -> _fallback.json, lob:undetected, needs review (mode on too).",
+ "pages": [
+  "# IMPORTANT NOTICE TO POLICYHOLDERS\nThis notice contains important information about your coverage. Questions about your premium or billing may be directed to your agent at the number below. Customer service: 1-800-555-0177.",
+  "# BILLING SCHEDULE\nAccount Number: 88120-44\nInstallment 1 due 01/01/2026 $412.00\nInstallment 2 due 04/01/2026 $412.00\nInstallment 3 due 07/01/2026 $412.00"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "on",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": null
+  },
+  "decision": {
+   "line": null,
+   "source": "fallback",
+   "flags_include": [
+    "lob:undetected"
+   ],
+   "needs_review": true
+  },
+  "schema_key": "policy"
+ }
+}

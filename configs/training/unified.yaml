@@ -364,6 +364,17 @@ line_balance:
   count: documents
   distinct_repeats: false
 
+# The line question (data_pipeline.dataset_builder.package_rows.lob_question_rows; decision
+# 2026-12-03, Documentation/LOB_DETECTION_AND_PACKAGE_READ.md A6): rows that teach the model
+# detector's question - which line(s) these pages print, with quotes - built on the same
+# detection_messages serving asks with, evidence from the text detector on the gold's OCR text.
+# OFF until switched on here: it adds rows (and steps) to every cycle, and the model detector
+# reads with the base model today (adapter=None), so they train nothing serving asks yet.
+# true builds them; configs/shared/sequence.yaml and vision.yaml `lob_detection` hold their budget
+# (full resolution, as the serving engine sends the model detector's pages).
+lob_detection:
+  line_question_rows: false
+
 # One render per twin per epoch (training.corpus_view.plan_render_rotation). A
 # twin's digital and scanned PDFs share one gold, so training both in an epoch
 # repeats its answer: rotated, each twin trains in one render, the other the

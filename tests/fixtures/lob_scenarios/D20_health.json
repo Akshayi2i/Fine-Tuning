@@ -1,0 +1,66 @@
+{
+ "id": "D20_health",
+ "category": "clear_title",
+ "situation": "Group medical schedule of benefits: deductible, out-of-pocket maximum, copays.",
+ "why": "health must be found though the document has no P&C vocabulary.",
+ "pages": [
+  "Evergreen Health Insurance Company\n# GROUP MEDICAL INSURANCE POLICY\nSCHEDULE OF BENEFITS\nPolicyholder: Northgate Logistics Holdings, Inc.   Group Number: 0071234\nEffective Date: 01/01/2026\n<table><tr><td>Calendar Year Deductible</td><td>$1,500 individual / $3,000 family</td></tr><tr><td>Out-of-Pocket Maximum</td><td>$6,000 individual</td></tr><tr><td>Primary Care Office Visit Copay</td><td>$25</td></tr><tr><td>Inpatient Hospital</td><td>20% coinsurance after deductible</td></tr></table>\nEligible Employees: all full-time employees working 30 or more hours per week"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "health",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "GROUP MEDICAL INSURANCE POLICY"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "health",
+   "not_package": true
+  },
+  "decision": {
+   "line": "health",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:health",
+  "line_named_hint": null
+ }
+}

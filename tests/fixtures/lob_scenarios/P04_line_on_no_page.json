@@ -1,0 +1,48 @@
+{
+ "id": "P04_line_on_no_page",
+ "category": "package",
+ "situation": "A GL + property package whose line hint (from the detector) also names auto, but no page prints an auto part.",
+ "why": "A line found on no page must not be silently read as a part made of the declarations page alone.",
+ "pages": [
+  "Great Plains Insurance Group\nPolicy Number: CPP 8800123\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMON POLICY DECLARATIONS\nIL DS 00 09 08\nBusiness Description: Retail hardware store\nTHIS POLICY CONSISTS OF THE FOLLOWING COVERAGE PARTS FOR WHICH A PREMIUM IS INDICATED.\n<table><tr><td>Coverage Part</td><td>Premium</td></tr><tr><td>Commercial Property Coverage Part</td><td>$6,412</td></tr><tr><td>Commercial General Liability Coverage Part</td><td>$4,108</td></tr><tr><td>Commercial Auto Coverage Part</td><td>$7,930</td></tr><tr><td>Total</td><td>$18,450</td></tr></table>",
+  "# COMMON POLICY CONDITIONS\nIL 00 17 11 98\nAll Coverage Parts included in this policy are subject to the following conditions.\nA. Cancellation 1. The first Named Insured shown in the Declarations may cancel this policy by mailing or delivering to us advance written notice.",
+  "# COMMERCIAL PROPERTY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Prem. No.</td><td>Bldg. No.</td><td>Coverage</td><td>Limit</td></tr><tr><td>1</td><td>1</td><td>Building</td><td>$1,450,000</td></tr><tr><td>1</td><td>1</td><td>Your Business Personal Property</td><td>$600,000</td></tr></table>\nCP DS 00 10 00",
+  "Premises No. 1 Building No. 1: 400 Main Street, Riverbend, OH 43001\nConstruction: Joisted Masonry   Year Built: 1987   Occupancy: Retail hardware store\nProtection Class: 4   Sprinklered: No",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr></table>\nCG DS 01 10 01",
+  "<table><tr><td>Classification</td><td>Code No.</td><td>Premium Basis</td></tr><tr><td>Hardware Stores</td><td>52134</td><td>Gross Sales $3,400,000</td></tr></table>\nLocation 1: 400 Main Street, Riverbend, OH 43001"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "package_map": {
+   "lines_hint": [
+    "property",
+    "gl",
+    "auto"
+   ],
+   "phantom_line": "auto",
+   "pages_by_line_contains": {
+    "property": [
+     3,
+     4
+    ],
+    "gl": [
+     5,
+     6
+    ]
+   },
+   "exact": false
+  }
+ }
+}

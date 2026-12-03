@@ -1,0 +1,65 @@
+{
+ "id": "X01_gl_with_auto_mentions",
+ "category": "contradictory",
+ "situation": "GL policy whose coverage form excludes 'Aircraft, Auto Or Watercraft' and which carries a hired / non-owned auto endorsement.",
+ "why": "Auto and watercraft words inside a GL policy must not make it a package or another line.",
+ "pages": [
+  "Great Plains Casualty Company\nPolicy Number: GLP 4410287\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\n<table><tr><td>LIMITS OF INSURANCE</td></tr><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit (Other Than Products-Completed Operations)</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Personal And Advertising Injury Limit</td><td>$1,000,000</td></tr><tr><td>Damage To Premises Rented To You Limit</td><td>$100,000</td></tr><tr><td>Medical Expense Limit</td><td>$5,000</td></tr></table>\nForm Of Business: Limited Liability Company\nForms applicable: CG 00 01 04 13, CG 21 47 12 07, CG 20 11 04 13\nCG DS 01 10 01",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE FORM\nCG 00 01 04 13\nSECTION I - COVERAGES\nCOVERAGE A - BODILY INJURY AND PROPERTY DAMAGE LIABILITY\n1. Insuring Agreement a. We will pay those sums that the insured becomes legally obligated to pay as damages because of \"bodily injury\" or \"property damage\" to which this insurance applies.",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE FORM (continued)\nCG 00 01 04 13\n2. Exclusions This insurance does not apply to:\ng. Aircraft, Auto Or Watercraft \"Bodily injury\" or \"property damage\" arising out of the ownership, maintenance, use or entrustment to others of any aircraft, \"auto\" or watercraft owned or operated by or rented or loaned to any insured.",
+  "# HIRED AUTO AND NON-OWNED AUTO LIABILITY\nTHIS ENDORSEMENT CHANGES THE POLICY. PLEASE READ IT CAREFULLY.\nThis endorsement modifies insurance provided under the following: COMMERCIAL GENERAL LIABILITY COVERAGE PART\nInsurance is provided only for those coverages for which a specific premium charge is shown.\nHired Auto Liability Premium $75   Non-Owned Auto Liability Premium $50\nGPC GL 2045 01 19"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "gl",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "gl",
+   "not_package": true,
+   "not_lines_top": [
+    "auto",
+    "ocean_marine"
+   ]
+  },
+  "decision": {
+   "line": "gl",
+   "package": false,
+   "flags_exclude": [
+    "lob:package"
+   ]
+  },
+  "schema_key": "policy:gl"
+ }
+}

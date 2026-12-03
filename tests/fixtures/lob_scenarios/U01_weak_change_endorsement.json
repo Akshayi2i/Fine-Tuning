@@ -1,0 +1,45 @@
+{
+ "id": "U01_weak_change_endorsement",
+ "category": "uncertain",
+ "situation": "A one-page policy change endorsement: only 'Each Occurrence limit ... increased'. The model leans gl at 0.55.",
+ "why": "Weak evidence must never go straight through: best line, lob:uncertain, needs review even in mode on.",
+ "pages": [
+  "Great Plains Casualty Company\nPolicy Number: GLP 4410287\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# POLICY CHANGE ENDORSEMENT\nThis endorsement changes the policy effective 03/01/2026.\nChange: the Each Occurrence limit shown in the Declarations is increased to $1,000,000.\nAdditional premium: $210. All other terms and conditions remain unchanged."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "on",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [
+    {
+     "line": "gl",
+     "confidence": 0.55,
+     "evidence": [
+      {
+       "page": 1,
+       "quote": "Each Occurrence limit"
+      }
+     ]
+    }
+   ],
+   "package": false,
+   "reasoning": "read the pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "gl",
+   "flags_include": [
+    "lob:uncertain"
+   ],
+   "flags_exclude": [
+    "lob:package"
+   ],
+   "needs_review": true
+  }
+ }
+}

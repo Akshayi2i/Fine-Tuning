@@ -1,0 +1,72 @@
+{
+ "id": "D23_property",
+ "category": "clear_title",
+ "situation": "Monoline commercial property: CP DS 00, CP 00 10, building schedule.",
+ "why": "property vs boppr vs builders_risk.",
+ "pages": [
+  "Ironworks Property Insurance Company\nPolicy Number: CPP 3310045\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMERCIAL PROPERTY COVERAGE PART DECLARATIONS\n<table><tr><td>Prem. No.</td><td>Bldg. No.</td><td>Coverage</td><td>Limit</td><td>Covered Causes Of Loss</td><td>Coinsurance</td></tr><tr><td>1</td><td>1</td><td>Building</td><td>$1,450,000</td><td>Special</td><td>90%</td></tr><tr><td>1</td><td>1</td><td>Your Business Personal Property</td><td>$600,000</td><td>Special</td><td>80%</td></tr></table>\nForms: CP 00 10 10 12, CP 10 30 09 17\nCP DS 00 10 00",
+  "# PREMISES AND BUILDING SCHEDULE\nPremises No. 1 Building No. 1: 400 Main Street, Riverbend, OH 43001\nConstruction: Joisted Masonry   Year Built: 1987   Stories: 2   Occupancy: Retail hardware store\nProtection Class: 4   Sprinklered: No   Burglar Alarm: Central Station",
+  "# BUILDING AND PERSONAL PROPERTY COVERAGE FORM\nCP 00 10 10 12\nA. Coverage We will pay for direct physical loss of or damage to Covered Property at the premises described in the Declarations caused by or resulting from any Covered Cause of Loss."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "property",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "COMMERCIAL PROPERTY COVERAGE PART DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "property",
+   "not_package": true,
+   "not_lines": [
+    "boppr",
+    "builders_risk"
+   ]
+  },
+  "decision": {
+   "line": "property",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:property",
+  "line_named_hint": null
+ }
+}

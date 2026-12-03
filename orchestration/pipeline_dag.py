@@ -579,6 +579,7 @@ def stage_labeling(ctx: StageContext) -> StageResult:
 def load_labeled_documents(ctx: StageContext) -> list[Any]:
     """Assemble ``SourceDocument``s from Blob for every labeled source_id."""
     from data_pipeline.dataset_builder.build_jsonl import SourceDocument
+    from data_pipeline.dataset_builder.package_rows import load_package
     from data_pipeline.labeling.export_golden_labels import (
         list_labeled_source_ids,
         load_golden_label,
@@ -673,6 +674,9 @@ def load_labeled_documents(ctx: StageContext) -> list[Any]:
                 twin_index=metadata.get("twin_index") if metadata.get("synthetic") else None,
                 render_mode=metadata.get("render_mode"),
                 unprinted_values=list(metadata.get("unprinted_values") or []),
+                # A package policy's per-part golds and page map (import_prepared stores them; None for
+                # every other document): trained as serving reads it, one common read and one per part.
+                package=load_package(ctx.client, doc_type, source_id, ctx.tenant_id, metadata, page_count),
             ))
     if other_setting:
         raise PipelineError(

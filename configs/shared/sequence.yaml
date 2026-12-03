@@ -30,6 +30,18 @@ tasks:
     max_output_tokens: 128
     composition: "pages 1-2 thumbnails (~256 each; serving.doc_type_classifier.CLASSIFIER_PAGES) + enum schema + short JSON answer"
 
+  # The line question (serving.lob_detection.model_detector; training rows by
+  # package_rows.lob_question_rows when lob_detection.line_question_rows is on). Its own task
+  # (2026-12-03, R2 L2): the doc-type classifier keeps its budget. A page group (batch_pages 4)
+  # at full resolution (vision.yaml: the engine resizes every page to the extraction budget,
+  # ~2.4k visual tokens a page) + their OCR text (up to ~2.8k tokens a dense page) + the
+  # system prompt with every line's meaning (~2.9k) + an answer with quotes (measured
+  # ~130-220 tokens). Four dense pages: ~25k.
+  lob_detection:
+    max_seq_len: 32768
+    max_output_tokens: 1024
+    composition: "lines and meanings ~3k + 4 pages x ~2.4k visual + their OCR text + an answer with quotes"
+
   extract:
     max_seq_len: 24576
     max_output_tokens: 2048

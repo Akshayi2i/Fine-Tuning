@@ -746,6 +746,11 @@ def serving_thresholds() -> dict[str, Any]:
             tuning[key] = value
     if isinstance(routing.get("detect_lob"), bool):
         tuning["detect_lob"] = routing["detect_lob"]
+    # The detection chain's settings checked with the rest (routing.lob_detection): a malformed block, or the
+    # classifier's detect_lob on beside it, fails the cold start, not the first policy sent with no line.
+    from serving.lob_detection.decide import detection_settings
+
+    detection_settings(config)
 
     # What production does with an answer the client's schema refuses (review R7):
     # one setting, so the worker and the endpoint cannot differ again.
@@ -775,6 +780,43 @@ def invalid_answers_refused(config: dict[str, Any] | None = None) -> bool:
     if value not in INVALID_ANSWERS:
         raise ConfigError(f"schema.invalid_answers is {value!r}; expected one of {sorted(INVALID_ANSWERS)}")
     return INVALID_ANSWERS[value]
+
+
+def line_model(state: EndpointState) -> Any:
+    """The model the line detector asks, with no adapter: the engine, when it holds the base (the releases
+    served as LoRAs on it, or nothing promoted); None when it is one release's merged model, which would read
+    the line with that release's weights while reporting the base (as :func:`line_classifier`)."""
+    if state.model is None:
+        return None
+    if state.base_model_loaded or getattr(state.model, "is_base", False):
+        return state.model
+    return None
+
+
+def release_adapter(state: EndpointState) -> str | None:
+    """The promoted release's LoRA on the base, for a package's adapter part reads; None when it has none
+    (a merged engine, or nothing promoted): its parts are read by the base alone."""
+    release = getattr(state.plan, "release", None) if state.plan is not None else None
+    runtime = state.release_runtimes.get(release.release_id) if release is not None else None
+    return runtime.adapter if runtime is not None else None
+
+
+def decide_line(request: ExtractionRequest, state: EndpointState) -> Any:
+    """The request's line decision (``serving.pipeline.resolve_lob``), or None when the chain does not run:
+    detection off (``routing.lob_detection.mode``), a document not sent as a policy (its type is the
+    classifier's, read inside ``extract``), or no line with the caller's choice of the fallback for it."""
+    from serving.lob_detection.decide import detection_settings
+    from serving.pipeline import resolve_lob
+
+    settings = detection_settings()
+    if settings.mode == "off" or request.known_doc_type != "policy":
+        return None
+    if request.known_lob is None and request.allow_lob_fallback:
+        return None
+    from inference_core.model_runner import generate
+
+    model = line_model(state)
+    return resolve_lob(request, model=model, generate=generate if model is not None else None, settings=settings)
 
 
 def handler(event: dict[str, Any], state: EndpointState) -> dict[str, Any]:
@@ -816,21 +858,42 @@ def handler(event: dict[str, Any], state: EndpointState) -> dict[str, Any]:
         # and redeploying changed no behaviour at all — the hardcoded defaults
         # inside `extract` won every time, silently.
         tuning = serving_thresholds()
+        from serving.lob_detection.decide import package_output, read_decided_package, record_decision
+        from serving.pipeline import request_for_decision
         from serving.read_settings import ReadSettings
 
-        result: ExtractionResult = extract(
-            request,
-            state.model,
-            state.classifier,
-            state.calibration,
-            # The serving plan reaches `extract`, or the refusal it exists for
-            # never happens: a document type no promoted release covers would be
-            # extracted by a model that never trained on it, against a schema it
-            # has never seen (arch v2.1 §12.3).
-            settings=ReadSettings.endpoint(adapter_map=state.adapter_map, plan=state.plan,
-                                           release_runtimes=state.release_runtimes,
-                                           base_model_loaded=state.base_model_loaded, tuning=tuning),
-        )
+        # The serving plan reaches `extract`, or the refusal it exists for
+        # never happens: a document type no promoted release covers would be
+        # extracted by a model that never trained on it, against a schema it
+        # has never seen (arch v2.1 §12.3).
+        read_settings = ReadSettings.endpoint(adapter_map=state.adapter_map, plan=state.plan,
+                                              release_runtimes=state.release_runtimes,
+                                              base_model_loaded=state.base_model_loaded, tuning=tuning)
+        # The line (decision 2026-12-03): the caller's, cross-checked, else detected from the request's
+        # MinerU text and the base model; a package is read part by part, and always held for review.
+        decision = decide_line(request, state)
+        if decision is not None and decision.package and line_model(state) is None:
+            # A release's merged engine cannot be asked for "no adapter": the package is read once against
+            # _fallback.json, as before the hinted read - flagged and held, never refused (R1 M4b).
+            from serving.lob_detection.decide import unavailable_package
+
+            decision = unavailable_package(decision, "this engine is a release's merged model")
+        if decision is not None and decision.package:
+            from serving.doc_type_classifier import StaticClassifier
+
+            model = line_model(state)
+            read = read_decided_package(
+                decision, source_id=request.source_id, name=request.source_file_name,
+                image_paths=request.image_paths,
+                page_texts=request.page_texts or dict(request.printed_texts or {}),
+                modality_mode=request.modality_mode, model=model, classifier=StaticClassifier("policy"),
+                calibration=state.calibration, adapter=release_adapter(state), read_settings=read_settings)
+            return {"output": {"source_id": request.source_id, **package_output(read, decision)}}
+        if decision is not None:
+            request = request_for_decision(request, decision)
+        result: ExtractionResult = extract(request, state.model, state.classifier, state.calibration,
+                                           settings=read_settings)
+        record_decision(result, decision)
     except ServingError as exc:
         # The message names what was wrong with the request; it never echoes the
         # request, which is what keeps document content out of the logs.

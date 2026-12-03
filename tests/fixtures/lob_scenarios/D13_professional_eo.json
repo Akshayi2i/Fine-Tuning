@@ -1,0 +1,71 @@
+{
+ "id": "D13_professional_eo",
+ "category": "clear_title",
+ "situation": "Insurance agents E&O, claims made and reported.",
+ "why": "professional_eo vs pl.",
+ "pages": [
+  "Meridian Specialty Insurance Company\nPolicy Number: EO 8823341\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Clearview Insurance Agency LLC\n# INSURANCE AGENTS AND BROKERS ERRORS AND OMISSIONS LIABILITY POLICY DECLARATIONS\nTHIS IS A CLAIMS MADE AND REPORTED POLICY.\n<table><tr><td>Limit of Liability Each Claim</td><td>$2,000,000</td></tr><tr><td>Aggregate</td><td>$2,000,000</td></tr><tr><td>Deductible Each Claim</td><td>$5,000</td></tr></table>\nRetroactive Date: 05/01/2010\nProfessional Services: services as a licensed insurance agent or broker"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "professional_eo",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "ERRORS AND OMISSIONS LIABILITY POLICY DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "professional_eo",
+   "not_package": true,
+   "not_lines": [
+    "pl",
+    "directors_officers",
+    "cyber"
+   ]
+  },
+  "decision": {
+   "line": "professional_eo",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:professional_eo",
+  "line_named_hint": null
+ }
+}

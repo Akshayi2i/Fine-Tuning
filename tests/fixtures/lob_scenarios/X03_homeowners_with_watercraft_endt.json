@@ -1,0 +1,60 @@
+{
+ "id": "X03_homeowners_with_watercraft_endt",
+ "category": "contradictory",
+ "situation": "HO-3 policy with a watercraft liability endorsement (HO 24 75, boat with outboard) and scheduled personal property.",
+ "why": "An endorsement for a boat inside a homeowners policy is not an ocean_marine part.",
+ "pages": [
+  "Hearthstone Mutual Insurance Company\nPolicy Number: HO 3029174\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: David and Laura Chen\n# HOMEOWNERS POLICY DECLARATIONS\nResidence Premises: 22 Birch Lane, Fairview, PA 16415\n<table><tr><td>Section I Coverages</td><td>Limit</td></tr><tr><td>A. Dwelling</td><td>$410,000</td></tr><tr><td>B. Other Structures</td><td>$41,000</td></tr><tr><td>C. Personal Property</td><td>$205,000</td></tr><tr><td>D. Loss Of Use</td><td>$82,000</td></tr><tr><td>Section II E. Personal Liability</td><td>$300,000</td></tr><tr><td>F. Medical Payments To Others</td><td>$5,000</td></tr></table>\nPolicy Form: HO 00 03 05 11   Deductible: All Perils $1,000\nOccupancy: Owner occupied, primary residence",
+  "# WATERCRAFT\nHO 24 75 05 11\nTHIS ENDORSEMENT CHANGES THE POLICY.\nSection II - Liability coverage applies to the watercraft described below: 2015 Tracker Pro 170 boat with 25 horsepower outboard motor, Hull ID BUJ12345F515.",
+  "# SCHEDULED PERSONAL PROPERTY ENDORSEMENT\nHO 04 61 05 11\nJewelry: diamond engagement ring $12,500\nFine Arts: oil painting, signed $8,000"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "homeowners",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "HOMEOWNERS POLICY DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "homeowners",
+   "not_package": true
+  },
+  "decision": {
+   "line": "homeowners",
+   "package": false,
+   "flags_exclude": [
+    "lob:package"
+   ]
+  },
+  "schema_key": "policy:homeowners"
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "id": "I07_pl_or_eo_claims_made",
+ "category": "indirect",
+ "situation": "Claims-made, retroactive date, professional services of an architect; no line title.",
+ "why": "Retro date + claims-made + professional services -> pl or professional_eo; never gl. Ambiguous pair: either is acceptable, review always.",
+ "pages": [
+  "Meridian Specialty Insurance Company\nPolicy Number: MS 4401990\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Harlow Design Studio LLP\n# DECLARATIONS\nTHIS IS A CLAIMS-MADE POLICY. Defense costs are within the limit.\nRetroactive Date: 01/01/2015\nProfessional Services: architectural design and project consulting services\n<table><tr><td>Each Claim</td><td>$1,000,000</td></tr><tr><td>Aggregate</td><td>$2,000,000</td></tr></table>"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "professional_eo",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Retroactive Date: 01/01/2015"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "pl",
+    "professional_eo"
+   ]
+  },
+  "decision": {
+   "source_in": [
+    "text",
+    "model"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "line_in": [
+    "pl",
+    "professional_eo"
+   ]
+  },
+  "line_named_hint": null
+ }
+}

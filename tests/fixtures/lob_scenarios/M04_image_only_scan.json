@@ -1,0 +1,46 @@
+{
+ "id": "M04_image_only_scan",
+ "category": "image_only",
+ "situation": "A scanned homeowners policy with no OCR text at all (image only); the model says homeowners at 0.99 with quotes.",
+ "why": "Quotes cannot be verified without text: confidence capped below sure, so review (even mode on).",
+ "pages": [
+  "Hearthstone Mutual Insurance Company\nPolicy Number: HO 3029174\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: David and Laura Chen\n# HOMEOWNERS POLICY DECLARATIONS\nResidence Premises: 22 Birch Lane, Fairview, PA 16415\n<table><tr><td>Section I Coverages</td><td>Limit</td></tr><tr><td>A. Dwelling</td><td>$410,000</td></tr><tr><td>B. Other Structures</td><td>$41,000</td></tr><tr><td>C. Personal Property</td><td>$205,000</td></tr><tr><td>D. Loss Of Use</td><td>$82,000</td></tr><tr><td>Section II E. Personal Liability</td><td>$300,000</td></tr><tr><td>F. Medical Payments To Others</td><td>$5,000</td></tr></table>\nPolicy Form: HO 00 03 05 11   Deductible: All Perils $1,000\nOccupancy: Owner occupied, primary residence",
+  "# HOW TO REPORT A CLAIM\nReport every claim promptly to your agent or call our claims center at 1-800-555-0148, available 24 hours a day. Have your policy number ready.\nReference 1006. Page intentionally kept for your records."
+ ],
+ "image_only": true,
+ "caller_lob": null,
+ "mode": "on",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [
+    {
+     "line": "homeowners",
+     "confidence": 0.99,
+     "evidence": [
+      {
+       "page": 1,
+       "quote": "HOMEOWNERS POLICY DECLARATIONS"
+      }
+     ]
+    }
+   ],
+   "package": false,
+   "reasoning": "read the pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "homeowners",
+   "needs_review": true,
+   "flags_exclude": [
+    "lob:detected_text"
+   ]
+  },
+  "model": {
+   "line_none_or_below_sure": true
+  }
+ }
+}

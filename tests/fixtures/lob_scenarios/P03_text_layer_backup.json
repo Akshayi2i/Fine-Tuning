@@ -1,0 +1,67 @@
+{
+ "id": "P03_text_layer_backup",
+ "category": "package",
+ "situation": "The P01 package with MinerU markdown empty on page 5 (property schedule) and page 8 (GL classes); the PDF text layer has page 5 only.",
+ "why": "Backups: text layer, then line hint / continuation; no page is lost even with no text at all.",
+ "pages": [
+  "Great Plains Insurance Group\nPolicy Number: CPP 8800123\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMON POLICY DECLARATIONS\nIL DS 00 09 08\nBusiness Description: Retail hardware store\nTHIS POLICY CONSISTS OF THE FOLLOWING COVERAGE PARTS FOR WHICH A PREMIUM IS INDICATED.\n<table><tr><td>Coverage Part</td><td>Premium</td></tr><tr><td>Commercial Property Coverage Part</td><td>$6,412</td></tr><tr><td>Commercial General Liability Coverage Part</td><td>$4,108</td></tr><tr><td>Commercial Auto Coverage Part</td><td>$7,930</td></tr><tr><td>Total</td><td>$18,450</td></tr></table>",
+  "# COMMON POLICY CONDITIONS\nIL 00 17 11 98\nAll Coverage Parts included in this policy are subject to the following conditions.\nA. Cancellation 1. The first Named Insured shown in the Declarations may cancel this policy by mailing or delivering to us advance written notice.",
+  "# SCHEDULE OF FORMS AND ENDORSEMENTS\nIL DS 00 09 08\n<table><tr><td>Form Number</td><td>Title</td></tr><tr><td>IL 00 17 11 98</td><td>Common Policy Conditions</td></tr><tr><td>CP 00 10 10 12</td><td>Building and Personal Property Coverage Form</td></tr><tr><td>CG 00 01 04 13</td><td>Commercial General Liability Coverage Form</td></tr><tr><td>CA 00 01 10 13</td><td>Business Auto Coverage Form</td></tr></table>",
+  "# COMMERCIAL PROPERTY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Prem. No.</td><td>Bldg. No.</td><td>Coverage</td><td>Limit</td></tr><tr><td>1</td><td>1</td><td>Building</td><td>$1,450,000</td></tr><tr><td>1</td><td>1</td><td>Your Business Personal Property</td><td>$600,000</td></tr></table>\nCP DS 00 10 00",
+  "",
+  "# BUILDING AND PERSONAL PROPERTY COVERAGE FORM\nCP 00 10 10 12\nA. Coverage We will pay for direct physical loss of or damage to Covered Property at the premises described in the Declarations caused by or resulting from any Covered Cause of Loss.",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr></table>\nCG DS 01 10 01",
+  "",
+  "# BUSINESS AUTO COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Covered Autos Liability</td><td>Symbol 1</td><td>$1,000,000 Each Accident</td></tr></table>\nCA DS 03 10 13",
+  "<table><tr><td>Veh</td><td>Year</td><td>Make / Model</td><td>VIN</td></tr><tr><td>1</td><td>2021</td><td>Chevrolet Silverado 2500</td><td>1GC4YNEY5MF123456</td></tr></table>\nGaraging: 400 Main Street, Riverbend, OH 43001"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "package_map": {
+   "lines": [
+    "auto",
+    "gl",
+    "property"
+   ],
+   "text_layer": {
+    "5": "Premises No. 1 Building No. 1: 400 Main Street, Riverbend, OH 43001\nConstruction: Joisted Masonry   Year Built: 1987   Occupancy: Retail hardware store\nProtection Class: 4   Sprinklered: No"
+   },
+   "lines_hint": [
+    "property",
+    "gl",
+    "auto"
+   ],
+   "pages_by_line_contains": {
+    "property": [
+     4,
+     5,
+     6
+    ],
+    "gl": [
+     7
+    ],
+    "auto": [
+     9,
+     10
+    ]
+   },
+   "page_sources": {
+    "5": "text_layer"
+   },
+   "declarations_page": 1,
+   "exact": false
+  }
+ }
+}

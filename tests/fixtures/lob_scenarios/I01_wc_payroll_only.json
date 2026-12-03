@@ -1,0 +1,65 @@
+{
+ "id": "I01_wc_payroll_only",
+ "category": "indirect",
+ "situation": "Only class codes with payroll and an experience modification; 'workers compensation' never printed.",
+ "why": "Payroll by class code + experience mod is WC evidence.",
+ "pages": [
+  "Keystone Employers Insurance Company\nPolicy Number: KE 7781121\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Hillside Framing Inc.\n# SCHEDULE\n<table><tr><td>Class Code</td><td>Description</td><td>Estimated Annual Payroll</td><td>Rate</td></tr><tr><td>5645</td><td>Carpentry - Residential</td><td>$812,000</td><td>11.42</td></tr><tr><td>8810</td><td>Clerical Office Employees</td><td>$96,000</td><td>0.21</td></tr></table>\nExperience Modification Factor: 0.87   Rating Bureau: PCRB   Anniversary Rating Date: 01/01/2026"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "wc",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Experience Modification Factor: 0.87"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "wc"
+   ]
+  },
+  "decision": {
+   "source_in": [
+    "text",
+    "model"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "line": "wc"
+  },
+  "schema_key": "policy:wc",
+  "line_named_hint": null
+ }
+}

@@ -145,9 +145,47 @@ routing:
   # the base model with no adapter (serving.vllm_entrypoint.line_classifier),
   # which needs the releases served as LoRAs on the base - an engine holding
   # one release's merged model reads no line.
+  #
+  # The older detection, kept working: the line classifier's reading. It is not
+  # the detection chain below - the two are one line decision, so detect_lob:
+  # true needs lob_detection.mode: off (refused otherwise, with both named).
   detect_lob: false
   lob_confidence_threshold: 0.90
   lob_uncertain_threshold: 0.60
+
+  # The line-of-business detection chain (serving.lob_detection.decide, decision
+  # 2026-12-03; Documentation/LOB_DETECTION_AND_PACKAGE_READ.md): a policy sent
+  # with no lob has its line read from MinerU's text page by page (the text
+  # detector), then by the base model over page groups, quoting the pages it
+  # read it from (the model detector), then the decision table; nothing found
+  # is read against _fallback.json, flagged lob:undetected and held. A package
+  # (two lines or more) is read part by part (the hinted read) and always held.
+  # A caller's lob is always used; the text detector only cross-checks it.
+  lob_detection:
+    # off: a policy with no lob is refused, as before detection (or read against
+    #      _fallback.json when the caller sends allow_lob_fallback).
+    # shadow: detect and use, but every detected job is held for review (D4) -
+    #      the default until scripts/measure_lob_detection.py has measured it.
+    # on: agreeing, sure detections go straight through.
+    mode: shadow
+    # The text detector is sure of its line at or above this score. Mode on
+    # lets through only the text and the model agreeing, both sure; the text
+    # alone (the model not sure, failed or not run) is always held (G5).
+    text_sure: 0.90
+    # The model detector is sure of its line, quotes verified, at or above this.
+    model_sure: 0.90
+    # Below this the model's line is no candidate at all.
+    model_uncertain: 0.60
+    # Pages per model call, and the first run of pages MinerU reads for the
+    # text detector (each later run twice as long, at most 32 pages).
+    batch_pages: 4
+    # The most pages either detector reads; null: until sure (D5). Tests and
+    # emergencies only.
+    max_pages: null
+    # A caller's lob is cross-checked by the text detector: sure of another line
+    # and nothing for the caller's, the job is flagged lob:caller_disagrees and
+    # held - never overridden.
+    caller_check: true
 
   # Adapter paths are resolved through the registry, never hardcoded here. The
   # three keys that used to sit here were a second, silent source of truth about

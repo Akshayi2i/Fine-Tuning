@@ -4,7 +4,11 @@ The adapter trains on the corpus's **single-line policy rows** - a line with a
 schema of its own, or one read against ``_fallback.json`` and listed in
 configs/shared/fallback_lines.yaml (commercial_package and the lines with no
 schema, decision 2026-12-03). A package naming several lines and a policy with
-no line do not train: no line names them. The rows are written beside the corpus under ``train/scope/policy/`` with the data mix,
+no line do not train: no line names them - except a package read as serving
+reads one (``data_pipeline.dataset_builder.package_rows``): each row of it names
+its own line (``line``): ``commercial_package`` for the common read, the part's
+line for a part read, and trains, balances and scores as that line. A line-question
+row names the document's line the same way (``commercial_package`` for a package). The rows are written beside the corpus under ``train/scope/policy/`` with the data mix,
 render rotation and line balance applied. The split and the group assignment are the corpus's own, so
 two versions trained on one corpus stay comparable.
 
@@ -118,7 +122,9 @@ def _filter(text: str) -> tuple[str, int, int]:
     read against ``_fallback.json`` and listed in configs/shared/fallback_lines.yaml.
 
     A package naming several lines and a policy with no line are left out: no
-    line names them, so neither a line's settings nor its score can hold them.
+    line names them, so neither a line's settings nor its score can hold them. A
+    row that names its own line (``line``: a package's common read or part read,
+    a line question) is kept by that line (:func:`_line_of`).
     Returns ``(jsonl, kept, dropped)``.
     """
     rows, dropped = _filter_rows(text)
@@ -140,20 +146,40 @@ def _filter_rows(text: str) -> tuple[list[tuple[str, dict]], int]:
             row = json.loads(line)
         except ValueError as exc:
             raise CorpusViewError(f"corpus row is not JSON: {exc}") from exc
-        if row.get("doc_type") in ADAPTER.doc_types and single_line(row.get("lob")) in lines:
+        if row.get("doc_type") in ADAPTER.doc_types and single_line(_row_line(row)) in lines:
             kept.append((line, row))
         else:
             dropped += 1
     return kept, dropped
 
 
+def _row_line(row: dict) -> object:
+    """What names a row's line: its own ``line`` where the corpus build wrote one
+    (a package's common read: ``commercial_package``; a part read: the part's line;
+    a line question), else its ``lob``. A package's common read is read with no
+    ``lob`` (``_fallback.json``) and a part read with the part's, so ``lob`` alone
+    would drop the one and count the other only by its schema."""
+    line = row.get("line")
+    return line if isinstance(line, str) and line.strip() else row.get("lob")
+
+
+def _document_line(row: dict) -> str:
+    """The line of the DOCUMENT a row belongs to, for what is decided per document (render rotation,
+    rehearsal): a package's every row - its common read, a part read - is a ``commercial_package`` document's,
+    whichever of its rows comes first (R2 L3); any other row's line is :func:`_line_of`."""
+    if str(row.get("read") or "").startswith("package_"):
+        return "commercial_package"
+    return _line_of(row)
+
+
 def _line_of(row: dict) -> str:
     """A row's line by its canonical schema name (``workers_comp`` is ``wc``,
     ``classic_auto`` is ``personal_auto``), as the data mix's per-line settings
-    and the release's lines name it; a package's lines joined with ","."""
+    and the release's lines name it; a package's lines joined with ",". A row's
+    own ``line`` comes first (:func:`_row_line`)."""
     from common.lob import lob_lines
 
-    return ",".join(sorted(lob_lines(row.get("lob")))) or "unknown"
+    return ",".join(sorted(lob_lines(_row_line(row)))) or "unknown"
 
 
 def _balance_settings() -> dict[str, int]:
@@ -278,7 +304,7 @@ def plan_render_rotation(rows: list[dict], *, seed: int, epochs: int = EPOCH_FIL
     by_line: dict[str, set[str]] = {}
     twins: dict[tuple[str, str, int], list[str]] = {}
     for source_id, row in docs.items():
-        line = _line_of(row)
+        line = _document_line(row)
         by_line.setdefault(line, set()).add(source_id)
         if row.get("synthetic") and row.get("twin_index") is not None:
             key = (line, str(row.get("group_id") or source_id), int(row["twin_index"]))
@@ -435,7 +461,7 @@ def plan_rehearsal(rows: list[dict], old: set[str], share: float, *, seed: int, 
     new_by_line: dict[str, int] = {}
     new_ids: list[str] = []
     for source_id, row in docs.items():
-        line = _line_of(row)
+        line = _document_line(row)
         if source_id in old:
             old_by_line.setdefault(line, {}).setdefault(str(row.get("carrier") or "unknown"), []).append(source_id)
         else:

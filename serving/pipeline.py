@@ -121,6 +121,16 @@ class ExtractionRequest:
     #: model against _fallback.json, rather than refusing it. Off unless the
     #: caller asks: such a policy is never routed silently.
     allow_lob_fallback: bool = False
+    #: What the read is told about its document - a package's lines and pages, the part
+    #: being read, the line of a fallback-read policy (common.prompts.render_hint). Sent
+    #: with every policy window, after its pages (input_builder.build_messages).
+    hint: str | None = None
+    #: Only these pages are read (a package part: its pages and the declarations page);
+    #: None reads every page. Page numbers stay the document's own.
+    read_pages: tuple[int, ...] | None = None
+    #: The adapter this read uses whatever the plan routes (a package part's chosen model:
+    #: inference_core.model_runner.NO_ADAPTER is the base); None routes as usual.
+    adapter_override: str | None = None
     #: A line of business L1/L2 proposed without being sure enough to send it as
     #: ``known_lob``: reconciled with the line the classifier reads.
     lob_hypothesis: str | None = None
@@ -374,6 +384,7 @@ def _build_request(
     total_pages: int | None = None,
     lob: str | list[str] | None = None,
     sections: str | None = None,
+    hint: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
     """The messages and the decoding schema for one generation.
 
@@ -390,6 +401,7 @@ def _build_request(
         sections=sections,
         page_numbers=page_numbers,
         total_pages=total_pages,
+        hint=hint,
     )
     # Constrained to the routed type's schema when serving is configured for it
     # (arch v2.1 §13). Without this the schema-validity floor in §13b measured an
@@ -590,6 +602,7 @@ def _extract_policy_windows(
     """
     from contracts.window_plan import pages_to_read, plan_windows
     from inference_core.model_runner import can_submit
+    from serving.package.package_reads import line_named_hint
     from serving.policy_merge import merge_policy_windows
 
     image_only = request.modality_mode == "image_only"
@@ -603,10 +616,24 @@ def _extract_policy_windows(
     # declarations lead marked as training marks it (PolicyWindowPlan.leads):
     # the merge keeps that window's values first within its group.
     every_page, declarations_page = pages_to_read(texts or None, page_count)
+    if request.read_pages is not None:
+        # A package part: its own pages (the declarations page among them, when it is
+        # read with them); the windows are planned over these alone.
+        wanted = set(request.read_pages)
+        every_page = [page for page in every_page if page in wanted]
+        if declarations_page is not None and declarations_page not in wanted:
+            declarations_page = None
+        if not every_page:
+            raise PipelineError(f"{request.source_id}: read_pages {sorted(wanted)} names no page of the document")
     plan: list[_Planned] = [
         _Planned(window.group, list(window.pages), window.leads)
         for window in plan_windows(lob, every_page, declarations_page, None if image_only else texts)
     ]
+    # A policy of one line with no schema of its own (mobile_homeowners, life, ...) is told its line, as
+    # every training row of it is (package_rows / build_jsonl, A6) - whoever named the line: a caller, the
+    # detectors or the classifier. A read that brings its own hint (a package's common or part read) keeps it -
+    # an empty one included ("deliberately none": a package part under FIDEON_PACKAGE_READ=parts).
+    hint = request.hint if request.hint is not None else line_named_hint(lob)
     shapes = {group: _section_shapes(route_, lob, group) for group in {window.group for window in plan}}
     # Which groups answer compact: all of them under the fast profile
     # (common.prompts.fast_layout), none otherwise.
@@ -633,7 +660,7 @@ def _extract_policy_windows(
             None if image_only else [texts.get(page) or _EMPTY_PAGE for page in pages],
             request.modality_mode,
             page_numbers=pages, total_pages=page_count,
-            lob=lob, sections=group,
+            lob=lob, sections=group, hint=hint,
         )
         prompts[(group, tuple(pages))] = messages
         return messages, schema, _window_answer_cap(group, route_.schema_doc_type)
@@ -1380,6 +1407,40 @@ def _resolve_lob(
         # used, and a person should check it.
         found.source, found.flags = "detected_uncertain", ["lob:uncertain"]
     return found
+
+
+def resolve_lob(request: ExtractionRequest, *, model: Any = None, generate: Any = None, settings: Any = None,
+                text_detect: Any = None, model_detect: Any = None) -> Any:
+    """The line a policy is read with, by the detection chain (``serving.lob_detection.decide.decide_lob``,
+    decision 2026-12-03): the caller's ``known_lob`` (cross-checked, never overridden), else the text
+    detector over the request's MinerU text, the model detector (``model``, the base with no adapter), and
+    the fallback. Returns the ``LobDecision``; read it with :func:`request_for_decision` (a single line or
+    the fallback) or ``decide.read_decided_package`` (a package), and write it into the result with
+    ``decide.record_decision``.
+
+    The entry points call it before :func:`extract` (the RunPod endpoint, the Azure worker, the testing
+    server), honouring ``routing.lob_detection.mode``. :func:`_resolve_lob` keeps the older classifier
+    detection (``detect_lob``), which works only with that mode off."""
+    from serving.lob_detection.decide import decide_lob
+
+    texts = request.page_texts or dict(request.printed_texts or {}) or None
+    return decide_lob(request.known_lob, page_texts=texts, image_paths=request.image_paths, model=model,
+                      generate=generate, settings=settings, text_detect=text_detect, model_detect=model_detect)
+
+
+def request_for_decision(request: ExtractionRequest, decision: Any) -> ExtractionRequest:
+    """``request`` as a decided single line, or the fallback, is read: ``known_lob`` the decision's line, the
+    fallback allowed when nothing was found (the pipeline looked, so the caller need not opt in), and a
+    line with no schema of its own told so (the ``line_named`` hint - the policy window read adds it for any
+    such line too, a caller's included). A package is not read here (``decide.read_decided_package``)."""
+    from serving.lob_detection.decide import reading_hint
+
+    if decision.package:
+        raise PipelineError(f"{request.source_id}: a package ({list(decision.package_lines)}) is read part by "
+                            "part (serving.lob_detection.decide.read_decided_package), not as one request")
+    return replace(request, known_lob=decision.lob,
+                   allow_lob_fallback=request.allow_lob_fallback or decision.lob is None,
+                   hint=request.hint or reading_hint(decision))
 
 #: Review flags a Loss Run's merge and reconciliation leave on the document.
 LOSSRUN_TOTALS_MISMATCH_FLAG = "claims:totals_mismatch"

@@ -1,0 +1,66 @@
+{
+ "id": "I02_auto_vin_business",
+ "category": "indirect",
+ "situation": "Vehicle schedule with VINs and garaging; named insured is a corporation; no line title.",
+ "why": "VIN/drivers -> an auto line; a business insured makes it auto, not personal_auto.",
+ "pages": [
+  "Summit Insurance Company\nPolicy Number: SM 2209982\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Mountain View Plumbing Inc.\n# VEHICLE SCHEDULE\n<table><tr><td>Veh</td><td>Year / Make / Model</td><td>VIN</td><td>Garaging Address</td><td>Use</td></tr><tr><td>1</td><td>2023 Ford F-250</td><td>1FT7W2BT5PEC12346</td><td>2200 Pearl St, Boulder, CO 80302</td><td>Commercial service</td></tr><tr><td>2</td><td>2022 Ram ProMaster 2500</td><td>3C6LRVDG4NE123457</td><td>2200 Pearl St, Boulder, CO 80302</td><td>Commercial service</td></tr></table>\nScheduled Drivers: employees of the Named Insured, motor vehicle records on file\nFederal Employer ID: 84-1234567"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "auto",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Commercial service"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "auto",
+    "personal_auto"
+   ]
+  },
+  "decision": {
+   "source_in": [
+    "text",
+    "model"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "line": "auto"
+  },
+  "schema_key": "policy:auto",
+  "line_named_hint": null
+ }
+}

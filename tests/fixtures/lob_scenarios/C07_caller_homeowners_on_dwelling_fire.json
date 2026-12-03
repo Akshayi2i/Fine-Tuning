@@ -1,0 +1,34 @@
+{
+ "id": "C07_caller_homeowners_on_dwelling_fire",
+ "category": "caller",
+ "situation": "Caller sends lob=homeowners; the document is a DP-3 dwelling fire policy on a tenant-occupied house (confusable pair).",
+ "why": "Confusable lines: the caller wins, but the text detector is sure of dwelling_fire and finds nothing of homeowners, so lob:caller_disagrees.",
+ "pages": [
+  "Lakeshore Fire Insurance Company\nPolicy Number: DF 1188240\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Robert Alvarez\n# DWELLING FIRE POLICY DECLARATIONS\nDescribed Location: 77 Harbor Street, Unit B, Erie, PA 16507\n<table><tr><td>Coverage</td><td>Limit</td></tr><tr><td>A - Dwelling</td><td>$180,000</td></tr><tr><td>B - Other Structures</td><td>$18,000</td></tr><tr><td>D - Fair Rental Value</td><td>$18,000</td></tr></table>\nForm: DP 00 03 07 14 Dwelling Property 3 - Special Form\nOccupancy: Tenant occupied - rented to others",
+  "# HOW TO REPORT A CLAIM\nReport every claim promptly to your agent or call our claims center at 1-800-555-0148, available 24 hours a day. Have your policy number ready.\nReference 1002. Page intentionally kept for your records."
+ ],
+ "image_only": false,
+ "caller_lob": "homeowners",
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "homeowners",
+   "source": "caller",
+   "flags_include": [
+    "lob:caller_disagrees"
+   ]
+  },
+  "schema_key": "policy:homeowners",
+  "model_not_called": true
+ }
+}

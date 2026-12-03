@@ -1,0 +1,25 @@
+{#-
+  The package confirm call (design step 2, serving.package.package_map.confirm_lines).
+
+  One short call to the base model over the package's declarations page and the
+  first page of each part it found. The map built from the page text is a hint,
+  not the answer: the model may add a line the text missed or leave out one it
+  does not see. The code never removes a line's pages on the model's word - a
+  disagreement is flagged and a person reviews it.
+
+  found:   [(line code, pages phrase)] - the lines the page text found, in order
+  choices: every line code the answer may use (the enum it is held to)
+-#}
+This document is an insurance package policy: one policy made of several coverage parts, each part a line of business with its own declarations, schedules and forms. You are shown its declarations page and the first page of each part found in its text.
+
+The lines found in the text:
+{% for code, pages in found -%}
+- `{{ code }}` - {{ pages }}
+{% else -%}
+- none
+{% endfor %}
+Check the list against the pages. A line belongs to the list when the policy prints a coverage part for it: its own declarations, a coverage form or a schedule, or a line the common declarations list as a coverage part of this policy. Leave out a line you see no part for. Add a line the pages show and the list lacks. A businessowners policy that prints both its property part and its liability part is two lines, `boppr` and `bopgl`.
+
+Use only these codes: {% for code in choices %}`{{ code }}`{{ ", " if not loop.last }}{% endfor %}.
+
+Return only this JSON object: {"lines": [the codes of every line the policy has a part for], "notes": "one short sentence on anything you added or left out, or an empty string"}

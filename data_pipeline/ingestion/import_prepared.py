@@ -25,6 +25,18 @@ Two guards, both load-bearing:
 
 Nothing is written to ``raw-documents/``: there is no PDF, so the importer never
 touches the unredacted-PII layer at all.
+
+**A package policy** (spec Documentation/LOB_DETECTION_AND_PACKAGE_READ.md §5,
+decision D1) arrives with its gold per part: ``golden.json`` is the common gold
+(against ``_fallback.json``), ``golden.part.<line>.json`` one gold per line part
+(against that line's schema; a line with no schema against ``_fallback.json``),
+and ``parts.json`` the page map ``{"declarations_page", "common_pages", "parts":
+[{"line", "pages"}]}``. Every page must be placed exactly once and every gold
+must satisfy its schema, or the bundle is refused. Stored for the corpus build
+(``package_rows.load_package``): the common gold as the document's
+``golden.json``, each part's as ``golden.part.<line>.json`` beside it
+(``package_rows.part_gold_key``), and the map in the label metadata under
+``package``, with ``lob`` ``commercial_package`` and ``package_lines``.
 """
 
 from __future__ import annotations
@@ -59,6 +71,10 @@ _PAGE_RE = re.compile(r"page[_-]?(\d+)", re.I)
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff")
 STORED_SUFFIX = "png"
 
+#: A package bundle's page map, and its part golds (``golden.part.<line>.json``).
+PARTS_FILE = "parts.json"
+PART_GOLD_GLOB = "golden.part.*.json"
+
 
 class ImportError_(RuntimeError):
     """Raised when a prepared bundle cannot be imported safely."""
@@ -73,6 +89,10 @@ class PreparedDocument:
     markdown: list[Path] = field(default_factory=list)
     golden: dict[str, Any] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
+    #: A package's page map (``parts.json``) and its part golds by the line their
+    #: file names (``golden.part.<line>.json``); None and empty for any other document.
+    parts: dict[str, Any] | None = None
+    part_golds: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def page_count(self) -> int:
@@ -124,6 +144,19 @@ def read_prepared(directory: Path) -> PreparedDocument:
     metadata_path = directory / "metadata.json"
     if metadata_path.exists():
         doc.metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    # A package's per-part gold: its page map and one gold per part.
+    for path in sorted(directory.glob(PART_GOLD_GLOB)):
+        line = path.name[len("golden.part."):-len(".json")]
+        doc.part_golds[line] = json.loads(path.read_text(encoding="utf-8"))
+    parts_path = directory / PARTS_FILE
+    if parts_path.exists():
+        doc.parts = json.loads(parts_path.read_text(encoding="utf-8"))
+    elif doc.part_golds:
+        raise ImportError_(
+            f"{directory.name} has part golds ({', '.join(sorted(doc.part_golds))}) and no {PARTS_FILE}: a "
+            "package's parts are trained over their own pages, which only its page map names."
+        )
 
     if not doc.images:
         raise ImportError_(f"{directory.name} has no page images")
@@ -200,6 +233,12 @@ def import_document(
 
     # Classic auto is read as personal auto (common.lob.MERGED_LINES).
     lob = merge_line(doc.metadata.get("lob") or doc.golden.get("line_of_business"))
+    package = _checked_package(doc, doc_type, lob) if doc.parts is not None else None
+    if package is not None:
+        from data_pipeline.dataset_builder.package_rows import PACKAGE_LINE
+
+        # The common gold is read against _fallback.json, as commercial_package is.
+        lob = PACKAGE_LINE
     try:
         errors = list(iter_validation_errors(doc.golden, doc_type, acord_form, lob))
     except SchemaError as exc:
@@ -271,6 +310,19 @@ def import_document(
     })
 
     client.write_json(paths.golden_label(doc_type, source_id, tenant_id), doc.golden)
+    package_metadata: dict[str, Any] = {}
+    if package is not None:
+        from data_pipeline.dataset_builder.package_rows import (
+            PACKAGE_KEY,
+            PACKAGE_LINES_KEY,
+            PACKAGE_UNPRINTED_KEY,
+            part_gold_key,
+        )
+
+        for line, gold in package.part_golds.items():
+            client.write_json(part_gold_key(doc_type, source_id, line, tenant_id), gold)
+        package_metadata = {PACKAGE_KEY: package.map_dict(), PACKAGE_LINES_KEY: list(package.lines),
+                            PACKAGE_UNPRINTED_KEY: package.part_unprinted}
     metadata_key = paths.label_metadata(doc_type, source_id, tenant_id)
     history = import_history(client, metadata_key, doc.directory.name)
     client.write_json(metadata_key, {
@@ -294,6 +346,8 @@ def import_document(
         "imported_from": doc.directory.name,
         # Every folder it was imported from, this one last (pull_raw_pdfs.purge_plan).
         "imported_from_history": history,
+        # A package: its page map, lines and per-part unprinted values (package_rows.load_package).
+        **package_metadata,
     })
 
     if not doc.metadata.get("field_provenance"):
@@ -304,6 +358,94 @@ def import_document(
         )
     log.info("imported %s as %s (%d pages)", doc.directory.name, source_id, doc.page_count)
     return source_id
+
+
+def _checked_package(doc: PreparedDocument, doc_type: str, lob: object) -> Any:
+    """A package bundle's page map and part golds, checked before anything is written:
+    every page 1..page_count placed exactly once, one gold per part, each part's gold
+    against its line's schema (``_fallback.json`` for a line with none) and the
+    form-edition rule, and the bundle's line either ``commercial_package`` or the
+    parts' lines. Returns the ``package_rows.PackageGold``."""
+    from common.lob import lob_lines
+    from data_pipeline.dataset_builder.package_rows import (
+        PACKAGE_LINE,
+        PACKAGE_UNPRINTED_KEY,
+        PackageError,
+        parse_package_map,
+        part_validation_errors,
+        with_golds,
+    )
+    from data_pipeline.ingestion.label_rules import edition_problems
+
+    name = doc.directory.name
+    if doc_type != "policy":
+        raise ImportError_(f"{name}: a {PARTS_FILE} makes it a package policy, and its doc_type is {doc_type!r}")
+    try:
+        package = parse_package_map(doc.parts, doc.page_count)
+        package = with_golds(package, doc.part_golds, doc.metadata.get(PACKAGE_UNPRINTED_KEY))
+    except PackageError as exc:
+        raise ImportError_(f"{name}: {exc}") from exc
+    named = lob_lines(lob.split(",") if isinstance(lob, str) else lob)
+    if named not in (frozenset({PACKAGE_LINE}), frozenset(package.lines)):
+        raise ImportError_(f"{name}: its line is {lob!r}, and a package is filed as {PACKAGE_LINE} or as its "
+                           f"parts' lines ({', '.join(package.lines)})")
+    _check_package_agreement(name, doc.golden, package)
+    for line, gold in package.part_golds.items():
+        errors = part_validation_errors(line, gold)
+        if errors:
+            raise ImportError_(
+                f"{name}: golden.part.{line}.json does not satisfy the {line} schema - {errors[0]}. A part's "
+                "gold is the target of that part's read; one nobody checked teaches the wrong shape."
+            )
+        edition_errors, edition_warnings = edition_problems(gold, doc_type, line)
+        if edition_errors:
+            raise ImportError_(f"{name}: golden.part.{line}.json: {edition_errors[0]}")
+        for warning in edition_warnings:
+            log.warning("%s (%s part): %s", name, line, warning)
+    return package
+
+
+def _lob_part_lines(gold: dict[str, Any]) -> list[str]:
+    from common.lob import lob_lines
+
+    out: list[str] = []
+    for entry in gold.get("lob_parts") or []:
+        lob = entry.get("lob") if isinstance(entry, dict) else None
+        if isinstance(lob, dict):                       # an envelope: its value
+            lob = lob.get("parsed") or lob.get("raw")
+        out.extend(sorted(lob_lines(lob)) if lob else [])
+    return out
+
+
+def _cited_pages(node: Any) -> set[int]:
+    if isinstance(node, dict):
+        pages = {int(p) for p in node.get("page_ref") or [] if isinstance(p, int) and not isinstance(p, bool)}
+        for value in node.values():
+            pages |= _cited_pages(value)
+        return pages
+    if isinstance(node, list):
+        return set().union(*(_cited_pages(v) for v in node)) if node else set()
+    return set()
+
+
+def _check_package_agreement(name: str, common: dict[str, Any], package: Any) -> None:
+    """A package's golds agree with its page map, or it is refused (R2 M8): the common gold's ``lob_parts`` name
+    exactly the map's lines; each part gold's ``lob_parts`` names its own line alone; and a part gold cites only
+    the pages that part is read over (``PackageMap.part_pages``: its pages and the declarations page) - a value
+    cited elsewhere is one its read is never shown."""
+    package_map = package.package_map()
+    named = set(_lob_part_lines(common))
+    if named != set(package.lines):
+        raise ImportError_(f"{name}: golden.json's lob_parts name {sorted(named)}, the page map's parts are "
+                           f"{sorted(package.lines)}: they must agree")
+    for line, gold in package.part_golds.items():
+        own = set(_lob_part_lines(gold))
+        if own and own != {line}:
+            raise ImportError_(f"{name}: golden.part.{line}.json's lob_parts name {sorted(own)}, not its own line")
+        outside = sorted(_cited_pages(gold) - set(package_map.part_pages(line)))
+        if outside:
+            raise ImportError_(f"{name}: golden.part.{line}.json cites page(s) {outside}, outside the {line} part's "
+                               f"pages {list(package_map.part_pages(line))} (its read is never shown them)")
 
 
 def import_batch(

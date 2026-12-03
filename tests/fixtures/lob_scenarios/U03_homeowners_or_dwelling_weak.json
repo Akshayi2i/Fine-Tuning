@@ -1,0 +1,42 @@
+{
+ "id": "U03_homeowners_or_dwelling_weak",
+ "category": "uncertain",
+ "situation": "Declarations with Coverage A/B/C limits only - no form, no occupancy. The model leans homeowners at 0.6.",
+ "why": "Confusable pair without deciding evidence, and the model's quote 'A - Dwelling' is no line's own evidence (capped below model_uncertain): nothing is sure, held - never a straight-through guess.",
+ "pages": [
+  "Lakeshore Insurance Company\nPolicy Number: LK 1188241\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Robert Alvarez\n# DECLARATIONS\nLocation: 77 Harbor Street, Erie, PA 16507\n<table><tr><td>A - Dwelling</td><td>$180,000</td></tr><tr><td>B - Other Structures</td><td>$18,000</td></tr><tr><td>C - Personal Property</td><td>$40,000</td></tr></table>\nDeductible: $1,000"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "on",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [
+    {
+     "line": "homeowners",
+     "confidence": 0.6,
+     "evidence": [
+      {
+       "page": 1,
+       "quote": "A - Dwelling"
+      }
+     ]
+    }
+   ],
+   "package": false,
+   "reasoning": "read the pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "flags_include": [
+    "lob:undetected",
+    "lob:model_quote_not_line_evidence"
+   ],
+   "needs_review": true
+  }
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "id": "P02_bop_property_and_liability",
+ "category": "package",
+ "situation": "Businessowners policy: declarations with Section I Property and Section II Liability, BP 00 03 Section I pages (2-3) and Section II pages (4-5).",
+ "why": "A BOP printing both parts is a package boppr + bopgl, each part read with its own schema.",
+ "pages": [
+  "Main Street Mutual Insurance Company\nPolicy Number: BOP 5510287\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Corner Bakery & Cafe LLC\n# BUSINESSOWNERS POLICY DECLARATIONS\nBP DS 01 01 10\nDescription of Business: Bakery and cafe\nSECTION I - PROPERTY: Building $850,000; Business Personal Property $150,000; Deductible $1,000\nSECTION II - LIABILITY: Liability and Medical Expenses $1,000,000 per occurrence; Medical Expenses $5,000 per person; Other Than Products-Completed Operations Aggregate $2,000,000",
+  "# BUSINESSOWNERS COVERAGE FORM\nBP 00 03 07 13\nSECTION I - PROPERTY\nA. Coverage We will pay for direct physical loss of or damage to Covered Property at the premises described in the Declarations.\n1. Covered Property a. Buildings, meaning the buildings and structures at the premises.",
+  "BP 00 03 07 13\n5. Additional Coverages a. Debris Removal ... f. Business Income We will pay for the actual loss of Business Income you sustain due to the necessary suspension of your operations during the period of restoration.",
+  "# SECTION II - LIABILITY\nBP 00 03 07 13\nA. Coverages 1. Business Liability a. We will pay those sums that the insured becomes legally obligated to pay as damages because of bodily injury, property damage or personal and advertising injury to which this insurance applies.",
+  "BP 00 03 07 13\nD. Liability And Medical Expenses Limits Of Insurance 1. The Limits of Insurance shown in the Declarations and the rules below fix the most we will pay."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "boppr",
+       "confidence": 0.94,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "SECTION I - PROPERTY"
+        }
+       ]
+      },
+      {
+       "line": "bopgl",
+       "confidence": 0.94,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "SECTION II - LIABILITY"
+        }
+       ]
+      }
+     ],
+     "package": true,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "package_lines": [
+    "bopgl",
+    "boppr"
+   ]
+  },
+  "decision": {
+   "package_lines": [
+    "bopgl",
+    "boppr"
+   ],
+   "package": true,
+   "flags_include": [
+    "lob:package"
+   ],
+   "needs_review": true
+  },
+  "package_map": {
+   "lines": [
+    "bopgl",
+    "boppr"
+   ],
+   "pages_by_line": {
+    "boppr": [
+     2,
+     3
+    ],
+    "bopgl": [
+     4,
+     5
+    ]
+   },
+   "common_pages": [
+    1
+   ],
+   "declarations_page": 1,
+   "exact": true
+  }
+ }
+}

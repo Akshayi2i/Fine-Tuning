@@ -30,7 +30,12 @@ def choose_release(routed: Routed, model: Any, calibration: Any, settings: Any) 
     calibrators, thresholds = settings.calibrators, settings.thresholds
     release = None
     lob_fallback_used = fallback = False
-    if settings.plan is not None:
+    # A package's common or part read names its model itself (adapter_override: NO_ADAPTER, or the release's
+    # adapter) and its schema by its line - the common read None, i.e. _fallback.json. The plan's routing is not
+    # asked: it would send a line the release does not cover - or every line, nothing promoted - to the
+    # fallback, reading a part against _fallback.json and reporting a fallback route the read never took (R2 H3).
+    package_read = request.adapter_override is not None
+    if settings.plan is not None and not package_read:
         from serving.release_router import UnservedDocType
 
         try:
@@ -45,7 +50,7 @@ def choose_release(routed: Routed, model: Any, calibration: Any, settings: Any) 
             raise P.PipelineError(str(exc)) from exc
         release = routed_release.release
         fallback = routed_release.lob_fallback_used
-    elif route_.doc_type == "policy" and resolution.lob:
+    elif route_.doc_type == "policy" and resolution.lob and not package_read:
         # No serving plan - fields first, the golden eval, compare_models: a
         # line no schema has is refused as the plan refuses it, or read against
         # the fallback, flagged, when the caller asked. It used to be read
@@ -86,6 +91,12 @@ def choose_release(routed: Routed, model: Any, calibration: Any, settings: Any) 
             route_ = P.replace(route_, adapter=runtime.adapter)
         if runtime.calibrators is not None:
             calibrators, thresholds = runtime.calibrators, runtime.thresholds
+    if request.adapter_override is not None:
+        # A package part read by a model the caller chose (serving.package.package_reads, part model
+        # base / adapter / both): that adapter (NO_ADAPTER: the base), never a release's calibrators
+        # fitted to another one.
+        route_ = P.replace(route_, adapter=request.adapter_override)
+        calibrators = thresholds = None
 
     # Calibration is per document type, and which type this is only becomes
     # known once the classifier has run — so it is selected here, not by the

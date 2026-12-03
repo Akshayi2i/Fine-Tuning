@@ -50,6 +50,13 @@ from data_pipeline.dataset_builder.label_verification import (
     without_paths,
 )
 from data_pipeline.dataset_builder.noisy_ocr_augment import corrupt_ocr_pages
+from data_pipeline.dataset_builder.package_rows import (
+    READ_LINE_NAMED,
+    line_named_hint,
+    lob_question_rows,
+    package_reads,
+    with_hint,
+)
 from data_pipeline.dataset_builder.policy_windows import (
     Placement,
     PolicyWindowPlan,
@@ -138,6 +145,11 @@ class SourceDocument:
     #: misreads (:func:`share_twin_text`). Never what a row carries - a row
     #: shows its own render's text, as serving would read it.
     clean_ocr_pages: list[str] | None = None
+    #: A package policy's per-part gold (``package_rows.PackageGold``: its page map
+    #: and one gold per line part; ``golden_label`` is then the common gold), read
+    #: as serving reads a package - one common read and one read per part
+    #: (``package_rows.package_reads``). None for every other document.
+    package: Any = None
 
     @property
     def family(self) -> str:
@@ -203,7 +215,11 @@ class BuildResult:
 #:   was set aside whole before once one reached the declarations-led window;
 #: * ``unprinted.windows_dropped`` - rows not built for a listed value no page prints;
 #: * ``halves.*`` - answers over their reservation (item 38): ``windows_split``,
-#:   ``rows`` built from the halves, ``documents_saved``.
+#:   ``rows`` built from the halves, ``documents_saved``;
+#: * ``package.documents`` - package policies read as a common read and part reads;
+#: * ``lob_question.*`` - the line question (``package_rows.lob_question_rows``):
+#:   ``rows`` built, page ``groups_without_evidence`` (no row), gold
+#:   ``lines_without_evidence`` on any page, ``rows_left_out`` (over budget or holding a trainer tag).
 TARGET_COUNTS: tuple[str, ...] = (
     "verify.checked", "verify.kept", "verify.repaged", "verify.unprinted", "verify.too_short",
     "verify.unverifiable", "verify.twin_renders_shared",
@@ -211,6 +227,9 @@ TARGET_COUNTS: tuple[str, ...] = (
     "unpaged.unchecked", "unpaged.windows_dropped", "unpaged.documents_saved",
     "unprinted.windows_dropped",
     "halves.windows_split", "halves.rows", "halves.documents_saved",
+    "package.documents",
+    "lob_question.rows", "lob_question.groups_without_evidence", "lob_question.lines_without_evidence",
+    "lob_question.rows_left_out",
 )
 
 
@@ -264,6 +283,15 @@ def expand_document(
             f"{document.source_id}: every value of its canonical label is null, so every window's "
             "target would be empty sections. Label it before it enters the corpus."
         )
+    if windowed and document.package is not None:
+        for line, gold in document.package.part_golds.items():
+            if not has_envelopes(gold) or states_nothing(gold):
+                # A part's read teaches its gold: an empty or flat one would teach
+                # "this part states nothing" with no error anywhere.
+                raise CanonicalLabelError(
+                    f"{document.source_id}: the {line} part's gold states no value in the canonical shape, so "
+                    "every window of its read would be taught empty sections. Label the part."
+                )
 
     golden_json = ""
     if not windowed:
@@ -295,9 +323,23 @@ def expand_document(
         else:
             ocr_pages = list(document.ocr_pages)
 
+        if windowed and document.package is not None:
+            # A package: serving's common read and one read per line part, each
+            # over its own pages with its own hint and gold (package_rows).
+            for read in package_reads(document):
+                for row in _policy_window_rows(
+                    read.document, split, mode, ocr_pages, details, seed=seed, counts=counts,
+                    read_pages=read.read_pages, hint=read.hint, read=read.read, line=read.line,
+                ):
+                    row["mode_index"] = mode_index
+                    rows.append(row)
+            continue
         if windowed:
+            # A policy of one line with no schema is told its line (render_hint line_named).
+            hint = line_named_hint(document.lob)
             for row in _policy_window_rows(
-                document, split, mode, ocr_pages, details, seed=seed, counts=counts
+                document, split, mode, ocr_pages, details, seed=seed, counts=counts,
+                hint=hint, read=READ_LINE_NAMED if hint else None,
             ):
                 row["mode_index"] = mode_index
                 rows.append(row)
@@ -320,7 +362,11 @@ def expand_document(
         row["mode_index"] = mode_index
         rows.append(row)
 
-    if windowed:
+    if windowed and document.package is not None:
+        counts["package.documents"] += 1
+        for read in package_reads(document):
+            _count_prepared(_prepared(read.document), counts)
+    elif windowed:
         _count_prepared(_prepared(document), counts)
     return rows, details
 
@@ -334,6 +380,10 @@ def _policy_window_rows(
     *,
     seed: int = 42,
     counts: Counter | None = None,
+    read_pages: tuple[int, ...] | None = None,
+    hint: str | None = None,
+    read: str | None = None,
+    line: str | None = None,
 ) -> list[dict[str, Any]]:
     """One row per window, planned exactly as serving plans them.
 
@@ -341,6 +391,13 @@ def _policy_window_rows(
     from the OCR text THIS row carries - clean or none - as serving does for the
     same input. A noisy row plans on the clean text: its corruption is drawn per
     window, after the plan, and keeps each page's length.
+
+    ``read_pages`` restricts the read to those pages as serving's
+    ``ExtractionRequest.read_pages`` does (a package's common or part read): the
+    declarations page is still found on the whole document's text, then kept only
+    when it is among them, and the windows are planned over those pages alone.
+    ``hint`` is sent with every window (``build_messages(..., hint=)``). Each row
+    records ``read`` and ``line`` when given (``package_rows``).
 
     The target is the same in every mode (:func:`_prepared`): the label checked
     and placed once per document, on its clean text. A window is left out - never
@@ -352,6 +409,14 @@ def _policy_window_rows(
     counts = counts if counts is not None else Counter()
     page_count = len(document.image_paths)
     every_page, declarations_page = pages_to_read(ocr_pages, page_count)
+    if read_pages is not None:
+        # serving.pipeline._extract_policy_windows, read_pages: the same filter, in the same order.
+        wanted = set(read_pages)
+        every_page = [page for page in every_page if page in wanted]
+        if declarations_page is not None and declarations_page not in wanted:
+            declarations_page = None
+        if not every_page:
+            raise CorpusBuildError(f"{document.source_id}: read_pages {sorted(wanted)} names no page of the document")
     plans = plan_windows(document.lob, every_page, declarations_page, ocr_pages)
 
     report = TargetReport()
@@ -375,7 +440,7 @@ def _policy_window_rows(
         unprinted = [entry for entry in unprinted if entry[0] not in unpaged]
     build = _WindowBuild(document, split, mode, ocr_pages, label, report, prepared.printed, details,
                          counts, seed=seed, declarations_page=declarations_page, page_count=page_count,
-                         search_placed=prepared.placement is not None)
+                         search_placed=prepared.placement is not None, hint=hint, read=read, line=line)
     rows: list[dict[str, Any]] = []
     for plan in plans:
         held = _held_unprinted(plan, document.lob, unprinted)
@@ -524,6 +589,11 @@ class _WindowBuild:
     #: The line places values by search: a window that would teach a value
     #: citing no page is left out (its decoder cannot write one).
     search_placed: bool
+    #: What the read is told about its document, sent with every window
+    #: (``common.prompts.render_hint``), and the read and line each row records.
+    hint: str | None = None
+    read: str | None = None
+    line: str | None = None
 
 
 def _window_rows(build: _WindowBuild, plan: PolicyWindowPlan, part: str = "") -> list[dict[str, Any]]:
@@ -558,13 +628,16 @@ def _window_rows(build: _WindowBuild, plan: PolicyWindowPlan, part: str = "") ->
     if window_ocr is not None and mode == "noisy_ocr_image":
         # The document-level budget, applied to the pages this row carries.
         # Seeded per window, so a rebuild is byte-identical.
-        key = f"{document.source_id}#{plan.group}:{plan.window_index}" + (f".{part}" if part else "")
+        # A package's reads share windows' groups and numbers: each its own draw.
+        key = (f"{document.source_id}#" + (f"{build.read}#" if build.read else "")
+               + f"{plan.group}:{plan.window_index}" + (f".{part}" if part else ""))
         window_ocr, window_details = corrupt_ocr_pages(window_ocr, key, seed=build.seed)
         corruption = [f"window {name} {d}" for d in window_details]
+    images = [document.image_paths[i] for i in indices]
     row = build_training_row(
         document.doc_type,
         document.source_id,
-        [document.image_paths[i] for i in indices],
+        images,
         window_ocr,
         mode,
         json.dumps(target, ensure_ascii=False, sort_keys=False),
@@ -579,6 +652,9 @@ def _window_rows(build: _WindowBuild, plan: PolicyWindowPlan, part: str = "") ->
         page_numbers=list(plan.pages),
         total_pages=build.page_count,
     )
+    # The read's hint, after the pages, as serving sends it with every window.
+    row = with_hint(row, build.hint, lob=document.lob, page_numbers=list(plan.pages),
+                    total_pages=build.page_count, image_paths=images, ocr_pages=window_ocr)
     if len(plan.pages) > 1 and answer_overflows(plan.task, row["messages"][-1]["content"], document.doc_type):
         build.details.append(f"window {mode}: {name} answer over its reservation; read as two halves, "
                              "as serving retries it")
@@ -600,6 +676,12 @@ def _window_rows(build: _WindowBuild, plan: PolicyWindowPlan, part: str = "") ->
     # The document's declarations page: which half of this window leads when selection reads it again in halves
     # (validation_generation._read_failed_windows_in_halves), as serving decides it (serving.pipeline._halves).
     row["declarations_page"] = build.declarations_page
+    if build.read:
+        # Which of serving's reads it trains, and the line it trains and is
+        # scored as (training.corpus_view reads ``line`` before ``lob``).
+        row["read"] = build.read
+        if build.line:
+            row["line"] = build.line
     if part:
         row["window_half"] = part
         build.counts["halves.rows"] += 1
@@ -768,6 +850,7 @@ def build_corpus(
     mode_assignment: ModeAssignment | None = None,
     max_expansion_failures: int = 0,
     with_classify_rows: bool = False,
+    with_lob_question_rows: bool | None = None,
 ) -> BuildResult:
     """Compile every document into its split's rows, then assert no leakage.
 
@@ -785,6 +868,14 @@ def build_corpus(
     model's zero-shot line detection has been measured and found short of its
     target; that is also when ``common.tasks.CORPUS_TASKS`` gains ``classify``.
 
+    ``with_lob_question_rows`` adds the question serving's line detection does ask
+    (spec Documentation/LOB_DETECTION_AND_PACKAGE_READ.md, the model detector):
+    ``package_rows.lob_question_rows`` on ``detection_messages`` /
+    ``detection_answer``, evidence from the text detector's ``page_evidence``.
+    None reads the training config (:func:`lob_question_rows_enabled`). Such a
+    row over its task budget is left out alone (``lob_question.rows_left_out``),
+    never its document's extraction rows.
+
     A document that fails to expand is set aside - except on a common-model
     line, where more than ``max_expansion_failures`` such documents fail the
     build. Those labels are new (SPEC_21) and their target builder is new: a
@@ -798,8 +889,11 @@ def build_corpus(
             "with_classify_rows trains the adapter's line question, which serving does not ask "
             "it yet: its classifier asks every document the type-and-line question on the base "
             "model. Add that stage to serving and turn both on together, or the rows teach an "
-            "answer nothing reads."
+            "answer nothing reads. The line question serving's detection asks is "
+            "with_lob_question_rows."
         )
+    if with_lob_question_rows is None:
+        with_lob_question_rows = lob_question_rows_enabled()
     result = BuildResult(rows_by_split={"train": [], "val": [], "test": []})
     common_model_failures: list[tuple[str, str]] = []
     if mode_assignment is None:
@@ -872,6 +966,12 @@ def build_corpus(
             result.set_aside[category] += 1
             log.warning("setting aside %s: %s", document.source_id, reason)
             continue
+        if with_lob_question_rows:
+            # After the extraction rows are judged: a line question over its budget
+            # is left out alone, never the document it asks about.
+            rows += _fitting_rows(document.source_id,
+                                  lob_question_rows(document, split, epoch_modes, seed=seed, counts=doc_counts),
+                                  doc_counts)
         _count_kept(document, doc_counts, result)
 
         # Train rows are stamped with the epoch they belong to, so the corpus can
@@ -1068,6 +1168,33 @@ def _refusal(
     return None
 
 
+def lob_question_rows_enabled() -> bool:
+    """Whether the corpus build adds the line question (:func:`build_corpus`
+    ``with_lob_question_rows``): the adapter's training config
+    ``lob_detection.line_question_rows``, off when the key is absent."""
+    from common.adapter import ADAPTER
+    from common.config import training_config
+
+    block = training_config(ADAPTER.training_config).get("lob_detection") or {}
+    return bool(block.get("line_question_rows", False))
+
+
+def _fitting_rows(source_id: str, rows: list[dict[str, Any]], counts: Counter) -> list[dict[str, Any]]:
+    """The line-question rows that fit their task budget and hold no trainer tag
+    (:func:`_refusal`'s two checks, per row); the others are counted and left out."""
+    kept = []
+    for row in rows:
+        tagged = any(tag in text for text in _texts(row) for tag in TRAINER_SPECIAL_TAGS)
+        fits, _cap, reason = evaluate(_estimate(row))
+        if tagged or not fits:
+            counts["lob_question.rows_left_out"] += 1
+            log.warning("%s: line question rows %s left out: %s", source_id, row.get("window_pages"),
+                        "its text holds a trainer tag" if tagged else reason)
+            continue
+        kept.append(row)
+    return kept
+
+
 def _texts(row: dict[str, Any]) -> list[str]:
     out: list[str] = []
     for message in row["messages"]:
@@ -1154,13 +1281,16 @@ def train_rows_by_epoch(
     return by_epoch
 
 
-def _row_identity(row: dict[str, Any]) -> tuple[str, str, str, int, str]:
-    """One row: its document, input mode, schema slice, window, and which half
-    of it (``window_half``, "" for a window read whole)."""
+def _row_identity(row: dict[str, Any]) -> tuple[str, str, str, int, str, str]:
+    """One row: its document, input mode, schema slice, window, which half of it
+    (``window_half``, "" for a window read whole), and which read (``read``: a
+    package's common read and its part reads plan the same groups and window
+    numbers; "" for a document read once). Last, so the rows of a document read
+    once sort as before."""
     return (
         row["source_id"], row["modality_mode"],
         row.get("sections") or "", int(row.get("window_index") or 0),
-        str(row.get("window_half") or ""),
+        str(row.get("window_half") or ""), str(row.get("read") or ""),
     )
 
 

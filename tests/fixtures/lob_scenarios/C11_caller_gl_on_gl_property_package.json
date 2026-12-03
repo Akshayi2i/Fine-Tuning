@@ -1,0 +1,43 @@
+{
+ "id": "C11_caller_gl_on_gl_property_package",
+ "category": "caller",
+ "situation": "Caller sends lob=gl on a GL + property package (common declarations list both parts; GL on pages 3-4, property on pages 5-7).",
+ "why": "The caller's line is kept, but a person must see that it is one part of a package (R1 M3).",
+ "pages": [
+  "Great Plains Insurance Group\nPolicy Number: CPP 8800124\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMON POLICY DECLARATIONS\nIL DS 00 09 08\nTHIS POLICY CONSISTS OF THE FOLLOWING COVERAGE PARTS FOR WHICH A PREMIUM IS INDICATED.\n<table><tr><td>Commercial General Liability Coverage Part</td><td>$4,108</td></tr><tr><td>Commercial Property Coverage Part</td><td>$6,412</td></tr><tr><td>Total</td><td>$10,520</td></tr></table>",
+  "# COMMON POLICY CONDITIONS\nIL 00 17 11 98\nAll Coverage Parts included in this policy are subject to the following conditions.\nA. Cancellation 1. The first Named Insured shown in the Declarations may cancel this policy by mailing or delivering to us advance written notice.",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr></table>\nCG DS 01 10 01",
+  "<table><tr><td>Classification</td><td>Code No.</td><td>Premium Basis</td></tr><tr><td>Hardware Stores</td><td>52134</td><td>Gross Sales $3,400,000</td></tr></table>\nLocation 1: 400 Main Street, Riverbend, OH 43001",
+  "# COMMERCIAL PROPERTY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Prem. No.</td><td>Bldg. No.</td><td>Coverage</td><td>Limit</td></tr><tr><td>1</td><td>1</td><td>Building</td><td>$1,450,000</td></tr><tr><td>1</td><td>1</td><td>Your Business Personal Property</td><td>$600,000</td></tr></table>\nCP DS 00 10 00",
+  "Premises No. 1 Building No. 1: 400 Main Street, Riverbend, OH 43001\nConstruction: Joisted Masonry   Year Built: 1987   Occupancy: Retail hardware store\nProtection Class: 4   Sprinklered: No",
+  "# BUILDING AND PERSONAL PROPERTY COVERAGE FORM\nCP 00 10 10 12\nA. Coverage We will pay for direct physical loss of or damage to Covered Property at the premises described in the Declarations caused by or resulting from any Covered Cause of Loss."
+ ],
+ "image_only": false,
+ "caller_lob": "gl",
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "gl",
+   "source": "caller",
+   "flags_include": [
+    "lob:package"
+   ],
+   "flags_exclude": [
+    "lob:caller_disagrees"
+   ],
+   "needs_review": true
+  },
+  "schema_key": "policy:gl",
+  "model_not_called": true
+ }
+}

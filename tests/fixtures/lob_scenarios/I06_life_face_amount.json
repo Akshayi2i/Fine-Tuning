@@ -1,0 +1,65 @@
+{
+ "id": "I06_life_face_amount",
+ "category": "indirect",
+ "situation": "Face amount, beneficiary, death benefit; the word 'life' appears nowhere.",
+ "why": "Death benefit / face amount / beneficiary -> life (no schema: line_named hint).",
+ "pages": [
+  "Cornerstone Assurance Company\n# POLICY SCHEDULE\nContract Number: TL 90044190   Contract Date: 02/01/2026\nCovered Person: Michael R. Dawson   Issue Age: 42\nFace Amount: $750,000   Level premium period: 20 years\nPrimary Beneficiary: Sarah K. Dawson, spouse, 100%\nDeath Benefit: the Face Amount, payable on due proof of death of the Covered Person."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "life",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Face Amount: $750,000"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "life"
+   ]
+  },
+  "decision": {
+   "source_in": [
+    "text",
+    "model"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "line": "life"
+  },
+  "schema_key": "policy",
+  "line_named_hint": "life"
+ }
+}

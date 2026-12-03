@@ -1,0 +1,64 @@
+{
+ "id": "I03_personal_auto_drivers",
+ "category": "indirect",
+ "situation": "Vehicle with VIN, commute use, a married couple as drivers; no line title.",
+ "why": "VIN ties auto, personal_auto, motorcycle and RV; the model's quote 'Spouse' is no line's own evidence (round 3: only a quote the text detector credits to the line makes it sure), so it is capped and noted: nothing is sure, the policy is read against _fallback.json and held - never a guess.",
+ "pages": [
+  "Hearthstone Insurance Company\nPolicy Number: HS 55018823\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: John A. Smith and Mary B. Smith\n# VEHICLES AND DRIVERS\nVeh 1: 2021 Honda CR-V VIN 7FARW2H86ME012346 Garaged at 18 Elm Court, Dublin, OH 43017 - Use: commute 12 miles one way\n<table><tr><td>Driver</td><td>Date of Birth</td><td>Relationship</td></tr><tr><td>John A. Smith</td><td>04/12/1978</td><td>Named insured</td></tr><tr><td>Mary B. Smith</td><td>09/30/1980</td><td>Spouse</td></tr></table>\nBodily Injury $100,000 / $300,000   Property Damage $100,000"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "personal_auto",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Spouse"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "auto",
+    "personal_auto"
+   ]
+  },
+  "decision": {
+   "flags_include": [
+    "lob:undetected",
+    "lob:model_quote_not_line_evidence"
+   ],
+   "flags_exclude": [
+    "lob:package"
+   ],
+   "needs_review": true
+  },
+  "schema_key": "policy",
+  "line_named_hint": null
+ }
+}

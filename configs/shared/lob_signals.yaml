@@ -1,0 +1,495 @@
+# The rules the TEXT line-of-business detector reads a policy's page text with
+# (serving/lob_detection/text_detector.py; spec Documentation/LOB_DETECTION_AND_PACKAGE_READ.md §1).
+#
+# Who reads it: serving (decide.decide_lob, when a caller sends no lob), the package map
+# (serving/package/package_map.py, through page_evidence) and training (A6: the evidence
+# quotes of the line question rows). One file, every reader.
+#
+# Editing it - for people:
+#   * A line is a canonical line name (common.lob: gl, property, auto, wc, ...). The loader
+#     refuses a name it does not know, a spelling that is read as another line
+#     (classic_auto, watercraft, cgl...), and `other` - the catch-all is never detected.
+#   * Every line the adapter serves is either detected here or listed under `not_detected`
+#     with the reason. The loader refuses a line that is in neither, so a new line is a
+#     decision, not a silent gap.
+#   * A PHRASE is plain text. Matching ignores case, takes any run of spaces or line breaks
+#     between words, accepts a trailing apostrophe on any word (WORKERS' COMPENSATION) and
+#     takes a lone dash token ( - ) as an optional dash of any kind with any spacing.
+#   * A REGEX (`regex:`) is a Python regular expression, matched ignoring case. Use it only
+#     where a phrase cannot say it.
+#   * Run `python -m pytest -n0 -q tests/test_lob_text_detector.py` after a change.
+#
+# How a line's score is formed (text_detector._score):
+#   score(L) = 1 - product over L's distinct clues k of (1 - w_k)
+# A clue counts once per document, at its highest weight: a title by its printed text, a
+# form by its number, an indirect or package rule by its id. One title (0.90) is sure on its
+# own; one form prefix (0.45) is not, four different forms of a line are (0.91); about six
+# different indirect rules of a line are needed (0.25 each -> 0.82).
+#
+# A line is SURE when its score >= thresholds.sure AND it leads the runner-up by
+# thresholds.margin (thresholds.confusable_margin when the two are a confusable pair) AND no
+# package or container clue is open. A clue of one kind credited to a line that has no
+# title, when a more specific line it yields to has one, moves to that line (`yields_to`).
+
+version: 1
+
+# What one clue of each kind weighs (0 < w < 1). A rule may set its own `weight`.
+weights:
+  title: 0.90               # a declarations / coverage-part / policy title naming the line
+  generic_title: 0.60       # a title shared with a more specific line (yields to it: COMMERCIAL PROPERTY COVERAGE PART)
+  section_title: 0.60       # a heading that names the line only beside other evidence for it (SECTION I - PROPERTY)
+  declarations_part: 0.80   # the line's part listed with a premium on a declarations page that lists several parts
+  form_number: 0.70         # one specific printed form known to belong to a line (CP 00 20 = builders risk)
+  form_prefix: 0.45         # any printed form with the line's bureau prefix (CG 21 47 ...)
+  mention: 0.30             # a title's words inside a sentence, not heading a line: a reference, not a part
+  indirect: 0.25            # a clue that names the line only indirectly (payroll, VIN, death benefit ...)
+  package: 0.25             # a package clue (COMMON POLICY DECLARATIONS, IL DS 00 ...)
+
+thresholds:
+  sure: 0.85                # a line's score at or above this can be the answer
+  uncertain: 0.50           # below this a line is weak: never a package part, a container never listed
+  margin: 0.25              # how far the winner must lead the runner-up
+  confusable_margin: 0.35   # the lead needed over a line of the same confusable group
+
+# Lines that are a container of parts, never a part and never the sure answer on their own.
+container_lines: [commercial_package]
+
+# Lines told apart only by evidence. Two of a group close together => not sure, with a note.
+# can_package: whether two lines of the group can be parts of one policy (only the
+# businessowners pair: a BOP printing its property and liability parts is boppr + bopgl).
+confusable_groups:
+  - lines: [homeowners, dwelling_fire, mobile_homeowners]
+    can_package: false
+  - lines: [personal_auto, motorcycle, recreational_vehicle, auto]
+    can_package: false
+  - lines: [umbrella, personal_umbrella]
+    can_package: false
+  - lines: [pl, professional_eo, directors_officers, cyber]
+    can_package: false
+  - lines: [boppr, bopgl]
+    can_package: true
+
+# A title counts as a title only when it heads its line (after spaces, markdown marks, HTML
+# tags, bullets or a list number). The same words inside a sentence are a `mention`.
+# A title match is dropped when the text right after it, or right before it, says it is
+# an endorsement, an exclusion or a denial of the coverage - a cyber endorsement on a BOP
+# is not a cyber policy, "THIS IS NOT FLOOD INSURANCE" is not a flood policy.
+# It is dropped too inside the list an endorsement opens with ("THIS ENDORSEMENT MODIFIES
+# INSURANCE PROVIDED UNDER THE FOLLOWING:"): ISO interline forms (IL 00 21 ...) list every
+# coverage part there, on a monoline policy as much as on a package - the list names parts
+# the endorsement COULD modify, not the parts the policy has. skip_window: how many
+# characters after the opening phrase the list is taken to run.
+title_context:
+  not_followed_by: '^\s*(?:COVERAGE\s+)?(?:ENDORSEMENT|EXCLUSION|EXTENSION|NOTICE)\b'
+  not_preceded_by: '(?:\bEXCLUSION|\bEXCLUDED|\bEXCLUDES|\bNOT|\bWITHOUT)(?:\s+(?:A|AN|THE))?\W{0,4}$'
+  skip_after: 'PROVIDED\s+UNDER\s+THE\s+FOLLOWING'
+  skip_window: 700
+  # Headings that open a section NAMING lines that are not this policy's parts: an umbrella's schedule of
+  # the underlying insurance it sits over ("Homeowners policy HO 3029174", "Personal auto policy ...").
+  # Titles from such a heading to the next markdown heading (or the page's end) do not count. Only as a
+  # heading (start of its line): "the underlying insurance must be maintained" in prose opens nothing.
+  skip_sections:
+    - '(?:SCHEDULE\s+OF\s+(?:REQUIRED\s+)?UNDERLYING|(?:REQUIRED\s+)?UNDERLYING)\s+(?:INSURANCE|POLICIES|POLICY|COVERAGES?|LIMITS)(?:\s+SCHEDULE)?'
+    - 'SCHEDULE\s+OF\s+UNDERLYING'
+  # Whether titles on a page carrying a commercial-package clue (COMMON POLICY DECLARATIONS,
+  # IL DS 00) count. false: such a page lists coverage parts as a form's labels, filled or not,
+  # so its parts count only through parts_listing (each with its premium).
+  titles_on_package_pages: false
+
+# A printed form number. Group `prefix` is one of the prefixes below (filled in by the
+# loader), `n1` `n2` `n3` the first number pairs. Matched CASE-SENSITIVELY on purpose:
+# bureaus print form numbers in capitals, and "pp 12 13" in prose is page numbers.
+# A five-digit ZIP after a state code (CA 94107) never matches: an odd digit count.
+form_number_regex: '(?<![A-Za-z0-9])(?P<prefix>{prefixes})[ \t.-]?(?P<n1>\d{{2}}|DS)[ \t.-]?(?P<n2>\d{{2}})(?:[ \t.-]?(?P<n3>\d{{2}}))?(?:[ \t.-]?\d{{2}})?(?:[ \t]*\(\d{{2}}[/-]\d{{2,4}}\))?(?![A-Za-z0-9])'
+
+# ISO / bureau form prefixes -> the line(s) a form with that prefix belongs to.
+# min_numbers: how many number pairs the form must print (NCCI: WC 00 00 00).
+form_prefixes:
+  CG: {lines: [gl]}                       # ISO commercial general liability
+  CP: {lines: [property]}                 # ISO commercial property (CP 00 20 is builders risk: form_numbers)
+  CA: {lines: [auto]}                     # ISO commercial (business) auto
+  PP: {lines: [personal_auto]}            # ISO personal auto
+  HO: {lines: [homeowners]}               # ISO homeowners
+  DP: {lines: [dwelling_fire]}            # ISO dwelling property
+  WC: {lines: [wc], min_numbers: 3}       # NCCI workers compensation (WC 00 00 00)
+  BP: {lines: [boppr, bopgl]}             # ISO businessowners: both parts until a part title says which
+  CU: {lines: [umbrella]}                 # ISO commercial umbrella
+  DL: {lines: [personal_umbrella]}        # ISO personal umbrella (DL 98 01); DL 24 01 is the dwelling liability supplement
+  IM: {lines: [inland_marine]}            # ISO / AAIS inland marine
+  CM: {lines: [inland_marine]}            # ISO commercial inland marine
+  MH: {lines: [mobile_homeowners]}        # ISO / AAIS mobilehome forms
+  FP: {lines: [agriculture_farm]}         # ISO farm property
+  FL: {lines: [agriculture_farm]}         # ISO farm liability
+  EB: {lines: [equipment_breakdown]}      # ISO equipment breakdown
+
+# Prefixes that are printed but name no line we read. note: true writes a note when seen.
+ignored_prefixes:
+  IL: {reason: "ISO common policy forms (interline): printed on monoline and package policies alike", note: false}
+  CR: {reason: "ISO commercial crime: a crime part is not a line read here", note: true}
+
+# Specific printed forms whose line differs from their prefix's, or that are stronger
+# evidence than a plain prefix. Written as printed, without the edition date.
+form_numbers:
+  "CP 00 20": builders_risk               # Builders' Risk Coverage Form
+  "CP 11 20": builders_risk               # Builders' Risk Renovations
+  "CG 00 01": gl                          # CGL coverage form (occurrence)
+  "CG 00 02": gl                          # CGL coverage form (claims-made)
+  "CA 00 01": auto                        # Business Auto Coverage Form
+  "PP 00 01": personal_auto               # Personal Auto Policy
+  "WC 00 00 00": wc                       # Workers Compensation and Employers Liability Insurance Policy
+  "HO 00 03": homeowners                  # Homeowners 3 - Special Form
+  "DP 00 03": dwelling_fire               # Dwelling Property 3 - Special Form
+  "DL 24 01": dwelling_fire               # Personal Liability Supplement (to a dwelling policy)
+  "DL 98 01": personal_umbrella           # Personal Umbrella Liability Policy
+  "CU 00 01": umbrella                    # Commercial Liability Umbrella Coverage Form
+  "MH 04 01": mobile_homeowners           # Mobilehome endorsement
+  "BP 00 03": [boppr, bopgl]              # Businessowners Coverage Form (both sections)
+
+# Per line: what names it.
+#   titles          specific titles (strong part evidence)
+#   generic_titles  titles a more specific line shares (strong unless yielded)
+#   section_titles  headings that name the line only beside other evidence for it
+#   heading_cores   the line's own words as a declarations heading, tolerant of qualifier words before
+#                   (PHYSICIANS AND SURGEONS ...) and of filler words after (LIABILITY, INSURANCE,
+#                   COVERAGE) up to a title ending (POLICY, DECLARATIONS, COVERAGE PART/FORM) that ends the
+#                   heading's line - a title, weighed as one; prose that runs on never matches
+#   part_names      how a declarations page listing several parts names this part
+#   yields_to       more specific lines this line's prefixes, indirect clues and generic
+#                   titles move to when that line has a title and this one has none
+lines:
+  gl:
+    titles:
+      - COMMERCIAL GENERAL LIABILITY COVERAGE PART
+      - COMMERCIAL GENERAL LIABILITY DECLARATIONS
+      - COMMERCIAL GENERAL LIABILITY COVERAGE FORM
+      - COMMERCIAL GENERAL LIABILITY POLICY
+      - GENERAL LIABILITY DECLARATIONS
+      - GENERAL LIABILITY COVERAGE PART
+    generic_titles:
+      - COMMERCIAL GENERAL LIABILITY
+    part_names:
+      - regex: '(?:COMMERCIAL\s+)?GENERAL\s+LIABILITY(?:\s+COVERAGE\s+PART)?'
+    yields_to: [bopgl, umbrella, personal_umbrella]
+  property:
+    titles:
+      - BUILDING AND PERSONAL PROPERTY COVERAGE FORM
+      - COMMERCIAL PROPERTY POLICY
+      - COMMERCIAL PROPERTY DECLARATIONS
+      - regex: 'BUSINESS\s+INCOME\s+(?:\(AND\s+EXTRA\s+EXPENSE\)\s+|AND\s+EXTRA\s+EXPENSE\s+)?COVERAGE\s+FORM'
+    generic_titles:
+      - COMMERCIAL PROPERTY COVERAGE PART
+    part_names:
+      - regex: 'COMMERCIAL\s+PROPERTY(?:\s+COVERAGE\s+PART)?'
+    yields_to: [builders_risk, commercial_fire, boppr]
+  auto:
+    titles:
+      - BUSINESS AUTO DECLARATIONS
+      - BUSINESS AUTO COVERAGE FORM
+      - BUSINESS AUTO POLICY
+      - COMMERCIAL AUTO COVERAGE PART
+      - COMMERCIAL AUTO DECLARATIONS
+      - COMMERCIAL AUTOMOBILE POLICY
+      - COMMERCIAL AUTOMOBILE DECLARATIONS
+      - TRUCKERS COVERAGE FORM
+      - MOTOR CARRIER COVERAGE FORM
+      - GARAGE COVERAGE FORM
+    part_names:
+      - regex: '(?:COMMERCIAL|BUSINESS)\s+AUTO(?:MOBILE)?(?:\s+COVERAGE\s+PART)?'
+  wc:
+    titles:
+      - WORKERS COMPENSATION AND EMPLOYERS LIABILITY INSURANCE POLICY
+      - WORKERS COMPENSATION AND EMPLOYERS LIABILITY POLICY
+      - regex: 'WORKERS[''’]?\s+COMPENSATION\s+(?:AND\s+EMPLOYERS[''’]?\s+LIABILITY\s+)?(?:INSURANCE\s+)?POLICY\s+INFORMATION\s+PAGE'
+      - PART ONE - WORKERS COMPENSATION INSURANCE
+      - PART TWO - EMPLOYERS LIABILITY INSURANCE
+    part_names:
+      - regex: 'WORKERS[''’]?\s+COMPENSATION'
+  boppr:
+    titles:
+      - BUSINESSOWNERS PROPERTY COVERAGE
+      - BUSINESSOWNERS PROPERTY DECLARATIONS
+      - BUSINESS OWNERS PROPERTY COVERAGE
+    section_titles:
+      - SECTION I - PROPERTY
+  bopgl:
+    titles:
+      - BUSINESSOWNERS LIABILITY COVERAGE
+      - BUSINESSOWNERS LIABILITY DECLARATIONS
+      - BUSINESSOWNERS GENERAL LIABILITY
+      - BUSINESS OWNERS LIABILITY COVERAGE
+    section_titles:
+      - SECTION II - LIABILITY
+  homeowners:
+    titles:
+      - HOMEOWNERS POLICY DECLARATIONS
+      - HOMEOWNERS DECLARATIONS
+      - HOMEOWNERS POLICY
+      - regex: 'HOMEOWNERS\s+[2-8]\s*[-–—:]?\s*(?:BROAD|SPECIAL|CONTENTS\s+BROAD|UNIT[- ]OWNERS|COMPREHENSIVE|MODIFIED\s+COVERAGE)\s+FORM'
+    yields_to: [mobile_homeowners]
+  dwelling_fire:
+    titles:
+      - DWELLING FIRE POLICY
+      - DWELLING FIRE DECLARATIONS
+      - DWELLING POLICY DECLARATIONS
+      - DWELLING PROPERTY DECLARATIONS
+      - regex: 'DWELLING\s+PROPERTY\s+[1-3]\s*[-–—:]?\s*(?:BASIC|BROAD|SPECIAL)\s+FORM'
+  mobile_homeowners:
+    titles:
+      - MOBILE HOMEOWNERS
+      - MOBILE HOME POLICY
+      - MOBILEHOME POLICY
+      - MANUFACTURED HOME POLICY
+      - MANUFACTURED HOMEOWNERS
+      - MOBILE HOME DECLARATIONS
+      - MANUFACTURED HOME DECLARATIONS
+  personal_auto:
+    titles:
+      - PERSONAL AUTO POLICY
+      - PERSONAL AUTOMOBILE POLICY
+      - PERSONAL AUTO DECLARATIONS
+      - PERSONAL AUTO POLICY DECLARATIONS
+      - PRIVATE PASSENGER AUTO POLICY
+    yields_to: [motorcycle, recreational_vehicle]
+  motorcycle:
+    titles:
+      - regex: 'MOTORCYCLE\s+(?:INSURANCE\s+)?(?:POLICY|DECLARATIONS)'
+  recreational_vehicle:
+    titles:
+      - regex: '(?:RECREATIONAL\s+VEHICLE|MOTOR\s*HOME|TRAVEL\s+TRAILER|RV)\s+(?:INSURANCE\s+)?(?:POLICY|DECLARATIONS)'
+  ocean_marine:
+    titles:
+      - regex: '(?:YACHT|BOAT|BOATOWNERS|WATERCRAFT|PERSONAL\s+WATERCRAFT)\s+(?:AND\s+BOAT\s+)?(?:INSURANCE\s+)?(?:POLICY|DECLARATIONS)'
+      - OCEAN MARINE POLICY
+  umbrella:
+    titles:
+      - COMMERCIAL UMBRELLA LIABILITY
+      - COMMERCIAL LIABILITY UMBRELLA
+      - COMMERCIAL UMBRELLA POLICY
+      - COMMERCIAL EXCESS LIABILITY
+    generic_titles:
+      - UMBRELLA LIABILITY POLICY
+      - UMBRELLA POLICY DECLARATIONS
+      - UMBRELLA POLICY
+      - EXCESS LIABILITY POLICY
+    yields_to: [personal_umbrella]
+  personal_umbrella:
+    titles:
+      - PERSONAL UMBRELLA LIABILITY POLICY
+      - PERSONAL UMBRELLA POLICY
+      - PERSONAL UMBRELLA DECLARATIONS
+      - PERSONAL LIABILITY UMBRELLA
+      - PERSONAL EXCESS LIABILITY
+  inland_marine:
+    titles:
+      - COMMERCIAL INLAND MARINE COVERAGE PART
+      - COMMERCIAL INLAND MARINE DECLARATIONS
+      - INLAND MARINE POLICY
+      - INLAND MARINE DECLARATIONS
+      - CONTRACTORS EQUIPMENT COVERAGE FORM
+      - PERSONAL ARTICLES FLOATER
+    part_names:
+      - regex: '(?:COMMERCIAL\s+)?INLAND\s+MARINE(?:\s+COVERAGE\s+PART)?'
+  builders_risk:
+    heading_cores: [BUILDERS RISK, BUILDER'S RISK]
+    titles:
+      - BUILDERS RISK COVERAGE FORM
+      - BUILDERS RISK POLICY
+      - BUILDERS RISK DECLARATIONS
+      - BUILDER'S RISK COVERAGE FORM
+      - BUILDER'S RISK POLICY
+      - BUILDERS RISK RENOVATIONS
+    part_names:
+      - regex: 'BUILDER[''’]?S[''’]?\s+RISK'
+  commercial_fire:
+    titles:
+      - COMMERCIAL FIRE POLICY
+      - COMMERCIAL FIRE DECLARATIONS
+  flood:
+    titles:
+      - STANDARD FLOOD INSURANCE POLICY
+      - FLOOD INSURANCE POLICY DECLARATIONS
+      - FLOOD POLICY DECLARATIONS
+      - FLOOD DECLARATIONS PAGE
+      - PRIVATE FLOOD INSURANCE POLICY
+  cyber:
+    heading_cores: [CYBER, CYBER RISK, CYBER SECURITY, NETWORK SECURITY AND PRIVACY]
+    titles:
+      - CYBER LIABILITY POLICY
+      - CYBER LIABILITY DECLARATIONS
+      - CYBER INSURANCE POLICY
+      - CYBER POLICY DECLARATIONS
+      - NETWORK SECURITY AND PRIVACY LIABILITY POLICY
+  directors_officers:
+    heading_cores: [DIRECTORS AND OFFICERS, DIRECTORS & OFFICERS, D&O]
+    titles:
+      - DIRECTORS AND OFFICERS LIABILITY
+      - DIRECTORS & OFFICERS LIABILITY
+      - D&O LIABILITY POLICY
+  professional_eo:
+    heading_cores: [ERRORS AND OMISSIONS, ERRORS & OMISSIONS, E&O]
+    titles:
+      - ERRORS AND OMISSIONS LIABILITY
+      - ERRORS AND OMISSIONS POLICY
+      - ERRORS AND OMISSIONS INSURANCE
+      - ERRORS AND OMISSIONS DECLARATIONS
+      - ERRORS & OMISSIONS LIABILITY
+      - ERRORS & OMISSIONS POLICY
+  pl:
+    heading_cores: [PROFESSIONAL LIABILITY, MEDICAL PROFESSIONAL LIABILITY, MALPRACTICE]
+    titles:
+      - PROFESSIONAL LIABILITY POLICY
+      - PROFESSIONAL LIABILITY INSURANCE POLICY
+      - PROFESSIONAL LIABILITY DECLARATIONS
+      - MEDICAL PROFESSIONAL LIABILITY
+      - MISCELLANEOUS PROFESSIONAL LIABILITY
+      - MALPRACTICE LIABILITY POLICY
+  health:
+    titles:
+      - GROUP HEALTH INSURANCE POLICY
+      - GROUP MEDICAL INSURANCE POLICY
+      - SUMMARY OF BENEFITS AND COVERAGE
+      # Not "DISABILITY BENEFITS LAW" alone: liability forms print it in their exclusions'
+      # prose ("...under a workers' compensation or disability benefits law"), seen on a real BOP.
+      - regex: 'DISABILITY\s+(?:AND|&)\s+PAID\s+FAMILY\s+LEAVE\s+BENEFITS'
+  comprehensive_personal_liability:
+    titles:
+      - COMPREHENSIVE PERSONAL LIABILITY
+      - PERSONAL LIABILITY POLICY
+      - PERSONAL LIABILITY DECLARATIONS
+  life:
+    titles:
+      - LIFE INSURANCE POLICY
+      - TERM LIFE INSURANCE
+      - WHOLE LIFE INSURANCE
+      - UNIVERSAL LIFE INSURANCE
+      - LIFE POLICY DATA PAGE
+  agriculture_farm:
+    titles:
+      - FARM POLICY DECLARATIONS
+      - FARMOWNERS POLICY
+      - FARM PROPERTY COVERAGE FORM
+      - FARM LIABILITY COVERAGE FORM
+  equipment_breakdown:
+    titles:
+      - EQUIPMENT BREAKDOWN POLICY
+      - EQUIPMENT BREAKDOWN COVERAGE PART
+      - BOILER AND MACHINERY POLICY
+    part_names:
+      - regex: 'EQUIPMENT\s+BREAKDOWN(?:\s+COVERAGE\s+PART)?'
+  epli:
+    heading_cores: [EMPLOYMENT PRACTICES]
+    titles:
+      - EMPLOYMENT PRACTICES LIABILITY POLICY
+      - EMPLOYMENT PRACTICES LIABILITY DECLARATIONS
+      - EMPLOYMENT PRACTICES LIABILITY INSURANCE POLICY
+  surety:
+    titles:
+      - SURETY BOND
+      - PERFORMANCE BOND
+      - PAYMENT BOND
+      - LICENSE AND PERMIT BOND
+
+# Clues that name a line only indirectly (spec §1 "Indirect evidence"). Each rule counts
+# once per document. A rule naming several lines is credited to all of them - unless some
+# of them have a title in the document, then only to those (VIN goes to the auto line
+# whose title is printed).
+indirect:
+  # workers compensation
+  - {id: experience_mod, lines: [wc], weight: 0.35, phrases: [EXPERIENCE MODIFICATION, EXPERIENCE MOD, EXPERIENCE RATING MODIFICATION]}
+  - {id: remuneration, lines: [wc], weight: 0.30, phrases: [ESTIMATED ANNUAL REMUNERATION, PREMIUM BASIS TOTAL ESTIMATED ANNUAL REMUNERATION, REMUNERATION]}
+  - {id: payroll, lines: [wc], weight: 0.20, phrases: [PAYROLL]}
+  - {id: el_limits, lines: [wc], weight: 0.40, regex: ['BODILY\s+INJURY\s+BY\s+(?:ACCIDENT|DISEASE)']}
+  - {id: other_states, lines: [wc], weight: 0.40, phrases: [OTHER STATES INSURANCE]}
+  # general liability
+  - {id: general_aggregate, lines: [gl], weight: 0.25, phrases: [GENERAL AGGREGATE LIMIT, GENERAL AGGREGATE]}
+  - {id: products_completed, lines: [gl], weight: 0.30, regex: ['PRODUCTS\s*[-–—/]?\s*COMPLETED\s+OPERATIONS\s+AGGREGATE']}
+  - {id: personal_advertising, lines: [gl], weight: 0.25, regex: ['PERSONAL\s+(?:AND|&)\s+ADVERTISING\s+INJURY']}
+  - {id: premises_rented, lines: [gl], weight: 0.30, phrases: [DAMAGE TO PREMISES RENTED TO YOU]}
+  - {id: each_occurrence, lines: [gl], weight: 0.15, phrases: [EACH OCCURRENCE LIMIT]}
+  # autos
+  - {id: vin, lines: [auto, personal_auto, motorcycle, recreational_vehicle], weight: 0.25, regex: ['\bVIN\b', 'VEHICLE\s+IDENTIFICATION\s+(?:NUMBER|NO\.?)']}
+  - {id: garaging, lines: [auto, personal_auto], weight: 0.20, regex: ['GARAG(?:ING|ED)\s+(?:ADDRESS|LOCATION|ZIP)']}
+  - {id: drivers, lines: [auto, personal_auto, motorcycle], weight: 0.20, regex: ['(?:LISTED|SCHEDULED|RATED|EXCLUDED)\s+DRIVERS?', 'DRIVER\s+INFORMATION']}
+  - {id: covered_auto_symbols, lines: [auto], weight: 0.40, regex: ['COVERED\s+AUTOS?\s+SYMBOLS?', 'SCHEDULE\s+OF\s+COVERED\s+AUTOS']}
+  - {id: hired_non_owned, lines: [auto], weight: 0.25, regex: ['HIRED\s+(?:AND|&)\s+NON[- ]?OWNED\s+AUTO']}
+  - {id: motorcycle_word, lines: [motorcycle], weight: 0.25, regex: ['\bMOTORCYCLES?\b']}
+  - {id: rv_words, lines: [recreational_vehicle], weight: 0.25, regex: ['\bMOTOR\s*HOMES?\b', 'TRAVEL\s+TRAILERS?', 'FIFTH[- ]WHEEL']}
+  # property, homes
+  - {id: construction_class, lines: [property, homeowners, dwelling_fire], weight: 0.15, regex: ['CONSTRUCTION\s+(?:CLASS|TYPE)']}
+  - {id: protection_class, lines: [property, homeowners, dwelling_fire], weight: 0.15, phrases: [PROTECTION CLASS]}
+  - {id: causes_of_loss, lines: [property], weight: 0.30, regex: ['CAUSES\s+OF\s+LOSS\s*[-–—:]\s*(?:BASIC|BROAD|SPECIAL)\s+FORM']}
+  - {id: business_income, lines: [property], weight: 0.20, phrases: [BUSINESS INCOME]}
+  - {id: owner_occupied, lines: [homeowners], weight: 0.25, regex: ['(?<!non[- ])OWNER[- ]OCCUPIED']}
+  - {id: loss_of_use, lines: [homeowners], weight: 0.20, regex: ['COVERAGE\s+D\s*[-–—:]?\s*LOSS\s+OF\s+USE']}
+  - {id: personal_liability_e, lines: [homeowners], weight: 0.25, regex: ['COVERAGE\s+E\s*[-–—:]?\s*PERSONAL\s+LIABILITY']}
+  - {id: tenant_occupied, lines: [dwelling_fire], weight: 0.30, regex: ['TENANT[- ]OCCUPIED', 'NON[- ]OWNER[- ]OCCUPIED', 'RENTAL\s+DWELLING']}
+  - {id: fair_rental_value, lines: [dwelling_fire], weight: 0.30, phrases: [FAIR RENTAL VALUE]}
+  - {id: manufactured_home, lines: [mobile_homeowners], weight: 0.35, regex: ['MANUFACTURED\s+HOME', '\bMOBILE\s*HOMES?\b', 'MOBILE\s+HOME\s+PARK']}
+  # umbrellas
+  - {id: underlying_schedule, lines: [umbrella, personal_umbrella], weight: 0.35, regex: ['SCHEDULE\s+OF\s+(?:REQUIRED\s+)?UNDERLYING', 'REQUIRED\s+UNDERLYING\s+(?:INSURANCE|POLICIES|COVERAGES?|LIMITS)', 'UNDERLYING\s+(?:INSURANCE|POLICIES|COVERAGES?)\s+SCHEDULE']}
+  - {id: retained_limit, lines: [umbrella, personal_umbrella], weight: 0.25, phrases: [RETAINED LIMIT]}
+  # professional and management lines
+  - {id: retroactive_date, lines: [pl, professional_eo, directors_officers, cyber], weight: 0.25, phrases: [RETROACTIVE DATE]}
+  - {id: claims_made, lines: [pl, professional_eo, directors_officers, cyber], weight: 0.15, regex: ['CLAIMS[- ]MADE']}
+  - {id: professional_services, lines: [pl, professional_eo], weight: 0.25, phrases: [PROFESSIONAL SERVICES]}
+  - {id: insured_persons, lines: [directors_officers], weight: 0.20, phrases: [INSURED PERSONS]}
+  - {id: data_breach, lines: [cyber], weight: 0.20, regex: ['DATA\s+BREACH', 'NETWORK\s+SECURITY', 'CYBER\s+EXTORTION', 'RANSOMWARE']}
+  # boats
+  - {id: hull, lines: [ocean_marine], weight: 0.25, regex: ['HULL\s+(?:IDENTIFICATION\s+NUMBER|VALUE|NO\.?)', '\bHIN\b']}
+  - {id: navigation, lines: [ocean_marine], weight: 0.30, regex: ['NAVIGATION(?:AL)?\s+LIMITS', 'CRUISING\s+(?:AREA|LIMITS)']}
+  - {id: outboard, lines: [ocean_marine], weight: 0.25, regex: ['OUTBOARD\s+MOTORS?', 'PROTECTION\s+AND\s+INDEMNITY']}
+  # flood
+  - {id: nfip, lines: [flood], weight: 0.20, phrases: [NATIONAL FLOOD INSURANCE PROGRAM]}
+  - {id: flood_zone, lines: [flood], weight: 0.20, regex: ['FLOOD\s+ZONE', 'ELEVATION\s+CERTIFICATE', 'WRITE\s+YOUR\s+OWN']}
+  # health
+  - {id: paid_family_leave, lines: [health], weight: 0.30, phrases: [PAID FAMILY LEAVE]}
+  - {id: health_cost_sharing, lines: [health], weight: 0.25, regex: ['OUT[- ]OF[- ]POCKET\s+MAXIMUM', '\bCOPAY(?:MENT)?S?\b', 'IN[- ]NETWORK']}
+  # life
+  - {id: death_benefit, lines: [life], weight: 0.30, phrases: [DEATH BENEFIT]}
+  - {id: face_amount, lines: [life], weight: 0.30, phrases: [FACE AMOUNT]}
+  - {id: beneficiary, lines: [life], weight: 0.20, regex: ['\bBENEFICIAR(?:Y|IES)\b']}
+  - {id: cash_value, lines: [life], weight: 0.30, regex: ['CASH\s+(?:SURRENDER\s+)?VALUE']}
+  - {id: issue_age, lines: [life], weight: 0.20, phrases: [ISSUE AGE]}
+  # personal liability
+  - {id: cpl_coverages, lines: [comprehensive_personal_liability], weight: 0.25, regex: ['COVERAGE\s+L\s*[-–—:]?\s*PERSONAL\s+LIABILITY']}
+  # surety
+  - {id: obligee, lines: [surety], weight: 0.30, regex: ['\bOBLIGEE\b', 'KNOW\s+ALL\s+(?:MEN|PERSONS)\s+BY\s+THESE\s+PRESENTS']}
+
+# Package clues: seeing one makes the detector read every page (the package map needs them)
+# and never stop early. The lines named are where the clue's evidence goes - the container
+# for a commercial package, both parts for a businessowners policy.
+package_signals:
+  - {id: common_policy_declarations, lines: [commercial_package], phrases: [COMMON POLICY DECLARATIONS]}
+  - {id: il_ds_00, lines: [commercial_package], regex: ['(?<![A-Za-z0-9])IL[ \t]?DS[ \t]?00(?![0-9])']}
+  - {id: commercial_package_policy, lines: [commercial_package], weight: 0.90, phrases: [COMMERCIAL PACKAGE POLICY, PACKAGE POLICY DECLARATIONS]}
+  - {id: businessowners, lines: [boppr, bopgl], weight: 0.45, regex: ['BUSINESS\s*OWNERS?[''’]?\s+(?:POLICY|COVERAGE\s+FORM|DECLARATIONS)']}
+
+# A declarations page listing several coverage parts, each with its premium, is a package's
+# map: each listed part is evidence for its line (kind declarations_part), and the page is a
+# package clue. A part is a text row (a line, or an HTML table row) naming one of the lines'
+# `part_names` and printing an amount. The page must name a premium and must not be a
+# certificate or an umbrella's schedule of underlying insurance, which list lines too.
+parts_listing:
+  min_parts: 2
+  package_weight: 0.80
+  amount_regex: '\$\s*\d[\d,]*(?:\.\d{2})?|\bINCLUDED\b'
+  page_requires: ['PREMIUM']
+  page_excludes: ['UNDERLYING', 'CERTIFICATE\s+OF\s+(?:LIABILITY\s+)?INSURANCE']
+
+# Who the named insured is (spec section 1: business vs individual named insured decides between a
+# commercial and a personal line). `business`: a business named insured - the "Named Insured" label followed,
+# on its line, by a business form (LLC, Inc., Corp., Company, PC ...). With one, an INDIRECT clue that names
+# commercial and personal lines alike (construction class, VIN ...) counts for the commercial ones only.
+# It names no line itself; titles and forms are never changed by it.
+insured:
+  business: '(?im)NAMED\s+INSURED\b[^\n]{0,120}?(?<![A-Za-z])(?:L\.?L\.?C|INC|INCORPORATED|CORP|CORPORATION|COMPANY|CO\.|LTD|LIMITED|L\.?L\.?P|P\.?L\.?L\.?C|P\.?C)(?![A-Za-z])'
+  personal_lines: [homeowners, dwelling_fire, mobile_homeowners, personal_auto, motorcycle, recreational_vehicle, personal_umbrella, comprehensive_personal_liability]
+
+# Lines the adapter serves that this detector does not detect, and why. The model detector
+# (and a person) still can.
+not_detected:
+  business_owners: "spec §1: a businessowners policy is read as its parts, boppr and bopgl"
+  crime_fidelity: "decision 2026-12-03 brief: crime is not a line read here (ISO CR forms only noted)"
+  management_liability: "a combination of D&O, EPL, fiduciary and crime parts: no text clue tells it from those lines"
+  disability: "no reliable printed clue tells individual disability income from statutory disability (health)"
+  group_accident_sickness: "no reliable printed clue tells it from health"

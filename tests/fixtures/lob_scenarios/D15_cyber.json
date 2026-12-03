@@ -1,0 +1,71 @@
+{
+ "id": "D15_cyber",
+ "category": "clear_title",
+ "situation": "Cyber: network security and privacy liability, breach response, extortion.",
+ "why": "cyber vs pl/professional_eo.",
+ "pages": [
+  "Bastion Cyber Insurance Company\nPolicy Number: CYB 2200718\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Lakeview Dental Group PLLC\n# CYBER LIABILITY INSURANCE POLICY DECLARATIONS\n<table><tr><td>Network Security and Privacy Liability</td><td>$1,000,000</td></tr><tr><td>Data Breach Response Costs</td><td>$500,000</td></tr><tr><td>Cyber Extortion</td><td>$250,000</td></tr><tr><td>Business Interruption - System Failure</td><td>$250,000</td></tr></table>\nWaiting Period: 8 hours   Retention: $10,000"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "cyber",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "CYBER LIABILITY INSURANCE POLICY DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "cyber",
+   "not_package": true,
+   "not_lines": [
+    "pl",
+    "professional_eo",
+    "directors_officers"
+   ]
+  },
+  "decision": {
+   "line": "cyber",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:cyber",
+  "line_named_hint": null
+ }
+}

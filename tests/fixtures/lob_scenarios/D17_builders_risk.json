@@ -1,0 +1,69 @@
+{
+ "id": "D17_builders_risk",
+ "category": "clear_title",
+ "situation": "Builders risk on a project under construction, completed value.",
+ "why": "builders_risk vs property (CP prefix on its form).",
+ "pages": [
+  "Ironworks Property Insurance Company\nPolicy Number: BR 9002231\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Cobalt Construction Group LLC\n# BUILDERS RISK COVERAGE DECLARATIONS\nProject Location: 1200 Canal Street, Lot 7, Richmond, VA 23219\nProject: new four-story mixed-use building, wood frame over concrete podium\n<table><tr><td>Completed Value of Project</td><td>$8,750,000</td></tr><tr><td>Soft Costs</td><td>$400,000</td></tr><tr><td>Deductible</td><td>$25,000</td></tr></table>\nForm: CP 00 20 10 12 Builders Risk Coverage Form\nEstimated Completion Date: 06/30/2027"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "builders_risk",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "BUILDERS RISK COVERAGE DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "builders_risk",
+   "not_package": true,
+   "not_lines": [
+    "property"
+   ]
+  },
+  "decision": {
+   "line": "builders_risk",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:builders_risk",
+  "line_named_hint": null
+ }
+}

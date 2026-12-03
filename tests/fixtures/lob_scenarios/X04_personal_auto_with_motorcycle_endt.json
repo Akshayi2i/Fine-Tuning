@@ -1,0 +1,60 @@
+{
+ "id": "X04_personal_auto_with_motorcycle_endt",
+ "category": "contradictory",
+ "situation": "Personal auto policy with a miscellaneous type vehicle endorsement for a motorcycle.",
+ "why": "personal_auto vs motorcycle: one endorsement does not change the line or make a package.",
+ "pages": [
+  "Hearthstone Mutual Insurance Company\nPolicy Number: PA 55018822\nPolicy Period: From 03/15/2026 To 09/15/2026 12:01 A.M. Standard Time\nNamed Insured: John A. Smith and Mary B. Smith\n# PERSONAL AUTO POLICY DECLARATIONS\n<table><tr><td>Coverage</td><td>Limits</td><td>Veh 1</td></tr><tr><td>Bodily Injury Liability</td><td>$100,000 each person / $300,000 each accident</td><td>$212</td></tr><tr><td>Property Damage Liability</td><td>$100,000 each accident</td><td>$98</td></tr><tr><td>Uninsured Motorists Bodily Injury</td><td>$100,000 / $300,000</td><td>$41</td></tr></table>\nPolicy Form: PP 00 01 09 18",
+  "# DRIVERS AND VEHICLES\n<table><tr><td>Driver</td><td>Date of Birth</td><td>License State</td></tr><tr><td>John A. Smith</td><td>04/12/1978</td><td>OH</td></tr><tr><td>Mary B. Smith</td><td>09/30/1980</td><td>OH</td></tr></table>\nVeh 1: 2021 Honda CR-V VIN 7FARW2H86ME012345 Garaged at 18 Elm Court, Dublin, OH 43017",
+  "# MISCELLANEOUS TYPE VEHICLE ENDORSEMENT\nPP 03 23 01 05\nWith respect to the miscellaneous type vehicle described in the Schedule, the Personal Auto Policy is changed as follows.\nSchedule: 2019 Harley-Davidson Sportster motorcycle VIN 1HD1LP317KC401234"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "personal_auto",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "PERSONAL AUTO POLICY DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "personal_auto",
+   "not_package": true
+  },
+  "decision": {
+   "line": "personal_auto",
+   "package": false,
+   "flags_exclude": [
+    "lob:package"
+   ]
+  },
+  "schema_key": "policy:personal_auto"
+ }
+}

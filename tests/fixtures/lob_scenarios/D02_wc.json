@@ -1,0 +1,68 @@
+{
+ "id": "D02_wc",
+ "category": "clear_title",
+ "situation": "WC policy: information page, Item 3.A states, Item 4 class codes, WC 00 00 00 C.",
+ "why": "Title and WC form prefix must decide wc.",
+ "pages": [
+  "Keystone Employers Insurance Company\nPolicy Number: WC 7781120\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Hillside Framing Inc.\n# WORKERS COMPENSATION AND EMPLOYERS LIABILITY INSURANCE POLICY\nINFORMATION PAGE\nItem 3. Coverage\nA. Workers Compensation Insurance: Part One of the policy applies to the Workers Compensation Law of the states listed here: PA\nB. Employers Liability Insurance: Part Two of the policy applies to work in each state listed in Item 3.A. Bodily Injury by Accident $500,000 each accident; Bodily Injury by Disease $500,000 policy limit\nWC 00 00 01 A",
+  "# EXTENSION OF INFORMATION PAGE - Item 4\n<table><tr><td>Classifications</td><td>Code No.</td><td>Premium Basis Total Estimated Annual Remuneration</td><td>Rate Per $100</td></tr><tr><td>Carpentry - Construction Of Residential Dwellings</td><td>5645</td><td>$812,000</td><td>11.42</td></tr><tr><td>Clerical Office Employees NOC</td><td>8810</td><td>$96,000</td><td>0.21</td></tr></table>\nExperience Modification 0.87\nWC 00 00 01 A",
+  "# WORKERS COMPENSATION AND EMPLOYERS LIABILITY INSURANCE POLICY\nWC 00 00 00 C\nPART ONE - WORKERS COMPENSATION INSURANCE\nA. How This Insurance Applies This workers compensation insurance applies to bodily injury by accident or bodily injury by disease."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "wc",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "WORKERS COMPENSATION AND EMPLOYERS LIABILITY INSURANCE POLICY"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "wc",
+   "not_package": true
+  },
+  "decision": {
+   "line": "wc",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:wc",
+  "line_named_hint": null
+ }
+}

@@ -1,5 +1,8 @@
 # What each line of business IS, for the classifier that picks a policy's line
-# when no caller supplied one (serving.doc_type_classifier).
+# when no caller supplied one (serving.doc_type_classifier), and for the model
+# line detector (serving.lob_detection.model_detector), which shows every line
+# the adapter serves - the lines read against _fallback.json among them
+# (configs/shared/fallback_lines.yaml) - with its meaning.
 #
 # One line per line of business, written about the ROLE of the coverage - what
 # is insured, against what, for whom - never about the words a carrier prints
@@ -45,3 +48,7 @@ lines:
   commercial_fire: A business's buildings and their contents against fire and the other named perils, the property part of a small commercial fire-and-liability policy.
   health: Medical, accident and sickness, or state-mandated disability and paid-leave benefits that an employer or group provides to the people it covers.
   pl: Liability for claims that a professional's advice or services, other than errors-and-omissions cover, caused a client harm, usually written on a claims-made basis.
+  mobile_homeowners: A manufactured or mobile home its owner lives in - damage to the home and to structures and belongings on its lot, and what the household owes when it harms others; not a site-built house and not a vehicle people travel in.
+  comprehensive_personal_liability: Liability alone for an individual or household - what they owe when they, their family or their residence hurt people or damage what belongs to others - with no coverage for their own property.
+  life: A sum paid to the people the insured person chose when that person dies, sometimes with a savings value that builds while the policy is in force.
+  other: A policy whose coverage none of the other lines describes.

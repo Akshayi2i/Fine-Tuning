@@ -1,0 +1,69 @@
+{
+ "id": "D18_inland_marine",
+ "category": "clear_title",
+ "situation": "Inland marine contractors equipment schedule, CM forms.",
+ "why": "inland_marine vs ocean_marine vs property.",
+ "pages": [
+  "Meridian Marine and Inland Insurance Company\nPolicy Number: IM 4410009\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Cobalt Construction Group LLC\n# COMMERCIAL INLAND MARINE COVERAGE PART DECLARATIONS\nCM DS 00 09 04\n# CONTRACTORS EQUIPMENT SCHEDULE\n<table><tr><td>Item</td><td>Description</td><td>Serial</td><td>Limit</td></tr><tr><td>1</td><td>2021 Caterpillar 320 Excavator</td><td>CAT0320XKLM01234</td><td>$245,000</td></tr><tr><td>2</td><td>2019 John Deere 310SL Backhoe</td><td>1T0310SLKKF345678</td><td>$98,000</td></tr></table>\nForms: CM 00 01 09 04 Commercial Inland Marine Conditions"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "inland_marine",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "COMMERCIAL INLAND MARINE COVERAGE PART DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "inland_marine",
+   "not_package": true,
+   "not_lines": [
+    "ocean_marine"
+   ]
+  },
+  "decision": {
+   "line": "inland_marine",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:inland_marine",
+  "line_named_hint": null
+ }
+}

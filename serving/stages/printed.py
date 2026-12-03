@@ -21,8 +21,8 @@ def hold_policy_answer(request: Any, chosen: Chosen, extraction: Any, all_spans:
         from contracts.modality import NATIVE
         from serving.conventions import conform
 
-        page_texts = None if request.modality_mode == "image_only" else (
-            dict(request.page_texts) or dict(enumerate(P._all_page_texts(request), start=1)))
+        page_texts = _read_pages_only(request, None if request.modality_mode == "image_only" else (
+            dict(request.page_texts) or dict(enumerate(P._all_page_texts(request), start=1))))
         conformed = conform(extraction, all_spans, page_texts,
                             native=(request.ocr_meta or {}).get("modality") == NATIVE)
         extraction, all_spans = conformed.extraction, conformed.spans
@@ -37,7 +37,7 @@ def hold_policy_answer(request: Any, chosen: Chosen, extraction: Any, all_spans:
     # eval's noisy mode), else the text the model read.
     from serving.printed_values import hold_to_printed
 
-    checked_texts = P._printed_texts(request)
+    checked_texts = _read_pages_only(request, P._printed_texts(request))
     if chosen.common_model and checked_texts:
         # Right value, wrong role: a declarations label printing another value
         # than the one served under it. Before the check, so its flags follow
@@ -48,3 +48,13 @@ def hold_policy_answer(request: Any, chosen: Chosen, extraction: Any, all_spans:
     # Flags raised before it follow their values; a value taken out keeps one.
     merge_flags = held.joined(merge_flags)
     return extraction, all_spans, merge_flags, printed_check
+
+
+def _read_pages_only(request: Any, texts: dict[int, str] | None) -> dict[int, str] | None:
+    """``texts`` limited to the pages the read was shown (``request.read_pages``, a package's common or part
+    read): its values are held to those pages, not to pages another read covers (R2 M3). All of them
+    otherwise."""
+    if texts is None or request.read_pages is None:
+        return texts
+    wanted = set(request.read_pages)
+    return {page: text for page, text in texts.items() if page in wanted}

@@ -36,6 +36,7 @@ from common.constants import MODALITY_MODES
 from common.lob import normalize_lob
 from common.prompts import (
     GROUP_BLOCK_SEPARATOR,
+    HINT_HEADER,
     PROMPT_TEMPLATE_VERSION,
     fast_layout,
     prompt_fingerprint,
@@ -179,6 +180,7 @@ def build_messages(
     check_resolution_parity: bool = True,
     page_numbers: Sequence[int] | None = None,
     total_pages: int | None = None,
+    hint: str | None = None,
 ) -> BuiltMessages:
     """Assemble the chat-format messages for one document.
 
@@ -209,6 +211,11 @@ def build_messages(
             say ``<page 9 of 20>`` rather than mislabelling page 9 as page 2.
         total_pages: pages in the whole document. Defaults to the number given,
             which is correct only when the whole document is being sent.
+        hint: what the read is told about its document - a package's lines and
+            their pages, the part being read, the line of a fallback-read policy
+            (:func:`common.prompts.render_hint`). Sent after the pages and before
+            the group's request, under :data:`HINT_HEADER`; the same text in a
+            training row and in serving, so the model is served what it trained on.
 
     Returns:
         :class:`BuiltMessages` — the messages plus the versions behind them.
@@ -281,6 +288,10 @@ def build_messages(
     # LAST, after the pages, so every group of a window shares the same tokens
     # up to here - the system message is the same for all of them - and the
     # engine's prefix cache reads the pages once for the lot.
+    if hint is not None and hint.strip():
+        # After every page and before the group's request: one read's groups share it, so the
+        # prefix up to the group block stays the same for all of them.
+        user_content.append({"type": "text", "text": HINT_HEADER + hint.strip()})
     group_block = render_group_block(doc_type, acord_form, lob, sections)
     if group_block is not None:
         user_content.append({"type": "text", "text": GROUP_BLOCK_SEPARATOR + group_block})

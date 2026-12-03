@@ -1,0 +1,70 @@
+{
+ "id": "D07_mobile_homeowners",
+ "category": "clear_title",
+ "situation": "Manufactured home policy: serial number, tie-downs, MH form.",
+ "why": "A no-schema line: must still be decided as itself (not homeowners), read on _fallback with the line_named hint.",
+ "pages": [
+  "Prairie Manufactured Housing Insurance Company\nPolicy Number: MH 0041872\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Carla Jenkins\n# MANUFACTURED HOME POLICY DECLARATIONS\nLocation: Lot 14, Shady Acres Park, Amarillo, TX 79118\nManufactured Home: Year 2004  Make Clayton  Serial Number CLH020123TXAB  Width 16 ft  Length 76 ft\nTie-downs: Yes   Skirting: Vinyl\n<table><tr><td>Coverage A - Dwelling</td><td>$64,000</td></tr><tr><td>Coverage C - Personal Property</td><td>$25,000</td></tr><tr><td>Coverage E - Personal Liability</td><td>$100,000</td></tr></table>\nForm MH 00 03 06 17",
+  "# DISCLOSURE PURSUANT TO TERRORISM RISK INSURANCE ACT\nYou are hereby notified that under the Terrorism Risk Insurance Act, as amended, you have a right to purchase insurance coverage for losses resulting from acts of terrorism. The United States Government will pay a share of insured losses.\nReference 1005. Page intentionally kept for your records."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "mobile_homeowners",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "MANUFACTURED HOME POLICY DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "mobile_homeowners",
+   "not_package": true,
+   "not_lines": [
+    "homeowners"
+   ]
+  },
+  "decision": {
+   "line": "mobile_homeowners",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy",
+  "line_named_hint": "mobile_homeowners"
+ }
+}

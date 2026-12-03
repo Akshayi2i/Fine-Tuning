@@ -1,0 +1,33 @@
+{
+ "id": "C10_caller_watercraft",
+ "category": "caller",
+ "situation": "Caller sends lob='watercraft' (the L1 boat code) on a boatowners policy.",
+ "why": "watercraft is ocean_marine: its schema and adapter, no caller flag.",
+ "pages": [
+  "Harbor Point Marine Insurance Company\nPolicy Number: BT 3301556\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Greg Lindqvist\n# BOATOWNERS POLICY DECLARATIONS\nWatercraft: 2019 Boston Whaler 270 Dauntless  Hull ID BWCE1234K819  Length 27 ft\nMotor: twin Mercury 250 hp outboard   Trailer: 2019 EZ Loader\n<table><tr><td>Hull - Agreed Value</td><td>$145,000</td></tr><tr><td>Protection and Indemnity</td><td>$500,000</td></tr><tr><td>Medical Payments</td><td>$5,000</td></tr></table>\nNavigation Limits: inland and coastal waters of the United States"
+ ],
+ "image_only": false,
+ "caller_lob": "watercraft",
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "ocean_marine",
+   "source": "caller",
+   "flags_exclude": [
+    "lob:caller_disagrees"
+   ]
+  },
+  "schema_key": "policy:ocean_marine",
+  "model_not_called": true
+ }
+}

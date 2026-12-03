@@ -1,0 +1,66 @@
+{
+ "id": "I05_gl_occurrence_aggregate",
+ "category": "indirect",
+ "situation": "Occurrence, general aggregate, products-completed operations limits; no line title.",
+ "why": "Occurrence/aggregate wording -> gl (not bopgl: no businessowners property).",
+ "pages": [
+  "Great Plains Casualty Company\nPolicy Number: RB 4410288\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# DECLARATIONS\n<table><tr><td>Each Occurrence</td><td>$1,000,000</td></tr><tr><td>General Aggregate (Other Than Products-Completed Operations)</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate</td><td>$2,000,000</td></tr><tr><td>Personal And Advertising Injury</td><td>$1,000,000</td></tr><tr><td>Medical Expense (Any One Person)</td><td>$5,000</td></tr></table>\nClassification: Hardware Stores   Premium Basis: Gross Sales $3,400,000"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "gl",
+       "confidence": 0.95,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "Products-Completed Operations Aggregate"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "top_in": [
+    "gl",
+    "bopgl"
+   ]
+  },
+  "decision": {
+   "source_in": [
+    "text",
+    "model"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "line": "gl"
+  },
+  "schema_key": "policy:gl",
+  "line_named_hint": null
+ }
+}

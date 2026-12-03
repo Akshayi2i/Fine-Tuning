@@ -1,0 +1,67 @@
+{
+ "id": "D21_life",
+ "category": "clear_title",
+ "situation": "Term life policy data page and beneficiary designation.",
+ "why": "A no-schema line: _fallback + line_named hint.",
+ "pages": [
+  "Cornerstone Life Assurance Company\n# TERM LIFE INSURANCE POLICY\nPOLICY DATA PAGE\nPolicy Number: TL 90044187   Policy Date: 02/01/2026\nInsured: Michael R. Dawson   Issue Age: 42   Sex: Male\n<table><tr><td>Plan</td><td>20 Year Level Term</td></tr><tr><td>Face Amount</td><td>$750,000</td></tr><tr><td>Annual Premium</td><td>$612.40</td></tr></table>\nPremium Class: Preferred Non-Tobacco\nOwner: Michael R. Dawson",
+  "# BENEFICIARY DESIGNATION\nPrimary Beneficiary: Sarah K. Dawson, spouse, 100%\nContingent Beneficiary: the children of the Insured, in equal shares\nThe death benefit is payable upon receipt of due proof of the Insured's death."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "life",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "TERM LIFE INSURANCE POLICY"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "life",
+   "not_package": true
+  },
+  "decision": {
+   "line": "life",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy",
+  "line_named_hint": "life"
+ }
+}

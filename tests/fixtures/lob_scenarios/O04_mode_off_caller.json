@@ -1,0 +1,35 @@
+{
+ "id": "O04_mode_off_caller",
+ "category": "mode",
+ "situation": "Mode off; caller sends lob=wc on a WC policy.",
+ "why": "The caller path is unchanged in every mode.",
+ "pages": [
+  "Keystone Employers Insurance Company\nPolicy Number: WC 7781120\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Hillside Framing Inc.\n# WORKERS COMPENSATION AND EMPLOYERS LIABILITY INSURANCE POLICY\nINFORMATION PAGE\nItem 3. Coverage\nA. Workers Compensation Insurance: Part One of the policy applies to the Workers Compensation Law of the states listed here: PA\nB. Employers Liability Insurance: Part Two of the policy applies to work in each state listed in Item 3.A. Bodily Injury by Accident $500,000 each accident; Bodily Injury by Disease $500,000 policy limit\nWC 00 00 01 A"
+ ],
+ "image_only": false,
+ "caller_lob": "wc",
+ "mode": "off",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "wc",
+   "source": "caller",
+   "flags_exclude": [
+    "lob:detected_text",
+    "lob:detected_model",
+    "lob:uncertain",
+    "lob:undetected"
+   ]
+  },
+  "model_not_called": true
+ }
+}

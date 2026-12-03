@@ -1,0 +1,60 @@
+{
+ "id": "P06_shared_schedule_page",
+ "category": "package",
+ "situation": "GL + property package: common declarations (p1), property declarations and schedule (pp 2-3), the IL 00 21 nuclear exclusion (p4, common), a second premises schedule with no banner (p5: construction, protection class only), then the GL part (pp 6-7).",
+ "why": "A schedule page left common after a common form must also be read with the part before it (R2 M7, package:page_shared); the declarations page is common (R2 M6); no page unread.",
+ "pages": [
+  "Great Plains Insurance Group\nPolicy Number: CPP 8800124\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMON POLICY DECLARATIONS\nIL DS 00 09 08\nTHIS POLICY CONSISTS OF THE FOLLOWING COVERAGE PARTS FOR WHICH A PREMIUM IS INDICATED.\n<table><tr><td>Commercial General Liability Coverage Part</td><td>$4,108</td></tr><tr><td>Commercial Property Coverage Part</td><td>$6,412</td></tr><tr><td>Total</td><td>$10,520</td></tr></table>",
+  "# COMMERCIAL PROPERTY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Prem. No.</td><td>Bldg. No.</td><td>Coverage</td><td>Limit</td></tr><tr><td>1</td><td>1</td><td>Building</td><td>$1,450,000</td></tr><tr><td>1</td><td>1</td><td>Your Business Personal Property</td><td>$600,000</td></tr></table>\nCP DS 00 10 00",
+  "Premises No. 1 Building No. 1: 400 Main Street, Riverbend, OH 43001\nConstruction: Joisted Masonry   Year Built: 1987   Occupancy: Retail hardware store\nProtection Class: 4   Sprinklered: No",
+  "# NUCLEAR ENERGY LIABILITY EXCLUSION ENDORSEMENT (BROAD FORM)\nIL 00 21 09 08\nThis endorsement modifies insurance provided under all coverage parts of this policy. The insurance does not apply under any Liability Coverage to bodily injury or property damage with respect to which an insured under the policy is also an insured under a nuclear energy liability policy.",
+  "Premises No. 2 Building No. 1: 18 Mill Road, Riverbend, OH 43001\nConstruction: Frame   Year Built: 1962   Protection Class: 6   Occupancy: Storage warehouse\nBuilding Limit $420,000   Business Personal Property $95,000",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\nPolicy Number: CPP 8800123\n<table><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr></table>\nCG DS 01 10 01",
+  "<table><tr><td>Classification</td><td>Code No.</td><td>Premium Basis</td></tr><tr><td>Hardware Stores</td><td>52134</td><td>Gross Sales $3,400,000</td></tr></table>\nLocation 1: 400 Main Street, Riverbend, OH 43001"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "package_map": {
+   "lines": [
+    "gl",
+    "property"
+   ],
+   "pages_by_line_contains": {
+    "property": [
+     2,
+     3
+    ],
+    "gl": [
+     6,
+     7
+    ]
+   },
+   "common_contains": [
+    1,
+    4
+   ],
+   "declarations_page": 1,
+   "shared": {
+    "property": [
+     5
+    ]
+   },
+   "flags_include": [
+    "package:page_shared"
+   ],
+   "exact": false
+  }
+ }
+}

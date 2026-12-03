@@ -1,0 +1,69 @@
+{
+ "id": "D19_ocean_marine_boat",
+ "category": "clear_title",
+ "situation": "Boatowners policy: hull ID, outboard motors, protection and indemnity.",
+ "why": "the boat line is ocean_marine (watercraft); not inland_marine.",
+ "pages": [
+  "Harbor Point Marine Insurance Company\nPolicy Number: BT 3301556\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Greg Lindqvist\n# BOATOWNERS POLICY DECLARATIONS\nWatercraft: 2019 Boston Whaler 270 Dauntless  Hull ID BWCE1234K819  Length 27 ft\nMotor: twin Mercury 250 hp outboard   Trailer: 2019 EZ Loader\n<table><tr><td>Hull - Agreed Value</td><td>$145,000</td></tr><tr><td>Protection and Indemnity</td><td>$500,000</td></tr><tr><td>Medical Payments</td><td>$5,000</td></tr></table>\nNavigation Limits: inland and coastal waters of the United States"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "ocean_marine",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "BOATOWNERS POLICY DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "ocean_marine",
+   "not_package": true,
+   "not_lines": [
+    "inland_marine"
+   ]
+  },
+  "decision": {
+   "line": "ocean_marine",
+   "source": "text",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "flags_exclude": [
+    "lob:package",
+    "lob:detectors_disagree",
+    "lob:undetected"
+   ],
+   "needs_review": true,
+   "package": false
+  },
+  "schema_key": "policy:ocean_marine",
+  "line_named_hint": null
+ }
+}

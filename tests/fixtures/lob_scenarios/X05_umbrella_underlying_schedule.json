@@ -1,0 +1,59 @@
+{
+ "id": "X05_umbrella_underlying_schedule",
+ "category": "contradictory",
+ "situation": "Commercial umbrella whose schedule of underlying insurance lists commercial general liability, business auto and employers liability policies.",
+ "why": "An underlying schedule names other lines but they are not parts of this policy: umbrella, not a package.",
+ "pages": [
+  "Atlas Excess and Surplus Insurance Company\nPolicy Number: CUP 6600120\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMERCIAL LIABILITY UMBRELLA DECLARATIONS\nCU DS 01 12 07\n<table><tr><td>Each Occurrence Limit</td><td>$5,000,000</td></tr><tr><td>Aggregate Limit</td><td>$5,000,000</td></tr><tr><td>Self-Insured Retention</td><td>$10,000</td></tr></table>\nCoverage Form: CU 00 01 04 13",
+  "# SCHEDULE OF UNDERLYING INSURANCE\n<table><tr><td>Type of Coverage</td><td>Carrier / Policy</td><td>Limits</td></tr><tr><td>Commercial General Liability</td><td>Great Plains Casualty GLP 4410287</td><td>$1,000,000 each occurrence / $2,000,000 aggregate</td></tr><tr><td>Business Auto Liability</td><td>Summit Commercial BA 2209981</td><td>$1,000,000 combined single limit</td></tr><tr><td>Employers Liability</td><td>Keystone Employers WC 7781120</td><td>$500,000 / $500,000 / $500,000</td></tr></table>"
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "umbrella",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "COMMERCIAL LIABILITY UMBRELLA DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "text": {
+   "line": "umbrella",
+   "not_package": true
+  },
+  "decision": {
+   "line": "umbrella",
+   "package": false,
+   "flags_exclude": [
+    "lob:package"
+   ]
+  },
+  "schema_key": "policy:umbrella"
+ }
+}

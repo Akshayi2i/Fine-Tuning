@@ -37,6 +37,12 @@ tasks:
     min_pixels: 50176
     note: "pages 1-2 (serving.doc_type_classifier.CLASSIFIER_PAGES); reads the form's shape, not its small print"
 
+  # --- the line question: the pixels serving sends ---------------------------
+  lob_detection:
+    max_pixels: 2483200         # = extract: the serving engine resizes EVERY page to pixel_budget()
+    min_pixels: 200704          #   (extract's), so the model detector's pages are seen at this budget
+    note: "serving.lob_detection.model_detector's page groups; training's line question rows at the same pixels (R2 L2)"
+
   # --- extraction: small print and checkboxes must survive -----------------
   extract:
     max_pixels: 2483200         # ~2.48M

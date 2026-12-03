@@ -55,6 +55,11 @@ pages only with ``--keep-files`` - and their content is never logged.
          liability, life, other) are lines like any other, read against _fallback.json; so is a package.
          allow_lob_fallback=true: a line with no schema and not listed there, or none at all (lob left
          out), is read against _fallback.json, flagged route:lob_fallback_used, instead of refused.
+         lob left out (and no allow_lob_fallback): the line is detected (serving.lob_detection.decide,
+         routing.lob_detection.mode shadow or on) - MinerU's text from page 1 as the detectors ask, then
+         the base model (--model base's weights) - and the job reads that line, a package part by part
+         (the hinted read), or nothing found against _fallback.json; the decision and whether the job is
+         held for review are in its summary. With the mode off, a line is required, as before.
     GET  /jobs                                         every job, summarised
     GET  /jobs/<id>                                    one job: status, then its summary and timings
     GET  /jobs/<id>/result                             the summary and the served canonical JSON
@@ -215,7 +220,7 @@ def truthy(text: str | None) -> bool:
 class Job:
     id: str
     name: str
-    #: One line, a list of lines (a package), or None (no line: allow_lob_fallback only).
+    #: One line, a list of lines (a package), or None (no line: detected, or allow_lob_fallback).
     lob: str | list[str] | None
     mode: str
     #: Read a line with no schema, or none, against _fallback.json instead of refusing it.
@@ -228,6 +233,8 @@ class Job:
     finished: float | None = None
     error: str | None = None
     summary: dict[str, Any] | None = None
+    #: How the line was decided, when it was not simply the caller's (``decide.decision_record``).
+    detection: dict[str, Any] | None = None
 
     def view(self) -> dict[str, Any]:
         """What a poll answers: never the extraction itself (``/result`` holds it)."""
@@ -243,6 +250,8 @@ class Job:
             out["fields_s"] = self.fields_s
         if self.error:
             out["error"] = self.error
+        if self.detection is not None:
+            out["lob_detection"] = self.detection
         if self.summary is not None:
             out["summary"] = self.summary
         return out
@@ -262,15 +271,28 @@ def write_whole(path: Path, text: str) -> None:
     os.replace(part, path)
 
 
+#: ``ExtractService``'s line model and package adapter, unless given: the server's own model's.
+SAME_MODEL: Any = object()
+
+
 class ExtractService:
     """Runs posted PDFs through OCR and :func:`serving.pipeline.extract`, one at a time."""
 
     def __init__(self, model: Any, ocr: OcrCall, work_dir: Path, *, keep_files: bool = False,
                  start: bool = True, default_mode: str = "ocr_plus_image",
-                 text_max_wait_s: float | None = None, unverified_fields: bool = False) -> None:
+                 text_max_wait_s: float | None = None, unverified_fields: bool = False,
+                 lob_model: Any = SAME_MODEL, package_adapter: Any = SAME_MODEL) -> None:
         from serving.fields_first import GpuTurns
 
         self.model = model
+        #: The base weights, asked with no adapter: the model line detector's and a package's base part reads -
+        #: by default ``model`` (an engine here: NO_ADAPTER drops its adapter). None: lines are detected from the
+        #: text alone, and a package cannot be read (a served LoRA cannot be asked for "no adapter").
+        self.lob_model = model if lob_model is SAME_MODEL else lob_model
+        #: The adapter a package's adapter part reads use (``FIDEON_PACKAGE_PART_MODEL`` adapter or both): by
+        #: default ``model``'s own (``--adapter``), None for the base alone.
+        self.package_adapter = (getattr(model, "default_adapter", None) if package_adapter is SAME_MODEL
+                                else package_adapter)
         self.ocr = ocr
         self.work_dir = work_dir
         self.keep_files = keep_files
@@ -293,6 +315,7 @@ class ExtractService:
     def submit(self, pdf: bytes, *, name: str, lob: str, mode: str | None = None,
                password: str | None = None, allow_lob_fallback: bool = False) -> Job:
         from common.pdf_access import PdfLocked, unlocked_pdf
+        from serving.lob_detection.decide import detection_settings
         from serving.vllm_entrypoint import ServingError, request_lob
 
         mode = mode or self.default_mode
@@ -311,9 +334,10 @@ class ExtractService:
         if mode == FIELDS_FIRST and not hasattr(self.ocr, "ocr_text"):
             raise RequestError("fields_first needs the served MinerU: start the server with --mineru-url")
         lines = parse_lob(lob)
-        if not lines and not allow_lob_fallback:
+        if not lines and not allow_lob_fallback and detection_settings().mode == "off":
             raise RequestError("lob is required (e.g. lob=personal_auto, or lob=gl,auto for a package): a policy "
-                               "is read against its line's schema. To read it against _fallback.json without "
+                               "is read against its line's schema, and line detection is off "
+                               "(routing.lob_detection.mode). To read it against _fallback.json without "
                                "a line, send allow_lob_fallback=true")
         line: str | list[str] | None = None
         if lines:
@@ -330,7 +354,7 @@ class ExtractService:
         with self.jobs_lock:
             self.jobs[job.id] = job
         self.queue.put(job)
-        log.info("job %s queued: %d bytes, lob %s, mode %s", job.id, len(pdf), job.lob, mode)
+        log.info("job %s queued: %d bytes, lob %s, mode %s", job.id, len(pdf), job.lob or "to be detected", mode)
         return job
 
     def result_path(self, job: Job) -> Path:
@@ -359,12 +383,15 @@ class ExtractService:
         try:
             if job.mode == FIELDS_FIRST:
                 job.summary = self._read_fields(job)
-                if job.summary.get("fields_served"):
-                    job.status, job.fields_s = "fields_ready", round(time.time() - job.submitted, 2)
-                # Otherwise the fields could not be checked against their pages:
-                # nothing is served until the full text has checked them.
-                self.text_queue.put(job)
-                handed_on = True
+                if job.summary.get("package_read"):
+                    job.status = "done"                 # a package is read whole, its text first
+                else:
+                    if job.summary.get("fields_served"):
+                        job.status, job.fields_s = "fields_ready", round(time.time() - job.submitted, 2)
+                    # Otherwise the fields could not be checked against their pages:
+                    # nothing is served until the full text has checked them.
+                    self.text_queue.put(job)
+                    handed_on = True
             else:
                 job.summary = self._extract(job)
                 job.status = "done"
@@ -378,14 +405,17 @@ class ExtractService:
     def add_text(self, job: Job) -> None:
         """A fields-first job's second phase: MinerU's text, in the GPU's idle turns."""
         from serving.fields_first import add_full_text
+        from serving.lob_detection.decide import CachingReader
 
-        result, count, known = self._fields.pop(job.id)
+        result, count, known, lob = self._fields.pop(job.id)
         folder = self.work_dir / job.id
         status = "done"
         try:
-            full = add_full_text((folder / "document.pdf").read_bytes(), result, name=job.name, lob=job.lob,
-                                 reader=self.ocr, pages_dir=folder / "pages", page_count=count, turns=self.turns,
+            pages = CachingReader(self.ocr, known)
+            full = add_full_text((folder / "document.pdf").read_bytes(), result, name=job.name, lob=lob,
+                                 reader=pages, pages_dir=folder / "pages", page_count=count, turns=self.turns,
                                  known_texts=known)
+            self._check_caller_line(job, result, pages.texts)
             timings = {**(job.summary or {}).get("timings_s", {}), **full["timings_s"],
                        "total": round(time.time() - job.submitted, 2)}
             job.summary = {**(job.summary or {}), **self._outcome(result), "timings_s": timings, "ocr": full["ocr"]}
@@ -406,25 +436,123 @@ class ExtractService:
             (folder / "document.pdf").unlink(missing_ok=True)
             shutil.rmtree(folder / "pages", ignore_errors=True)
 
-    def _read_fields(self, job: Job) -> dict[str, Any]:
-        """A fields-first job's first phase: the model reads the page images."""
+    def _calibration(self) -> Any:
         from calibration.fit_calibration import CalibrationParams
+
+        return CalibrationParams(method="temperature", doc_type="policy", model_version=self.model.tag,
+                                 temperature=1.0)
+
+    def _check_caller_line(self, job: Job, result: Any, texts: dict[int, str]) -> None:
+        """The job's line checked on the text already read (``decide.check_on_full_text``): a caller's line
+        cross-checked (never overridden), a detected line read again on every page; a finding holds it."""
+        from serving.lob_detection.decide import check_on_full_text
+
+        found = check_on_full_text(job.lob, job.detection, result, texts)
+        if found is not None:
+            job.detection = found
+
+    def _read_package(self, job: Job, decision: Any, images: list[str], texts: dict[int, str],
+                      modality_mode: str, began: float) -> dict[str, Any]:
+        """A package read part by part (``decide.read_decided_package``) and written: always held for review."""
+        from serving.doc_type_classifier import StaticClassifier
+        from serving.lob_detection.decide import package_output, read_decided_package
+        from serving.read_settings import ReadSettings
+
+        if self.lob_model is None:
+            raise RuntimeError(f"a package policy ({list(decision.package_lines)}) is read part by part by the base "
+                               "model, and this server has none to ask with no adapter (it serves a LoRA by name)")
+        read_from = time.perf_counter()
+        read = read_decided_package(
+            decision, source_id=job.id, name=job.name, image_paths=images, page_texts=texts,
+            modality_mode=modality_mode, model=self.lob_model, classifier=StaticClassifier("policy"),
+            calibration=self._calibration(), adapter=self.package_adapter, read_settings=ReadSettings.testing())
+        output = package_output(read, decision)
+        done = time.perf_counter()
+        summary = {
+            "job": job.id, "document": job.name, "lob": job.lob, "read_as": list(decision.package_lines),
+            "mode": job.mode, "model": self.lob_model.tag, "pages": len(images), "package_read": True,
+            "parts": len(read.parts), "needs_review": True, "lob_detection": job.detection,
+            "timings_s": {"model": round(done - read_from, 2), "total": round(done - began, 2),
+                          "queued": round((job.started or job.submitted) - job.submitted, 2)},
+            "review_flags": len(output["review_flags"]), "review_flag_kinds": _flag_kinds(output["review_flags"]),
+            "extracted": _extracted_counts(output["extraction"]),
+        }
+        write_whole(self.result_path(job), json.dumps({**summary, **output}, ensure_ascii=False, indent=2))
+        log.info("job %s: package of %d part(s) read, held for review", job.id, len(read.parts))
+        return summary
+
+    def _readable(self, job: Job, decision: Any) -> Any:
+        """``decision`` as this server can read it: a package with no base model to read its parts with is read
+        once against _fallback.json, flagged and held (R1 M4b)."""
+        if decision is None or not decision.package or self.lob_model is not None:
+            return decision
+        from serving.lob_detection.decide import decision_record, unavailable_package
+
+        decision = unavailable_package(decision, "this server has no base model to ask (it serves a LoRA by name)")
+        job.detection = decision_record(decision)
+        return decision
+
+    def _decide(self, job: Job, *, texts: Any, images: list[str]) -> Any:
+        """The job's line decision (``decide.decide_lob``): detected when it came with none, a caller's
+        cross-checked; None with detection off, or when the caller chose the fallback for no line."""
+        from serving.lob_detection.decide import decide_lob, decision_record, detection_settings
+
+        settings = detection_settings()
+        if settings.mode == "off" or (job.lob is None and job.allow_lob_fallback):
+            return None
+        decision = decide_lob(job.lob, page_texts=texts, image_paths=images, model=self.lob_model, settings=settings)
+        if decision.source != "caller" or decision.flags or decision.package:
+            job.detection = decision_record(decision)
+        log.info("job %s: line %s by %s (%s)%s", job.id, decision.lob, decision.source,
+                 ", ".join(decision.flags) or "no flags", ", held for review" if decision.needs_review else "")
+        return decision
+
+    def _read_fields(self, job: Job) -> dict[str, Any]:
+        """A fields-first job's first phase: the model reads the page images. A job with no line has it
+        detected first, MinerU reading text from page 1 as the detectors ask; every page read is kept."""
         from data_pipeline.dataset_builder.policy_windows import pages_to_read, plan_windows
         from serving.doc_type_classifier import StaticClassifier
         from serving.fields_first import read_fields
+        from serving.lob_detection.decide import (
+            CachingReader,
+            ProgressivePages,
+            detection_settings,
+            needs_detection,
+            reading_hint,
+            record_decision,
+        )
 
         folder = self.work_dir / job.id
+        pdf = (folder / "document.pdf").read_bytes()
+        pages = CachingReader(self.ocr)
+        decision = None
+        settings = detection_settings()
+        # A caller's list of lines is a package too: read part by part, as the other mode reads it (R1 L2).
+        caller_package = isinstance(job.lob, list) and len(job.lob) > 1
+        if needs_detection(job.lob, settings, allow_lob_fallback=job.allow_lob_fallback) or caller_package:
+            began = time.perf_counter()
+            with self.turns.fields():
+                images = pages.read(pdf, folder / "pages", name=job.name, with_text=False)["images"]
+                texts = ProgressivePages(pages.pages_reader(pdf, name=job.name), len(images),
+                                         run_pages=settings.batch_pages)
+                decision = self._readable(job, self._decide(job, texts=texts, images=images))
+                if decision is not None and decision.package:
+                    return self._read_package(job, decision, images, texts.read_all(), "image_only", began)
+        lob = decision.lob if decision is not None else job.lob
         fields = read_fields(
-            (folder / "document.pdf").read_bytes(), name=job.name, lob=job.lob, source_id=job.id, model=self.model,
-            reader=self.ocr, pages_dir=folder / "pages", classifier=StaticClassifier("policy"),
-            calibration=CalibrationParams(method="temperature", doc_type="policy", model_version=self.model.tag,
-                                          temperature=1.0),
-            turns=self.turns, verify=not self.unverified_fields, allow_lob_fallback=job.allow_lob_fallback)
+            pdf, name=job.name, lob=lob, source_id=job.id, model=self.model,
+            reader=pages, pages_dir=folder / "pages", classifier=StaticClassifier("policy"),
+            calibration=self._calibration(), turns=self.turns, verify=not self.unverified_fields,
+            allow_lob_fallback=job.allow_lob_fallback or (decision is not None and lob is None),
+            hint=reading_hint(decision) if decision is not None else None)
         result, served, count = fields["result"], fields["served"], len(fields["images"])
+        record_decision(result, decision)
+        if served is not None:
+            record_decision(served, decision)
         every_page, declarations_page = pages_to_read(None, count)
         summary = {
             "job": job.id, "document": job.name, "lob": job.lob, "mode": job.mode, "model": self.model.tag,
-            "pages": count, "windows_planned": len(plan_windows(job.lob, every_page, declarations_page, None)),
+            "pages": count, "windows_planned": len(plan_windows(lob, every_page, declarations_page, None)),
             "model_calls": len(result.window_latencies_ms),
             "timings_s": {**fields["timings_s"], "queued": round((job.started or job.submitted) - job.submitted, 2)},
             "windows": window_summary(result.window_stats),
@@ -434,11 +562,14 @@ class ExtractService:
             "cited_pages": len(fields["cited_pages"]),
             **self._outcome(served if served is not None else result),
         }
+        if decision is not None and job.detection is not None:
+            summary.update(read_as=lob, lob_detection=job.detection, needs_review=served is not None
+                           and served.needs_review or result.needs_review)
         job.summary = summary
         if served is not None:
             self._write(job, served)
-        # The model's own answer, for the full text to hold to the whole document.
-        self._fields[job.id] = (result, count, fields["cited_texts"])
+        # The model's own answer, for the full text to hold to the whole document; every page read so far.
+        self._fields[job.id] = (result, count, {**pages.texts, **fields["cited_texts"]}, lob)
         log.info("job %s: fields of %d pages in %.1f s (%s); the full text follows", job.id, count,
                  fields["timings_s"]["fields"],
                  f"checked on {len(fields['cited_pages'])} cited page(s)" if fields["verified"]
@@ -464,10 +595,10 @@ class ExtractService:
             ensure_ascii=False, indent=2))
 
     def _extract(self, job: Job) -> dict[str, Any]:
-        from calibration.fit_calibration import CalibrationParams
         from data_pipeline.dataset_builder.policy_windows import pages_to_read, plan_windows
         from serving.doc_type_classifier import StaticClassifier
-        from serving.pipeline import ExtractionRequest, extract
+        from serving.lob_detection.decide import record_decision
+        from serving.pipeline import ExtractionRequest, extract, request_for_decision
         from serving.read_settings import ReadSettings
 
         folder = self.work_dir / job.id
@@ -483,22 +614,27 @@ class ExtractService:
         if job.mode != "image_only":
             texts = {page: (pages_dir / f"page_{page:03d}.md").read_text(encoding="utf-8")
                      for page in range(1, count + 1)}
+        # The line: the caller's (cross-checked), else detected from the whole document's text, read already.
+        decision = self._readable(job, self._decide(job, texts=texts or _page_markdown(pages_dir, count),
+                                                    images=images))
+        if decision is not None and decision.package:
+            return self._read_package(job, decision, images, texts or _page_markdown(pages_dir, count), job.mode,
+                                      began)
         request = ExtractionRequest(
             source_id=job.id, image_paths=images, page_texts=texts, modality_mode=job.mode,
             known_doc_type="policy", known_lob=job.lob, source_file_name=job.name,
             allow_lob_fallback=job.allow_lob_fallback, ocr_meta={"modality": ocr.get("modality")},
         )
+        if decision is not None:
+            request = request_for_decision(request, decision)
         # The windows the pipeline plans, by the function it plans them with.
         every_page, declarations_page = pages_to_read(texts or None, count)
-        windows = len(plan_windows(job.lob, every_page, declarations_page, texts or None))
+        windows = len(plan_windows(request.known_lob, every_page, declarations_page, texts or None))
 
         read_from = time.perf_counter()
-        result = extract(
-            request, self.model, StaticClassifier("policy"),
-            CalibrationParams(method="temperature", doc_type="policy", model_version=self.model.tag,
-                              temperature=1.0),
-            settings=ReadSettings.testing(),
-        )
+        result = extract(request, self.model, StaticClassifier("policy"), self._calibration(),
+                         settings=ReadSettings.testing())
+        record_decision(result, decision)
         done = time.perf_counter()
         summary = {
             "job": job.id, "document": job.name, "lob": job.lob, "mode": job.mode, "model": self.model.tag,
@@ -525,12 +661,24 @@ class ExtractService:
             "overall_confidence": result.overall_confidence,
             "extracted": _extracted_counts(result.extraction),
         }
+        if job.detection is not None:
+            summary.update(read_as=request.known_lob, lob_detection=job.detection, needs_review=result.needs_review)
         write_whole(self.result_path(job), json.dumps(
             {**summary, "review_flags_all": result.review_flags, "window_stats": result.window_stats,
              "extraction": result.extraction}, ensure_ascii=False, indent=2))
         log.info("job %s done: %d pages, %d windows, OCR %.1f s, model %.1f s",
                  job.id, count, windows, ocr_s, done - read_from)
         return summary
+
+
+def _page_markdown(pages_dir: Path, count: int) -> dict[int, str]:
+    """MinerU's text of every page as the OCR wrote it (``page_NNN.md``): what the line detectors read when the
+    model is shown none (image_only). A page with no file is an empty page."""
+    out: dict[int, str] = {}
+    for page in range(1, count + 1):
+        path = pages_dir / f"page_{page:03d}.md"
+        out[page] = path.read_text(encoding="utf-8") if path.exists() else ""
+    return out
 
 
 def window_summary(stats: list[dict[str, Any]]) -> dict[str, Any]:
@@ -622,15 +770,34 @@ def handler_for(service: ExtractService, token: str) -> type[BaseHTTPRequestHand
             self.end_headers()
             self.wfile.write(data)
 
-        def _authorised(self) -> bool:
+        def _authorised(self, *, answer: bool = True) -> bool:
             sent = self.headers.get("Authorization", "")
             # As bytes: compare_digest raises on a str holding anything but ASCII
             # (a header is read as Latin-1), and the connection was dropped unanswered.
             if sent.startswith("Bearer ") and hmac.compare_digest(
                     sent[7:].strip().encode("utf-8", "surrogatepass"), token.encode("utf-8")):
                 return True
-            self._send(401, {"error": "send Authorization: Bearer <token> (see token.txt on the pod)"})
+            if answer:
+                self._send(401, {"error": "send Authorization: Bearer <token> (see token.txt on the pod)"})
             return False
+
+        def _refuse_upload(self, status: int, body: Any) -> None:
+            """Refuse a POST before its body is read - having read the body first. Closing a socket with an
+            upload still unread makes the OS reset the connection (Windows: WSAECONNABORTED on the client), so
+            the client sees "the connection broke" instead of this answer, depending on whether it finished
+            sending in time. A body of no valid size, or over the limit, is not read: that connection is closed
+            after the answer instead."""
+            sent = (self.headers.get("Content-Length") or "").strip()
+            if sent.isascii() and sent.isdigit() and 0 < int(sent) <= MAX_PDF_BYTES:
+                remaining = int(sent)
+                while remaining > 0:
+                    chunk = self.rfile.read(min(remaining, 1 << 20))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+            else:
+                self.close_connection = True
+            self._send(status, body)
 
         def do_GET(self) -> None:  # noqa: N802 - the stdlib's name
             parts = [p for p in urlparse(self.path).path.split("/") if p]
@@ -662,17 +829,18 @@ def handler_for(service: ExtractService, token: str) -> type[BaseHTTPRequestHand
 
         def do_POST(self) -> None:  # noqa: N802 - the stdlib's name
             if urlparse(self.path).path.rstrip("/") != "/jobs":
-                self._send(404, {"error": "POST /jobs with the PDF as the body"})
+                self._refuse_upload(404, {"error": "POST /jobs with the PDF as the body"})
                 return
-            if not self._authorised():
+            if not self._authorised(answer=False):
+                self._refuse_upload(401, {"error": "send Authorization: Bearer <token> (see token.txt on the pod)"})
                 return
             sent = (self.headers.get("Content-Length") or "0").strip()
             if not (sent.isascii() and sent.isdigit()):     # "abc", "-5": not a length at all
-                self._send(400, {"error": f"Content-Length must be the body's size in bytes, got {sent!r}"})
+                self._refuse_upload(400, {"error": f"Content-Length must be the body's size in bytes, got {sent!r}"})
                 return
             length = int(sent)
             if not 0 < length <= MAX_PDF_BYTES:
-                self._send(413 if length else 411, {"error": f"send the PDF as the body, up to "
+                self._refuse_upload(413 if length else 411, {"error": f"send the PDF as the body, up to "
                                                              f"{MAX_PDF_BYTES // 2**20} MB"})
                 return
             query = {k: v[-1] for k, v in parse_qs(urlparse(self.path).query).items()}
@@ -847,9 +1015,13 @@ def main(argv: list[str] | None = None) -> int:
     else:
         ocr = OcrWorker(args.ocr_python)
     warm_ocr(ocr, args.work_dir)
+    # The base weights with no adapter, for the line detector and a package's base reads: the engine here
+    # (NO_ADAPTER drops --adapter), or a served model that is the base itself - not a LoRA served by name.
+    lob_model = model if not (args.model_url and args.served_model) else None
     service = ExtractService(model, ocr, args.work_dir, keep_files=args.keep_files,
                              default_mode="fields_first" if args.fields_first else "ocr_plus_image",
-                             text_max_wait_s=args.text_max_wait, unverified_fields=args.unverified_fields)
+                             text_max_wait_s=args.text_max_wait, unverified_fields=args.unverified_fields,
+                             lob_model=lob_model)
 
     server = ThreadingHTTPServer((args.host, args.port), handler_for(service, token))
     pod = os.environ.get(POD_ENV)

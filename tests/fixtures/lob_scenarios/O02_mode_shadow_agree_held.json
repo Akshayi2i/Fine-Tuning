@@ -1,0 +1,55 @@
+{
+ "id": "O02_mode_shadow_agree_held",
+ "category": "mode",
+ "situation": "Mode shadow; the same clear GL policy; detectors agree.",
+ "why": "Shadow: detect and use, but every detected job is held for review.",
+ "pages": [
+  "Great Plains Casualty Company\nPolicy Number: GLP 4410287\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Riverbend Hardware LLC\n# COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS\n<table><tr><td>LIMITS OF INSURANCE</td></tr><tr><td>Each Occurrence Limit</td><td>$1,000,000</td></tr><tr><td>General Aggregate Limit (Other Than Products-Completed Operations)</td><td>$2,000,000</td></tr><tr><td>Products-Completed Operations Aggregate Limit</td><td>$2,000,000</td></tr><tr><td>Personal And Advertising Injury Limit</td><td>$1,000,000</td></tr><tr><td>Damage To Premises Rented To You Limit</td><td>$100,000</td></tr><tr><td>Medical Expense Limit</td><td>$5,000</td></tr></table>\nForm Of Business: Limited Liability Company\nForms applicable: CG 00 01 04 13, CG 21 47 12 07, CG 20 11 04 13\nCG DS 01 10 01",
+  "# COMMERCIAL GENERAL LIABILITY CLASSIFICATION SCHEDULE\n<table><tr><td>Classification</td><td>Code No.</td><td>Premium Basis</td><td>Rate</td></tr><tr><td>Hardware Stores</td><td>52134</td><td>Gross Sales $3,400,000</td><td>1.207</td></tr></table>\nPremises: 400 Main Street, Riverbend, OH 43001",
+  "# COMMERCIAL GENERAL LIABILITY COVERAGE FORM\nCG 00 01 04 13\nSECTION I - COVERAGES\nCOVERAGE A - BODILY INJURY AND PROPERTY DAMAGE LIABILITY\n1. Insuring Agreement a. We will pay those sums that the insured becomes legally obligated to pay as damages because of \"bodily injury\" or \"property damage\" to which this insurance applies."
+ ],
+ "image_only": false,
+ "caller_lob": null,
+ "mode": "shadow",
+ "model_script": {
+  "fail": false,
+  "answers": [
+   {
+    "on_pages": [
+     1
+    ],
+    "answer": {
+     "lines": [
+      {
+       "line": "gl",
+       "confidence": 0.97,
+       "evidence": [
+        {
+         "page": 1,
+         "quote": "COMMERCIAL GENERAL LIABILITY COVERAGE PART DECLARATIONS"
+        }
+       ]
+      }
+     ],
+     "package": false,
+     "reasoning": "read the pages"
+    }
+   }
+  ],
+  "default": {
+   "lines": [],
+   "package": false,
+   "reasoning": "no line is named on these pages"
+  },
+  "invented_quotes": []
+ },
+ "expect": {
+  "decision": {
+   "line": "gl",
+   "flags_include": [
+    "lob:detected_text"
+   ],
+   "needs_review": true
+  }
+ }
+}

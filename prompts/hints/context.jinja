@@ -1,0 +1,32 @@
+{#-
+  The context a read is told about its document, sent after the pages and before
+  the request (inference_core.input_builder.build_messages, hint=). Rendered by
+  common.prompts.render_hint; one wording for training rows and serving alike, and
+  part of the prompt hash (common.prompts.prompt_input_files reads every .jinja).
+
+  kind:
+    package_common  the common read of a package: its lines and their pages
+    package_part    one line's part of a package: that line, its pages
+    line_named      a policy of one line read against the fallback schema
+                    (a line with no schema of its own: mobile homeowners, ...)
+-#}
+{%- set titles = {
+  "auto": "commercial auto", "bopgl": "businessowners liability", "boppr": "businessowners property",
+  "builders_risk": "builders risk", "business_owners": "businessowners", "commercial_fire": "commercial fire",
+  "commercial_package": "commercial package", "comprehensive_personal_liability": "comprehensive personal liability",
+  "cyber": "cyber liability", "directors_officers": "directors and officers", "dwelling_fire": "dwelling fire",
+  "flood": "flood", "gl": "general liability", "health": "health", "homeowners": "homeowners",
+  "inland_marine": "inland marine", "life": "life", "mobile_homeowners": "mobile homeowners",
+  "motorcycle": "motorcycle", "ocean_marine": "watercraft", "other": "other", "personal_auto": "personal auto",
+  "personal_umbrella": "personal umbrella", "pl": "professional liability", "professional_eo": "errors and omissions",
+  "property": "commercial property", "recreational_vehicle": "recreational vehicle", "umbrella": "commercial umbrella",
+  "wc": "workers compensation",
+} -%}
+{%- macro title(code) -%}{{ titles.get(code, code.replace("_", " ")) }}{%- endmacro -%}
+{%- if kind == "package_common" -%}
+This document is a package policy covering these lines of business: {% for n in lines %}{{ title(n) }} ({{ n }}){{ ", " if not loop.last }}{% endfor %}.{% for n in lines %}{% if pages_by_line.get(n) %} The {{ title(n) }} part is on {{ pages_by_line[n] }}.{% endif %}{% endfor %} Read only what the whole policy states once: the document, the insurer, the agent, the named insured, the policy, the premium, the billing and the forms list. Each line's own schedules are read by other requests.
+{%- elif kind == "package_part" -%}
+This document is a package policy. These pages are its {{ title(line) }} part ({{ line }}){% if declarations_page %}, with the policy's common declarations on page {{ declarations_page }}{% endif %}. Read the {{ title(line) }} part only: a value printed for another part of the package is not read here.
+{%- elif kind == "line_named" -%}
+{%- set t = title(line) -%}This document is {{ "an" if t[:1] in "aeiou" else "a" }} {{ t }} policy ({{ line }}). Its line has no schema of its own, so it is read against the general one: write what it states in the fields listed, and anything else the general fields do not hold under the additional fields.
+{%- endif -%}
