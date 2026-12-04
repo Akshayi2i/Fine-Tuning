@@ -211,8 +211,12 @@ RESULT_KEYS = ("job", "document", "lob", "mode", "model", "prompt_matches_traini
                "scanned_pages", "ocr_failed_pages", "windows_planned", "model_calls", "timings_s")
 #: Kept as well whenever a job has them: a detected line or a package must never read as an ordinary,
 #: straight-through job (``needs_review``), and a package's ``package`` block holds the parts that could not be
-#: merged and the adapter's comparison answers - dropped, they would be lost.
-RESULT_SAFETY_KEYS = ("read_as", "lob_detection", "needs_review", "package_read", "package")
+#: merged and the adapter's comparison answers - dropped, they would be lost. Whether the fields were held to the
+#: text of their pages (``fields_served``, ``fields_verified``) and whether the answer met its schema
+#: (``schema_valid``, ``validation_errors``) stay too: without them an unchecked or invalid answer reads like a
+#: checked, valid one (code review of cb874b8, 2026-12-04).
+RESULT_SAFETY_KEYS = ("read_as", "lob_detection", "needs_review", "package_read", "package",
+                      "fields_served", "fields_verified", "schema_valid", "validation_errors")
 
 
 def slim_result(full: dict[str, Any]) -> dict[str, Any]:

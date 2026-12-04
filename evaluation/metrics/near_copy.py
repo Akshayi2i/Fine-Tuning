@@ -157,7 +157,7 @@ def _gold_only_values(gold_a: Any, gold_b: Any) -> set[str]:
 def _agreement(first: Any, second: Any, differ: set[str], metadata: Mapping[str, Any]) -> tuple[float, float] | None:
     """``(share of fields equal, fields compared)`` as ``run_eval.run_to_run_agreement`` reads two answers, leaving out
     a field where either answer holds a value only one gold holds."""
-    from common.lob import merge_line
+    from common.lob import schema_line
     from evaluation.metrics.common_model import core_for_scoring
     from evaluation.metrics.extraction_faults import _is_empty
     from evaluation.metrics.field_accuracy import _key_text, score_fields
@@ -165,7 +165,7 @@ def _agreement(first: Any, second: Any, differ: set[str], metadata: Mapping[str,
 
     doc_type = metadata.get("doc_type", "unknown")
     common_model = _is_common_model_document(doc_type, dict(metadata))
-    line = merge_line(metadata.get("lob")) if common_model else None
+    line = schema_line(metadata.get("lob")) if common_model else None
     selectors = (doc_type, metadata.get("acord_form"), metadata.get("lob"))
     one, two = (_scored_view(answer or {}, selectors, line, common_model) for answer in (first, second))
 

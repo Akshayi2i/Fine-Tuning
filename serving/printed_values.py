@@ -364,16 +364,14 @@ def _grounded(forms: tuple[Any, ...], cited: Iterable[Any], pages: Mapping[int, 
 
 
 def _in_image_region(where: Any, cited: Iterable[Any], pages: Mapping[int, Any]) -> bool:
-    """Whether a value found on no page's text cites a page with text where MinerU left a region as a picture
-    (``TolerantPage.has_image``): the picture may print it - a schedule of vehicles read as an image took a right
-    VIN, and with it the whole vehicle row, out (review 2026-12-04). As a page MinerU read empty, the text cannot
-    settle it. A value citing no such page is still printed nowhere."""
-    from common.grounding import NOT_PRINTED
+    """Whether a value found on no page's text cites a page that is mostly a picture MinerU did not read
+    (``common.grounding.unsettled_by_picture``): the picture may print it - a schedule of vehicles read as an image
+    took a right VIN, and with it the whole vehicle row, out (review 2026-12-04). As a page MinerU read empty, the
+    text cannot settle it. Only a page that is mostly picture (``PICTURE_PAGE_MAX_WORDS``): a logo on a printed
+    page excused any invented value on it (code review of cb874b8). The gate and training apply the same rule."""
+    from common.grounding import unsettled_by_picture
 
-    if where.status != NOT_PRINTED:
-        return False
-    wanted = {int(page) for page in cited if str(page).lstrip("-").isdigit()}
-    return any(page in pages and pages[page].has_text and pages[page].has_image for page in wanted)
+    return unsettled_by_picture(where, cited, pages)
 
 
 def _cited_all_read(cited: Iterable[Any], pages: Mapping[int, Any]) -> bool:

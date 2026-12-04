@@ -477,7 +477,7 @@ def test_the_lines_read_against_the_fallback_need_no_flag(tmp_path, model, sent,
 
 
 def test_the_result_holds_the_job_summary_and_the_extraction_only(server, tmp_path):
-    from testing.extract_server import RESULT_KEYS
+    from testing.extract_server import RESULT_KEYS, RESULT_SAFETY_KEYS
 
     base, service = server
     pdf = tmp_path / "a.pdf"
@@ -488,10 +488,11 @@ def test_the_result_holds_the_job_summary_and_the_extraction_only(server, tmp_pa
     # The extraction, then every review flag at the bottom (user, 2026-12-04).
     assert list(result)[-2:] == ["extraction", "review_flags"]
     assert result["extraction"]["policy"]["policy_number"]["raw"] == "PA-1"
-    assert set(result) - {"extraction", "review_flags"} <= set(RESULT_KEYS) | {"read_as", "lob_detection",
-                                                                               "needs_review"}
+    assert set(result) - {"extraction", "review_flags"} <= set(RESULT_KEYS) | set(RESULT_SAFETY_KEYS)
+    # Whether the answer met its schema stays (code review of cb874b8): an invalid answer must not read as valid.
+    assert result["schema_valid"] in (True, False)
     for diagnostic in ("windows", "window_stats", "review_flags_all", "review_flag_kinds",
-                       "schema_valid", "text_coverage", "overall_confidence", "extracted"):
+                       "text_coverage", "overall_confidence", "extracted"):
         assert diagnostic not in result
     assert result["job"] == posted["job"] and result["lob"] == "personal_auto" and "timings_s" in result
     # The diagnostics are kept: asked for, and on the pod's disk beside the result.

@@ -96,7 +96,11 @@ class PageText:
     """A page's text normalised once, for every value looked up on it."""
 
     def __init__(self, text: str | None) -> None:
-        self.padded = f" {normalise(text or '')} "
+        # MinerU's table tags and image references are not printed words (:data:`_MARKUP`). Removed here, not only
+        # in :class:`TolerantPage`, so training's "printed on these pages" (``policy_windows``), the gate's checks
+        # and serving read one page alike (code review of cb874b8, 2026-12-04).
+        text = _MARKUP.sub(" ", text or "")
+        self.padded = f" {normalise(text)} "
         self.words = set(self.padded.split())
         #: Every figure the page prints, as a number: "$7,579.67" and "7579.67"
         #: are one amount; "Year 2019" and "Code 7781" are whole numbers, not
@@ -534,6 +538,34 @@ class TolerantPage:
     @property
     def has_text(self) -> bool:
         return bool(self.exact.words)
+
+
+#: The picture rule (decision 2026-12-04, code review of cb874b8): a page where MinerU left a region as a picture
+#: may print a value its text lacks only when the page is mostly picture - its text holds at most this many words,
+#: as a scanned schedule's header does. A printed page with a logo holds a full page of words, and a value its text
+#: lacks there is invented, not in the logo. ``None``: no page counts, so a value printed nowhere is taken out as
+#: before cb874b8, until the number is measured on real pages (``scripts/picture_page_words.py``). One number for
+#: serving (``serving.printed_values``), the gate (``extraction_faults``) and training
+#: (``label_verification.where_printed``), so the three never disagree on a value.
+PICTURE_PAGE_MAX_WORDS: int | None = None
+
+
+def picture_may_print(page: Any, max_words: int | None = None) -> bool:
+    """Whether ``page`` (a :class:`TolerantPage`) is mostly a picture MinerU did not read: it has text, holds a picture,
+    and its text is at most :data:`PICTURE_PAGE_MAX_WORDS` words (``max_words`` overrides it, for measuring)."""
+    limit = PICTURE_PAGE_MAX_WORDS if max_words is None else max_words
+    return (limit is not None and bool(getattr(page, "has_image", False)) and page.has_text
+            and len(page.sequence) <= limit)
+
+
+def unsettled_by_picture(where: Grounding, cited: Iterable[Any] | None, pages: Mapping[int, Any],
+                         max_words: int | None = None) -> bool:
+    """Whether a value printed on no page's text cites a page that is mostly picture (:func:`picture_may_print`):
+    the picture may print it, so the text cannot settle it. A value citing no such page is printed nowhere."""
+    if where.status != NOT_PRINTED:
+        return False
+    wanted = {int(page) for page in cited or () if str(page).lstrip("-").isdigit()}
+    return any(page in pages and picture_may_print(pages[page], max_words) for page in wanted)
 
 
 #: A phrase is looked for with the page's spaces gone (:func:`_tolerantly_on`) only with this many letters or more.

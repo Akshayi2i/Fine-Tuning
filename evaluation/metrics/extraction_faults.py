@@ -153,7 +153,11 @@ def score_hallucinations(
             if not forms or (overflow and not path.startswith("additional_fields")):
                 continue
             where = _first_printed(grounding, forms, cited if by_page else None, pages)
-            if where.status == grounding.UNCHECKED:
+            # A value citing a page that is mostly picture is kept and flagged by serving, not taken out
+            # (grounding.unsettled_by_picture): left out of the rate as a page with no text is, so the gate
+            # counts as invented what serving takes out, and nothing else.
+            if where.status == grounding.UNCHECKED or grounding.unsettled_by_picture(
+                    where, cited if by_page else None, pages):
                 continue
             report.opportunities += 1
             if where.status == grounding.NOT_PRINTED:

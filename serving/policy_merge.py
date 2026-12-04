@@ -479,18 +479,35 @@ def _raw_key(value: Any) -> str:
     return re.sub(r"[^0-9a-z]", "", str(value or "").casefold())
 
 
+def _exposure_words(row: dict[str, Any]) -> list[str]:
+    """A rating row's exposure as its printed words, in no order: amount 6 with
+    basis "Per Additional Insured" and amount "Insured" with basis "6 Per
+    Additional" are the same four words. Thousands commas are dropped first, so
+    "1,000" is one word as 1000 is."""
+    words: list[str] = []
+    for name in _EXPOSURE_FIELDS:
+        value = row.get(name)
+        if is_field_value(value):
+            value = value.get("raw") if value.get("raw") not in (None, "") else value.get("parsed")
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)
+        text = re.sub(r"(?<=\d),(?=\d)", "", str(value if value is not None else "").casefold())
+        words.extend(re.findall(r"[0-9a-z]+", text))
+    return sorted(words)
+
+
 def _rating_rows_differ(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Whether two rating rows state a different value for anything both state.
 
-    The exposure is read as one phrase: amount 6 with basis "Per Additional" and
-    basis "6 Per Additional" are one exposure cut two ways (v4's gate, U.S.
-    Underwriters), and differ only when the whole phrase does. An exposure of 1
-    and one of 3 differ."""
-    phrase_a = "".join(_raw_key(a.get(name)) for name in _EXPOSURE_FIELDS)
-    phrase_b = "".join(_raw_key(b.get(name)) for name in _EXPOSURE_FIELDS)
+    The exposure is read as one phrase: amount 6 with basis "Per Additional
+    Insured" and amount "Insured" with basis "6 Per Additional" are one exposure
+    cut two ways (v4's gate, U.S. Underwriters), and differ only when the
+    phrase's words do - compared in any order, as the cut may move a word from
+    either side to the other. An exposure of 1 and one of 3 differ."""
+    same_phrase = _exposure_words(a) == _exposure_words(b)
     for name in _EXPOSURE_FIELDS:
         mine, theirs = _raw_key(a.get(name)), _raw_key(b.get(name))
-        if mine and theirs and mine != theirs and phrase_a != phrase_b:
+        if mine and theirs and mine != theirs and not same_phrase:
             return True
     rest = {k: v for k, v in a.items() if k not in _EXPOSURE_FIELDS}
     return _rows_conflict(rest, {k: v for k, v in b.items() if k not in _EXPOSURE_FIELDS}, "rating_exposures")
@@ -600,8 +617,8 @@ def join_form_fragments(extraction: dict[str, Any], report: MergedPolicy) -> int
         if piece(row):
             marker = repr(sorted(values_view(row).items()))
             if marker in seen:
+                # Counted once, by the rows this returns gone (its callers add them).
                 _merge_into(seen[marker], row, FORMS_SECTION, report, top=False)
-                report.duplicates_collapsed += 1
                 continue
             seen[marker] = row
         out.append(row)
@@ -652,8 +669,9 @@ def join_limit_fragments(extraction: dict[str, Any], report: MergedPolicy) -> in
         out = list(limits)
         for row in [r for r in limits if wording_only(r)]:
             words = _plain_key(row.get("description"))
-            same = [other for other in out if other is not row and _plain_key(other.get("description")) == words
-                    and not _rows_conflict(other, row, "coverages[].limits")] if isinstance(row, dict) else []
+            same = [other for other in out if isinstance(other, dict) and other is not row
+                    and _plain_key(other.get("description")) == words
+                    and not _rows_conflict(other, row, "coverages[].limits")]
             whole = [other for other in same if not wording_only(other)]
             owners = whole or same[:1]
             if len(whole) > 1:

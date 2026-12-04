@@ -96,7 +96,15 @@ def where_printed(envelope: Any, cited: Any, pages: Any) -> Any:
         if found.printed:
             return found
         verdicts.append(found)
-    return verdicts[0] if verdicts else grounding.Grounding(grounding.UNCHECKED)
+    if not verdicts:
+        return grounding.Grounding(grounding.UNCHECKED)
+    if grounding.unsettled_by_picture(verdicts[0], cited, pages):
+        # A page it cites is mostly picture: as serving keeps the value, the text cannot settle it - read like a
+        # page with no text (``unread``), never as printed nowhere (grounding.PICTURE_PAGE_MAX_WORDS).
+        wanted = sorted({int(page) for page in cited or () if str(page).lstrip("-").isdigit()})
+        return grounding.Grounding(grounding.UNCHECKED, unread=tuple(page for page in wanted if page in pages
+                                                                       and grounding.picture_may_print(pages[page])))
+    return verdicts[0]
 
 
 def verified_label(

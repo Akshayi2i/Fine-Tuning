@@ -453,7 +453,16 @@ def _scored_date(value: Any, field_path: str | None) -> str | None:
     "Jan. 1, 2026" and "January 1st, 2026" are 01/01/2026. An edition's month and year compare as such
     (:func:`month_year`). A date of birth written with a two-digit year is never in the future: "07/04/36" is
     1936, where the shared reading (ten years ahead allowed, for policy terms) made it 2036.
+
+    An edition is read as a month and a year FIRST: :func:`normalize_date` reads "042013" as the full date
+    0420-01-03, so the month-and-year reading never ran and "042013" scored apart from "04/2013" (code review of
+    cb874b8, 2026-12-04).
     """
+    leaf = _INDEX.sub("", (field_path or "").rsplit(".", 1)[-1]).casefold()
+    if "edition" in leaf:
+        found = month_year(value)
+        if found is not None:
+            return f"{found[0]:04d}-{found[1]:02d}"
     iso = normalize_date(value)
     if iso is None and isinstance(value, str):
         cleaned = _ORDINAL.sub(r"\1", _MONTH_DOT.sub(lambda m: m.group(1)[:3], _WS.sub(" ", value).strip()))
@@ -464,16 +473,11 @@ def _scored_date(value: Any, field_path: str | None) -> str | None:
                 break
             except ValueError:
                 continue
-    leaf = _INDEX.sub("", (field_path or "").rsplit(".", 1)[-1]).casefold()
     if iso is not None:
         if (_BIRTH_WORDS & set(leaf.split("_")) and isinstance(value, str)
                 and re.search(r"(?<!\d)\d{2}\s*$", value) and int(iso[:4]) > date.today().year):
             iso = f"{int(iso[:4]) - 100:04d}{iso[4:]}"
         return iso
-    if "edition" in leaf:
-        found = month_year(value)
-        if found is not None:
-            return f"{found[0]:04d}-{found[1]:02d}"
     return None
 
 

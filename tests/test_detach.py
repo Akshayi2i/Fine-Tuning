@@ -133,6 +133,9 @@ QUICK = {
     "scripts/count_empty_rows.py",
     # Reads one stored eval report and prints a per-line sample-size table: seconds, no model, no GPU.
     "scripts/eval_set_power.py",
+    # Reads stored page texts and prints a word-count table of the pages holding a picture: read-only, no model,
+    # no GPU, watched while it runs; the picture rule's limit is set from what it prints.
+    "scripts/picture_page_words.py",
 }
 
 #: The Azure service's processes: each is its container's main process, so it

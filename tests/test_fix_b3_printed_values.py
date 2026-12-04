@@ -201,12 +201,21 @@ def test_a_rate_is_compared_at_its_written_precision(raw, page, expected):
 # d) A page MinerU read in part, a region left as a picture
 # --------------------------------------------------------------------------
 
+@pytest.fixture
+def picture_rule(monkeypatch):
+    """The picture rule switched on with a limit for these tests: it ships off (``PICTURE_PAGE_MAX_WORDS`` None)
+    until the limit is measured on real pages (code review of cb874b8, 2026-12-04)."""
+    import common.grounding
+
+    monkeypatch.setattr(common.grounding, "PICTURE_PAGE_MAX_WORDS", 50)
+
+
 def _vehicles(vin: str, page: int = 1) -> dict:
     return {"vehicles": [{"vehicle_id": "veh_1", "vin": {"raw": vin, "parsed": vin, "page_ref": [page]},
                           "year": {"raw": "2019", "parsed": "2019", "page_ref": [page]}}]}
 
 
-def test_a_value_in_a_picture_region_is_kept_and_flagged():
+def test_a_value_in_a_picture_region_is_kept_and_flagged(picture_rule):
     page = "SCHEDULE OF COVERED AUTOS\n![](images/sched.jpg)"
     held = hold_to_printed(_vehicles("1HGCM82633A004352"), {}, {1: page}, lob="gl")
     assert held.extraction["vehicles"][0]["vin"]["raw"] == "1HGCM82633A004352"      # the row stays
@@ -230,7 +239,7 @@ def test_a_picture_on_a_page_the_value_does_not_cite_keeps_nothing():
     assert f"vehicles[0].vin:{REMOVED_FLAG}" in held.flags
 
 
-def test_the_review_g3_answer_keeps_every_printed_value():
+def test_the_review_g3_answer_keeps_every_printed_value(picture_rule):
     page = ("POLICY DECLARATIONS\nPolicy Period: From April 1, 2026 To April 1, 2027\n"
             "<table><tr><td>Form</td><td>Title</td></tr><tr><td>CG 20 10 04 13</td>"
             "<td>Additional Insured - Owners, Lessees Or</td></tr>"
