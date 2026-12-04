@@ -503,7 +503,7 @@ def with_own_part(label: dict[str, Any], lob: str | list[str] | None) -> dict[st
     this line, which is what the schema accepts. A copy when the part is
     rewritten; ``label`` itself otherwise.
     """
-    from common.lob import merge_line
+    from common.lob import schema_line
     from common.schemas import line_of_key, schema_key
 
     parts = label.get("lob_parts")
@@ -511,14 +511,15 @@ def with_own_part(label: dict[str, Any], lob: str | list[str] | None) -> dict[st
         return label
     line = line_of_key(schema_key("policy", None, lob))
     if line is None:
-        return label                 # the fallback: a package policy lists every one of its lines
-    from common.schemas import LOB_SCHEMA_ALIASES
-
+        # The fallback: a package policy lists every one of its lines, each
+        # written in the spelling the model view holds it to
+        # (common.canonical._parts_as_line); one it cannot write is refused by
+        # _check_writable.
+        return label
     named = [part.get("lob") if isinstance(part, dict) else None for part in parts]
     # A part named by its enum or L1 spelling (general_liability, cgl) is the line.
-    spelled = {name: str(merge_line(str(name).strip().lower())) for name in named if name is not None}
-    foreign = [name for name, spelling in spelled.items()
-               if LOB_SCHEMA_ALIASES.get(spelling, spelling) != line]
+    spelled = {name: str(schema_line(str(name).strip().lower())) for name in named if name is not None}
+    foreign = [name for name, spelling in spelled.items() if spelling != line]
     if len(parts) > 1 or foreign:
         raise CanonicalLabelError(
             f"lob_parts lists {len(parts)} part(s) ({', '.join(map(str, named))}), but a {line} "
@@ -642,6 +643,8 @@ def _within(
                           lob=lob, common_model=common_model, printed_pages=printed_pages)
             if row in (None, {}, []):
                 continue
+            if common_model and path == FORMS_TABLE:
+                row = _with_printed_form_number(row, item, f"{path}[{i}]", pages, printed_pages, report)
             # A row whose name or figures are printed elsewhere, reaching this
             # window only by a caption ("Each Occurrence Limit") or a word
             # ("Included") the policy wording prints too: a label lists every
@@ -686,6 +689,41 @@ def _within(
             rows.append(row)
         return rows
     return node
+
+
+#: The forms table, whose row fragments are given their form number where the
+#: window's pages print it (:func:`_with_printed_form_number`).
+FORMS_TABLE = "forms_and_endorsements"
+
+
+def _with_printed_form_number(
+    row: dict[str, Any], item: dict[str, Any], path: str, pages: set[int],
+    printed_pages: Callable[[Any], set[int]] | None, report: TargetReport | None,
+) -> dict[str, Any]:
+    """A forms-row fragment with its form number, where the window's pages print it.
+
+    A form's own page shows its title or edition, and its number in the footer;
+    a label citing the number only on the forms schedule left that window
+    teaching a row with no number - a fragment the serving merge cannot tell
+    from another form's. Added only when the document's text prints the
+    number on one of the window's pages (``printed_pages``: the clean text,
+    ``common.grounding``), citing those pages: never a value the window does
+    not show. ``row`` itself when it has a number, or none is printed here."""
+    if printed_pages is None or not isinstance(row, dict) or "form_number" in row:
+        return row
+    number = item.get("form_number")
+    if not is_field_value(number):
+        return row
+    raw = number.get("raw") if number.get("raw") not in (None, "") else number.get("parsed")
+    if raw in (None, ""):
+        return row
+    here = printed_pages(raw) & pages
+    if not here:
+        return row
+    if report is not None:
+        report.taught.append(f"{path}.form_number")
+    # Key order is set by the window's schema later (in_schema_order).
+    return {**row, "form_number": {**number, "page_ref": sorted(here)}}
 
 
 def _on_pages(

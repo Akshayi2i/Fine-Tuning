@@ -76,8 +76,10 @@ def test_a_code_is_one_run_of_words_never_its_pieces_found_apart():
 def test_an_amount_matches_only_an_amount_and_a_figure_only_a_whole_one():
     """H3: a figure is whole, and an amount is not a year, a code or a form number."""
     page = {1: DECLARATIONS}
+    # "$7,781" is now the bare 7781 the page prints (decision 2026-12-04: only the "$" and thousands commas are
+    # ignored, tests/test_fix_b3_printed_values.py); written with cents, an amount is still only an amount.
     for invented in ("$2,019.00",   # the vehicle's year
-                     "$7,781",      # the agency code
+                     "$7,781.00",   # the agency code, with cents
                      "$250.00",     # the end of "Form 5250"
                      "$5,250.00"):  # the form number as an amount
         assert grounding.ground(invented, [1], page).status == grounding.NOT_PRINTED, invented
@@ -97,8 +99,10 @@ def test_an_amount_matches_the_same_figure_in_another_format():
     assert grounding.appears("$25.00", "On-Water Towing (optional), $25 a year")
     assert not grounding.appears("$7,579.67", "TOTAL 7,579.76")
     assert not grounding.appears("$2.00", "Location: 2 TOWN RD  Page 2 of 3")    # a house number, a page
-    # Written as an amount, it needs one: a bare whole number is a count or a code.
-    assert not grounding.appears("$500", "Deductible 500")
+    # Written with only a "$" or thousands commas, it is the same whole number printed bare (decision 2026-12-04);
+    # written with cents, it needs an amount.
+    assert grounding.appears("$500", "Deductible 500")
+    assert not grounding.appears("$500.00", "Deductible 500")
 
 
 def test_the_ocr_feature_matches_on_word_boundaries_and_skips_short_values():

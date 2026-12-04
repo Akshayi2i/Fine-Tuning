@@ -151,10 +151,224 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "properties": {
+                    "calibration": {
+                      "description": "release: the release's calibrated confidence; identity: raw model confidence.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fields_verified": {
+                      "description": "Whether the fields were checked against the text of the pages they cite before they were served.",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "final": {
+                      "description": "True once nothing more will be added (status done).",
+                      "type": "boolean"
+                    },
+                    "full_text": {
+                      "description": "Whether MinerU's text of every page has been added.",
+                      "type": "boolean"
+                    },
+                    "job_id": {
+                      "description": "The job's id, as the POST answered it.",
+                      "type": "string"
+                    },
+                    "lob": {
+                      "description": "The line of business sent (several for a package); null when it was detected.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "string",
+                        "array",
+                        "null"
+                      ]
+                    },
+                    "lob_detection": {
+                      "description": "Only when the line was not simply the caller's: how it was decided (detected, cross-checked, a package) and its flags.",
+                      "type": "object"
+                    },
+                    "model": {
+                      "description": "The model the answer is filed under: a release's adapter or the base model.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "needs_review": {
+                      "description": "Only beside lob_detection: true when the job is held for a person.",
+                      "type": "boolean"
+                    },
+                    "output": {
+                      "description": "The extraction: the same keys for one line (ExtractionResult.as_dict) and for a package, which adds needs_review and package; a package's schema_valid, overall_confidence, fields, list_fields and text_coverage are null (not measured for the merged answer).",
+                      "properties": {
+                        "doc_type": {
+                          "description": "policy.",
+                          "type": "string"
+                        },
+                        "extraction": {
+                          "description": "The canonical JSON: every key of the line's schema, null where nothing was printed.",
+                          "type": "object"
+                        },
+                        "fields": {
+                          "description": "Each field's value and confidence.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "line_of_business": {
+                          "description": "The line read, and who decided it.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "list_fields": {
+                          "description": "Each table's rows and completeness.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "mode": {
+                          "description": "How the pages were shown to the model (image_only).",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "model_version": {
+                          "description": "The model label the answer was read with.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "needs_review": {
+                          "description": "Packages: always true.",
+                          "type": "boolean"
+                        },
+                        "overall_confidence": {
+                          "description": "The document's confidence.",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "package": {
+                          "description": "Packages: the map, each part's read, the adapter's comparison answers and any part not merged.",
+                          "type": "object"
+                        },
+                        "pages_used": {
+                          "description": "The pages the model was shown.",
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "review_flags": {
+                          "description": "Every reason a person should check the answer.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "route": {
+                          "description": "How the read was routed (adapter, line source ...).",
+                          "type": "object"
+                        },
+                        "schema_valid": {
+                          "description": "Whether the extraction passes the line's schema.",
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "source_id": {
+                          "description": "The job's id.",
+                          "type": "string"
+                        },
+                        "text_coverage": {
+                          "description": "The share of the page text's words found in the answer.",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "pages": {
+                      "description": "The PDF's page count.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "pins": {
+                      "additionalProperties": true,
+                      "description": "What it was read with: base_model, release, prompt_hash, window_plan, format_profile, ocr_version, ocr_tier, calibration, schema_version.",
+                      "type": "object"
+                    },
+                    "release": {
+                      "description": "The release read with; null for the base model.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "route": {
+                      "description": "How the job was routed: release, base_model_fallback, or package_read.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "description": "fields_ready: the checked fields, the full text still to come; done: final.",
+                      "enum": [
+                        "fields_ready",
+                        "done"
+                      ],
+                      "type": "string"
+                    },
+                    "timings_s": {
+                      "additionalProperties": true,
+                      "description": "Seconds per stage (render, model, fields, ocr, full_text, total ...).",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "status",
+                    "final",
+                    "full_text",
+                    "model",
+                    "release",
+                    "route",
+                    "calibration",
+                    "lob",
+                    "pages",
+                    "fields_verified",
+                    "timings_s",
+                    "pins",
+                    "output"
+                  ],
+                  "type": "object"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "The result: the checked fields at fields_ready, the final one at done."
           },
           "422": {
             "content": {

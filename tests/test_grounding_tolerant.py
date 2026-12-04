@@ -114,8 +114,9 @@ def test_a_misread_code_is_still_one_run_of_words():
 @pytest.mark.parametrize("raw", [
     "$250.00",     # "Form 5250": a bare number's leading 5 is not a misread "$"
     "$2,019.00",   # the vehicle's year
-    "$7,781",      # the agency code
-    "$7781",       # the agency code, as an amount
+    "$7,781.00",   # the agency code, with cents
+    # "$7,781" and "$7781" are now the bare 7781 the page prints (decision 2026-12-04: only the "$" and thousands
+    # commas are ignored; tests/test_fix_b3_printed_values.py).
 ])
 def test_an_amount_is_not_a_year_a_code_or_a_form_number(raw):
     """H3: written as an amount, a figure is only an amount the page prints as one."""

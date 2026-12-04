@@ -32,7 +32,11 @@ Where it is looked for, and what each outcome does:
 4. **on an unread page** - on no page with text, but a page it cites has none:
    usually an image MinerU could not read, which may well print it, so taking
    it out would lose true fields. Kept, and flagged
-   ``<path>:unverified_unread_page`` - never silent - and counted unchecked;
+   ``<path>:unverified_unread_page`` - never silent - and counted unchecked.
+   So too a value on no page's text while a page it cites holds a region MinerU
+   left as a picture (an image reference in its markdown): flagged
+   ``<path>:unverified_image_region`` (decision 2026-12-04). A value citing no
+   such page is still printed nowhere;
 5. **unchecked** - a reading (a yes/no, a ``bool``), a single character, or no
    page given has any text - kept, and counted.
 
@@ -67,7 +71,7 @@ evaluation)::
 
     {"mode": "strict"|"flag", "checked": int, "unchecked": int,
      "not_printed": [{"path": str, "raw": str, "pages": [int, ...]}],
-     "removed": bool, "unread_page": int,
+     "removed": bool, "unread_page": int, "image_region": int,
      "parsed_mismatch": int, "off_cited_page": int, "rows_not_colocated": int,
      "form_refs": {"checked": int, "not_printed": [{"path", "raw", "pages"}]}}
 
@@ -77,7 +81,9 @@ invented rate below measures the envelopes, as it always has.
 ``checked`` counts the values found printed or printed nowhere, ``not_printed``
 lists the latter with the pages they cite (``raw`` is what was looked for, and
 ``path`` names it as its flag does), ``removed`` is True in strict mode.
-``unchecked`` counts 4 and 5, ``unread_page`` the values of 4 among them:
+``unchecked`` counts 4 and 5, ``unread_page`` and ``image_region`` the values
+of 4 among them (a coverage form number in a picture is in ``image_region``
+too, not in ``form_refs.checked``):
 ``not_printed / checked`` is the invented rate, so a value the text could not
 settle is in neither. With no page text at all - an image-only read - nothing
 is checked: the answer is unchanged, the record is None and the flag
@@ -105,6 +111,8 @@ MODES = (STRICT, FLAG)
 REMOVED_FLAG = "not_printed_removed"
 #: A value printed on no page with text while a page it cites has none: kept.
 UNREAD_PAGE_FLAG = "unverified_unread_page"
+#: A value printed on no page's text while a page it cites holds a region MinerU left as a picture: kept.
+IMAGE_REGION_FLAG = "unverified_image_region"
 #: A link to a row taken out, dropped with it (strict mode).
 LINK_REMOVED_FLAG = "link_to_removed_row"
 #: A policy whose pages carry no text to check it against.
@@ -355,6 +363,19 @@ def _grounded(forms: tuple[Any, ...], cited: Iterable[Any], pages: Mapping[int, 
     return verdicts[0]
 
 
+def _in_image_region(where: Any, cited: Iterable[Any], pages: Mapping[int, Any]) -> bool:
+    """Whether a value found on no page's text cites a page with text where MinerU left a region as a picture
+    (``TolerantPage.has_image``): the picture may print it - a schedule of vehicles read as an image took a right
+    VIN, and with it the whole vehicle row, out (review 2026-12-04). As a page MinerU read empty, the text cannot
+    settle it. A value citing no such page is still printed nowhere."""
+    from common.grounding import NOT_PRINTED
+
+    if where.status != NOT_PRINTED:
+        return False
+    wanted = {int(page) for page in cited if str(page).lstrip("-").isdigit()}
+    return any(page in pages and pages[page].has_text and pages[page].has_image for page in wanted)
+
+
 def _cited_all_read(cited: Iterable[Any], pages: Mapping[int, Any]) -> bool:
     """Whether every page ``cited`` names was searched and has text: only then
     does "printed on another page" say the citation is wrong, not that a page
@@ -446,6 +467,8 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
     # Path -> what was looked for, for a value printed nowhere, with its pages.
     unprinted: dict[str, tuple[Any, list[int]]] = {}
     unread: list[str] = []
+    # Values printed on no page's text, kept: a page they cite holds a picture MinerU did not read (_in_image_region).
+    image_region: list[str] = []
     off_cited: list[str] = []
     mismatched: list[str] = []
     # Row path -> [its values printed nowhere, its values still served with a printed form].
@@ -463,13 +486,16 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
         if key not in looked_up:
             looked_up[key] = _grounded(forms, cited, pages)
         where = looked_up[key]
-        if where.status == grounding.UNCHECKED:
+        pictured = _in_image_region(where, cited, pages)
+        if where.status == grounding.UNCHECKED or pictured:
             unchecked += 1
             if where.unread:
                 unread.append(path)
+            if pictured:
+                image_region.append(path)
         else:
             checked += 1
-        missing = where.status == grounding.NOT_PRINTED
+        missing = where.status == grounding.NOT_PRINTED and not pictured
         if missing:
             unprinted[path] = (forms[0], _pages(envelope))
         elif parsed_mismatch(path, envelope):
@@ -490,6 +516,9 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
             looked_up[key] = _grounded((item,), cited, pages)
         where = looked_up[key]
         if where.status == grounding.UNCHECKED:
+            continue
+        if _in_image_region(where, cited, pages):
+            image_region.append(path)
             continue
         form_refs_checked += 1
         if where.status == grounding.NOT_PRINTED:
@@ -544,6 +573,7 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
               "not_printed": [{"path": edits.named(path), "raw": form if isinstance(form, str) else str(form),
                                "pages": cites} for path, (form, cites) in unprinted.items()],
               "removed": mode == STRICT, "unread_page": len(unread),
+              "image_region": len(image_region),
               "parsed_mismatch": len(mismatched),
               "off_cited_page": len(off_cited),
               "rows_not_colocated": len(scattered),
@@ -553,6 +583,7 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
     kind = REMOVED_FLAG if mode == STRICT else NOT_PRINTED_FLAG
     flags = [f"{edits.named(path)}:{kind}" for path in [*unprinted, *form_refs]]
     flags += [f"{edits.named(path)}:{UNREAD_PAGE_FLAG}" for path in unread]
+    flags += [f"{edits.named(path)}:{IMAGE_REGION_FLAG}" for path in image_region]
     flags += [f"{edits.named(path)}:{PARSED_MISMATCH_FLAG}" for path in mismatched]
     flags += [f"{edits.named(path)}:{OFF_CITED_PAGE_FLAG}" for path in off_cited
               if edits.path(path) is not None and path not in edits.nulled]

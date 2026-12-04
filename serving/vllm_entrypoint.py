@@ -880,15 +880,25 @@ def handler(event: dict[str, Any], state: EndpointState) -> dict[str, Any]:
             decision = unavailable_package(decision, "this engine is a release's merged model")
         if decision is not None and decision.package:
             from serving.doc_type_classifier import StaticClassifier
+            from serving.package.package_reads import package_settings
 
             model = line_model(state)
+            adapter = release_adapter(state)
+            parts = package_settings()
             read = read_decided_package(
                 decision, source_id=request.source_id, name=request.source_file_name,
                 image_paths=request.image_paths,
                 page_texts=request.page_texts or dict(request.printed_texts or {}),
                 modality_mode=request.modality_mode, model=model, classifier=StaticClassifier("policy"),
-                calibration=state.calibration, adapter=release_adapter(state), read_settings=read_settings)
-            return {"output": {"source_id": request.source_id, **package_output(read, decision)}}
+                calibration=state.calibration, adapter=adapter, read_settings=read_settings,
+                package_settings=parts)
+            # Filed under the model whose answer is merged, as the Azure worker does: the adapter's only under
+            # part model "adapter", else the base's (under "both" the adapter's answers are kept beside).
+            by_adapter = bool(adapter) and parts.part_model == "adapter"
+            label = adapter if by_adapter else getattr(model, "tag", None)
+            return {"output": {"source_id": request.source_id,
+                               **package_output(read, decision, model_version=label,
+                                                mode=request.modality_mode)}}
         if decision is not None:
             request = request_for_decision(request, decision)
         result: ExtractionResult = extract(request, state.model, state.classifier, state.calibration,

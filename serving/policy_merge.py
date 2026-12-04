@@ -102,8 +102,16 @@ class MergedPolicy:
     #: left a unit of its own, with two or more identified units it could have
     #: been part of: possibly a phantom unit, so flagged.
     unplaced_fragments: list[str] = field(default_factory=list)
+    #: Row pieces with no identifier of their own (a form with no number, a
+    #: location with part of an address, a limit with only its wording) that
+    #: no one row could be shown to own - none, or several - so they were kept
+    #: as rows of their own: ``forms_and_endorsements[3]``. A person checks.
+    unjoined_fragments: list[str] = field(default_factory=list)
     duplicates_collapsed: int = 0
     unkeyed_rows: int = 0
+    #: ``(table, row)`` for each unjoined fragment, named by its place in the
+    #: finished document once the merge is done (:func:`_name_unjoined`).
+    _unjoined_rows: list[tuple[str, Any]] = field(default_factory=list, repr=False, compare=False)
 
     @property
     def review_flags(self) -> list[str]:
@@ -113,6 +121,7 @@ class MergedPolicy:
         flags += [f"{path}:joined_without_identifier" for path in sorted(set(self.joined_unidentified))]
         flags += [f"{table}:ambiguous_unit" for table in sorted(set(self.ambiguous_units))]
         flags += [f"{table}:unplaced_fragment" for table in sorted(set(self.unplaced_fragments))]
+        flags += [f"{path}:unjoined_fragment" for path in sorted(set(self.unjoined_fragments))]
         return flags + [
             f"{ref.split('=', 1)[0]}:dangling_reference" for ref in sorted(set(self.dangling_references))
         ]
@@ -403,7 +412,7 @@ def join_repeated_rating_rows(extraction: dict[str, Any]) -> int:
     rows = extraction.get("rating_exposures")
     if not isinstance(rows, list):
         return 0
-    kept: dict[tuple[str, ...], dict[str, Any]] = {}
+    kept: dict[tuple[str, ...], list[dict[str, Any]]] = {}
     out: list[Any] = []
     for row in rows:
         if not isinstance(row, dict):
@@ -411,12 +420,15 @@ def join_repeated_rating_rows(extraction: dict[str, Any]) -> int:
             continue
         key = tuple(_plain_key(row.get(name)) for name in
                     ("class_code", "class_description", "premium", "location_ref", "rating_component"))
-        if not (key[0] and key[2]) or key not in kept:
+        # Only a row no value of which differs from the first's: two classes on
+        # one code, description and premium, rated on 1 and on 3 exposures, are
+        # two rows (review 2026-12-04, A2), however alike the rest reads.
+        first = next((row_ for row_ in kept.get(key, []) if not _rating_rows_differ(row_, row)), None)
+        if not (key[0] and key[2]) or first is None:
             if key[0] and key[2]:
-                kept[key] = row
+                kept.setdefault(key, []).append(row)
             out.append(row)
             continue
-        first = kept[key]
         for name, value in row.items():
             if values_view(first.get(name)) in (None, "", []) and values_view(value) not in (None, "", []):
                 first[name] = value
@@ -452,6 +464,255 @@ def join_split_limits(extraction: dict[str, Any]) -> int:
         coverage["limits"] = [row for row in limits if not any(row is word for word in words)]
         joined += len(words)
     return joined
+
+
+#: A rating row's exposure: its amount and basis are printed side by side
+#: ("6 Per Additional Insured"), and a reader may cut the phrase in either place.
+_EXPOSURE_FIELDS = ("exposure_amount", "exposure_basis")
+
+
+def _raw_key(value: Any) -> str:
+    """A value as printed, letters and digits only: ``raw`` before ``parsed``, so
+    an exposure of 6 is ``6`` and not the ``6.0`` it parses to."""
+    if is_field_value(value):
+        value = value.get("raw") if value.get("raw") not in (None, "") else value.get("parsed")
+    return re.sub(r"[^0-9a-z]", "", str(value or "").casefold())
+
+
+def _rating_rows_differ(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two rating rows state a different value for anything both state.
+
+    The exposure is read as one phrase: amount 6 with basis "Per Additional" and
+    basis "6 Per Additional" are one exposure cut two ways (v4's gate, U.S.
+    Underwriters), and differ only when the whole phrase does. An exposure of 1
+    and one of 3 differ."""
+    phrase_a = "".join(_raw_key(a.get(name)) for name in _EXPOSURE_FIELDS)
+    phrase_b = "".join(_raw_key(b.get(name)) for name in _EXPOSURE_FIELDS)
+    for name in _EXPOSURE_FIELDS:
+        mine, theirs = _raw_key(a.get(name)), _raw_key(b.get(name))
+        if mine and theirs and mine != theirs and phrase_a != phrase_b:
+            return True
+    rest = {k: v for k, v in a.items() if k not in _EXPOSURE_FIELDS}
+    return _rows_conflict(rest, {k: v for k, v in b.items() if k not in _EXPOSURE_FIELDS}, "rating_exposures")
+
+
+# --------------------------------------------------------------------------
+# Row pieces with no identifier (review 2026-12-04, A2)
+# --------------------------------------------------------------------------
+#
+# A window teaches a row's piece that holds values printed only on its pages
+# (policy_windows.window_target: a form's title on its own page, a limit's
+# wording on the page after its amount). Such a piece carries no identifier,
+# so the joins above, which match rows on one, keep it as a row of its own: a
+# second form, a second location, a limit with no amount. It is joined here
+# when exactly one row can own it with nothing either states disagreeing, and
+# otherwise kept and flagged ``unjoined_fragment`` for a person - never guessed
+# into a row. What each join may trust was checked against every gold of the
+# cycle 3 set (bundles_c3_preview, 2026-12-04), so that no two rows a gold holds
+# apart are joined: a joined piece is never one of them.
+
+
+def _stated(value: Any) -> bool:
+    return is_field_value(value) and values_view(value) not in (None, "", [])
+
+
+def _rows_conflict(a: dict[str, Any], b: dict[str, Any], path: str) -> bool:
+    """Whether two rows state a different value for anything both state: a
+    printed value (in nested blocks too, an address), a code, a type, a
+    reference. A row's own id is its window's numbering and never compared."""
+    for key, value in a.items():
+        if key not in b or key.endswith("_id"):
+            continue
+        other = b[key]
+        where = f"{path}.{key}"
+        if is_field_value(value) or is_field_value(other):
+            if _stated(value) and _stated(other) and not _same_value(value, other, where):
+                return True
+        elif isinstance(value, dict) and isinstance(other, dict):
+            if _rows_conflict(value, other, where):
+                return True
+        elif isinstance(value, list) and isinstance(other, list):
+            if (value and other and all(isinstance(v, str) for v in [*value, *other])
+                    and set(value) != set(other)):
+                return True
+        elif (isinstance(value, (str, int, float, bool)) and isinstance(other, (str, int, float, bool))
+              and value != other):
+            return True
+    return False
+
+
+def _row_pages(node: Any) -> set[int]:
+    """Every page a row's values cite."""
+    if is_field_value(node):
+        return {int(p) for p in node.get("page_ref") or [] if str(p).lstrip("-").isdigit()}
+    if isinstance(node, dict):
+        return set().union(*(_row_pages(v) for v in node.values())) if node else set()
+    if isinstance(node, list):
+        return set().union(*(_row_pages(v) for v in node)) if node else set()
+    return set()
+
+
+def _near(a: set[int], b: set[int]) -> bool:
+    """Whether two rows cite the same page or neighbouring pages."""
+    return any(abs(p - q) <= 1 for p in a for q in b)
+
+
+def _form_owners(piece: dict[str, Any], numbered: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The numbered forms a form piece with no number could be part of.
+
+    By its title: the forms of the same title. With no title, or a title no
+    numbered form has: the forms that lack every value the piece states (it
+    fills them) and are read on its page or the next - an edition printed on
+    a form's own page, beside the schedule line that left it out."""
+    candidates = [row for row in numbered if not _rows_conflict(row, piece, FORMS_SECTION)]
+    title = _plain_key(piece.get("title"))
+    if title:
+        same = [row for row in candidates if _plain_key(row.get("title")) == title]
+        if same:
+            return same
+    stated = [key for key, value in piece.items() if _stated(value)]
+    pages = _row_pages(piece)
+    return [row for row in candidates
+            if all(not _stated(row.get(key)) for key in stated) and _near(_row_pages(row), pages)]
+
+
+def join_form_fragments(extraction: dict[str, Any], report: MergedPolicy) -> int:
+    """Form rows with no number joined, IN PLACE; how many rows went.
+
+    Identical pieces read by two windows are one row. A piece then joins the
+    one numbered form that can own it (:func:`_form_owners`); when two pieces
+    claim one form, they join only if they do not disagree with each other.
+    A piece no form owns, or several could, stays and is flagged. In the cycle
+    3 golds no numbered form shares its title with a form printed with no
+    number (68 such rows, 0 matches): a form that really has no number keeps
+    its own row, flagged.
+    """
+    rows = extraction.get(FORMS_SECTION)
+    if not isinstance(rows, list):
+        return 0
+
+    def piece(row: Any) -> bool:
+        return isinstance(row, dict) and _form_identity(row) is None and bool(_row_values(row))
+
+    out: list[Any] = []
+    seen: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if piece(row):
+            marker = repr(sorted(values_view(row).items()))
+            if marker in seen:
+                _merge_into(seen[marker], row, FORMS_SECTION, report, top=False)
+                report.duplicates_collapsed += 1
+                continue
+            seen[marker] = row
+        out.append(row)
+
+    numbered = [row for row in out if isinstance(row, dict) and _form_identity(row) is not None]
+    claims: dict[int, tuple[dict[str, Any], list[dict[str, Any]]]] = {}
+    unowned: list[dict[str, Any]] = []
+    for row in [r for r in out if piece(r)]:
+        owners = _form_owners(row, numbered)
+        if len(owners) == 1:
+            claims.setdefault(id(owners[0]), (owners[0], []))[1].append(row)
+        else:
+            unowned.append(row)
+    joined: set[int] = set()
+    for owner, pieces in claims.values():
+        if any(_rows_conflict(a, b, FORMS_SECTION) for i, a in enumerate(pieces) for b in pieces[i + 1:]):
+            unowned.extend(pieces)
+            continue
+        for row in pieces:
+            _merge_into(owner, row, FORMS_SECTION, report, top=False)
+            report.joined_unidentified.append(FORMS_SECTION)
+            joined.add(id(row))
+    report._unjoined_rows.extend((FORMS_SECTION, row) for row in unowned)
+    extraction[FORMS_SECTION] = [row for row in out if id(row) not in joined]
+    return len(rows) - len(extraction[FORMS_SECTION])
+
+
+def join_limit_fragments(extraction: dict[str, Any], report: MergedPolicy) -> int:
+    """A coverage's limit pieces holding only wording joined, IN PLACE; how many.
+
+    A limit row read again on another page as its wording alone ("Death", no
+    amount) joins the one row of the coverage with the same wording; pieces
+    of the same wording read twice are one. Never joined to a row only because
+    it lacks wording: in the cycle 3 golds 21 limit rows with wording and no
+    amount ("24 hours") stand beside an amount with no wording, and are two
+    limits. Several rows of that wording: kept, flagged.
+    """
+    joined = 0
+    for coverage in extraction.get("coverages") or []:
+        limits = coverage.get("limits") if isinstance(coverage, dict) else None
+        if not isinstance(limits, list):
+            continue
+
+        def wording_only(row: Any) -> bool:
+            return (isinstance(row, dict) and _stated(row.get("description"))
+                    and not _stated(row.get("amount")) and not _stated(row.get("percentage")))
+
+        out = list(limits)
+        for row in [r for r in limits if wording_only(r)]:
+            words = _plain_key(row.get("description"))
+            same = [other for other in out if other is not row and _plain_key(other.get("description")) == words
+                    and not _rows_conflict(other, row, "coverages[].limits")] if isinstance(row, dict) else []
+            whole = [other for other in same if not wording_only(other)]
+            owners = whole or same[:1]
+            if len(whole) > 1:
+                report._unjoined_rows.append(("coverages[].limits", row))
+                continue
+            if len(owners) == 1:
+                _merge_into(owners[0], row, "coverages[].limits", report, top=False)
+                report.duplicates_collapsed += 1
+                out = [other for other in out if other is not row]
+                joined += 1
+        if len(out) != len(limits):
+            coverage["limits"] = out
+    return joined
+
+
+def _join_partial_addresses(table: str, merged: list[dict[str, Any]], join: Callable[[dict[str, Any], dict[str, Any]], None],
+                            report: MergedPolicy) -> list[dict[str, Any]]:
+    """A location read as part of its address only (its state on one page, the
+    whole address on another) joined to the one location whose address states
+    every part it states alike, and more; flagged when several do. One no
+    location owns is a location of its own - in the cycle 3 golds 97 locations
+    print no street (a garaging city and state), none of them part of another's
+    address - and is not flagged."""
+    def parts(row: dict[str, Any]) -> dict[str, Any]:
+        address = row.get("address")
+        return {k: v for k, v in address.items() if _stated(v)} if isinstance(address, dict) else {}
+
+    for row in [r for r in merged if not _stated(r.get("location_number"))]:
+        mine = parts(row)
+        if not mine or "street" in mine or not any(r is row for r in merged):
+            continue
+        owners = [other for other in merged if other is not row and len(parts(other)) > len(mine)
+                  and all(key in parts(other) and _same_value(parts(other)[key], value, f"{table}[].address.{key}")
+                          for key, value in mine.items())
+                  and not _rows_conflict(other, row, table)]
+        if len(owners) == 1:
+            join(owners[0], row)
+            report.joined_unidentified.append(table)
+            merged = [r for r in merged if r is not row]
+        elif len(owners) > 1:
+            report._unjoined_rows.append((table, row))
+    return merged
+
+
+def _name_unjoined(report: MergedPolicy) -> None:
+    """Each unjoined fragment named by its place in the finished document."""
+    extraction = report.extraction
+    for table, row in report._unjoined_rows:
+        if table == "coverages[].limits":
+            for ci, coverage in enumerate(extraction.get("coverages") or []):
+                limits = coverage.get("limits") if isinstance(coverage, dict) else None
+                index = next((i for i, r in enumerate(limits or []) if r is row), None)
+                if index is not None:
+                    report.unjoined_fragments.append(f"coverages[{ci}].limits[{index}]")
+            continue
+        index = next((i for i, r in enumerate(extraction.get(table) or []) if r is row), None)
+        if index is not None:
+            report.unjoined_fragments.append(f"{table}[{index}]")
+    report._unjoined_rows.clear()
 
 
 def _form_identity(row: Any) -> tuple[str, str | None, str | None] | None:
@@ -638,7 +899,10 @@ def merge_policy_windows(
     for key, value in report.extraction.items():
         report.extraction[key] = _attach_unidentified(value, key, report, top=True)
     join_split_limits(report.extraction)
+    report.duplicates_collapsed += join_form_fragments(report.extraction, report)
+    join_limit_fragments(report.extraction, report)
     report.duplicates_collapsed += join_repeated_rating_rows(report.extraction)
+    _name_unjoined(report)
 
     _collect_spans(report.extraction, "", by_id, report.spans)
     # Counted once, on the result: arrays are re-deduplicated as each window
@@ -849,6 +1113,7 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
         if isinstance(report.extraction.get(table), list):
             report.extraction[table] = _join_unreferenced(
                 report.extraction[table], table, lob, refs, report)
+    report.duplicates_collapsed += join_form_fragments(report.extraction, report)
 
     # One numbering for the whole document, in printed order, by the function
     # training numbers each window with. In place: spans follow the envelopes.
@@ -856,7 +1121,9 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
         report.extraction, lob, assign=("coverage_id",), in_place=True)
     report.dangling_references.extend(numbered.dangling)
     join_split_limits(report.extraction)
+    join_limit_fragments(report.extraction, report)
     report.duplicates_collapsed += join_repeated_rating_rows(report.extraction)
+    _name_unjoined(report)
 
     _collect_spans(report.extraction, "", by_id, report.spans)
     from common.schema_sections import array_key
@@ -990,6 +1257,8 @@ def _merge_units(table: str, rows: list[dict[str, Any]], id_field: str, lob: str
 
     merged = _join_descriptive(table, merged, lob, join, report)
     merged = _join_keyless(table, merged, id_field, lob, join, windows, report)
+    if table == "locations":
+        merged = _join_partial_addresses(table, merged, join, report)
 
     keyed = [row for row in merged if unit_key(table, row, lob) is not None]
     if len(keyed) != 1:

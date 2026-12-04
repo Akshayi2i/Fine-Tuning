@@ -7,7 +7,8 @@ reading. The cycle-1 gate lost 3,464 of its 16,353 failing fields this way.
 
 :func:`align_form_editions` writes such a label row the way the answer splits it, on a copy, before anything is
 scored. Only when the two hold the same characters and all that moved is an edition: the longer number is the
-shorter one followed by digits, and those digits are the other side's edition. Another form, or another edition of
+shorter one followed by digits, and those digits are the other side's edition - or the same month and year with
+the year written in two digits on one side and four on the other ("0413" and "04/2013"). Another form, or another edition of
 the same form, stays what it was. Each row changed is counted by direction, so a report shows how much of its score
 rests on this and which side wrote the edition where.
 """
@@ -18,6 +19,8 @@ import copy
 import re
 from collections import Counter
 from typing import Any
+
+from common.normalize import month_year
 
 FORMS = "forms_and_endorsements"
 
@@ -49,12 +52,22 @@ def _same_form(answer_number: Any, answer_edition: Any, label_number: Any, label
     answer, label = _compact(answer_number), _compact(label_number)
     if not answer or not label or answer == label:
         return None
-    if answer + _compact(answer_edition) != label + _compact(label_edition):
-        return None
     longer, shorter = (label, answer) if len(label) > len(answer) else (answer, label)
-    if not longer.startswith(shorter) or not _EDITION_DIGITS.match(longer[len(shorter):]):
+    leftover = longer[len(shorter):]
+    if not longer.startswith(shorter) or not _EDITION_DIGITS.match(leftover):
         return None
-    return EDITION_IN_LABEL_NUMBER if len(label) > len(answer) else EDITION_IN_ANSWER_NUMBER
+    direction = EDITION_IN_LABEL_NUMBER if len(label) > len(answer) else EDITION_IN_ANSWER_NUMBER
+    if answer + _compact(answer_edition) == label + _compact(label_edition):
+        return direction
+    # The same edition with its year written in two digits on one side and four on the other: "CG 00 01 04 13"
+    # against "CG 00 01" with "04/2013" (decision 2026-12-04). Only where the longer number's own edition is empty,
+    # so a row that holds an edition twice is never read as one.
+    own, other = (label_edition, answer_edition) if direction == EDITION_IN_LABEL_NUMBER else (answer_edition,
+                                                                                                label_edition)
+    if _compact(own):
+        return None
+    found = month_year(leftover)
+    return direction if found is not None and found == month_year(_compact(other)) else None
 
 
 def _written_as(label_cell: Any, answer_cell: Any, fallback: Any) -> Any:

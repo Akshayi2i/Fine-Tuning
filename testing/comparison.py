@@ -1,5 +1,11 @@
 """Base model vs base + adapter vs gold, field by field, as an Excel workbook.
 
+A common-model document (every trained line) is scored by the gate's own scorer
+(:func:`_compare_as_gate`, decision 2026-12-04): each model's correct share of
+its values is its ``served_field_match`` for the document. What follows
+describes the other documents (self-contained schemas, where the gate's field
+match reads only the single-value fields).
+
 Each document's three JSONs are flattened to one row per field. Table rows are
 matched by their identifier (a VIN, a form number, a coverage name - the same
 identifiers evaluation matches rows on), not by position, so a vehicle the model
@@ -233,6 +239,9 @@ def compare(gold_label: dict[str, Any] | None, base: dict[str, Any], adapter: di
 
     gold = without_system_fields(schema_label(gold_label or {}, doc_type, acord_form, lob))
     outside = _stated(without_system_fields(map_label(gold_label or {}, lob))) - _stated(gold)
+    if _is_common_model(doc_type, lob):
+        return _compare_as_gate(gold_label or {}, base or {}, adapter or {}, doc_type, acord_form, lob,
+                                max(outside, 0))
     base, adapter = without_system_fields(base or {}), without_system_fields(adapter or {})
     # A common-model line's ids are each writer's own numbering: compared by
     # what its links name, never by id (common.structural_ids.comparable_view).
@@ -264,6 +273,90 @@ def compare(gold_label: dict[str, Any] | None, base: dict[str, Any], adapter: di
         rows.append(FieldRow(path, gold_value, base_value, adapter_value, base_result, adapter_result,
                              _pages(flat_gold.get(path))))
     return Comparison(rows, scores[0], scores[1], max(outside, 0))
+
+
+def _is_common_model(doc_type: str, lob: Any) -> bool:
+    from evaluation.run_eval import _is_common_model_document
+
+    return _is_common_model_document(doc_type, {"lob": lob})
+
+
+def _compare_as_gate(gold_label: dict[str, Any], base: dict[str, Any], adapter: dict[str, Any], doc_type: str,
+                     acord_form: str | None, lob: Any, outside: int) -> Comparison:
+    """:func:`compare` for a common-model document (every trained line), scored by the gate itself
+    (decision 2026-12-04): each side as ``run_eval.build_report`` scores it against the gold
+    (``package_part_compare.scored_fields``: forms written two ways aligned, rows paired as field match pairs them,
+    overflow and links left out), so a model's correct / (correct + wrong + missed + invented) here is its
+    ``served_field_match`` for the document. Before, rows paired on the first identifier else by position,
+    editions were not aligned and the overflow's page_ref and section_hint counted as values: the workbook and
+    the gate disagreed on one answer.
+
+    A field is named by the gold row its value paired with, so the two models' values of one gold value share a
+    line. A field the gate scores correct with nothing on either side (an explicit null in the gold) is counted
+    correct, as the gate counts it."""
+    from common.lob import schema_line
+    from evaluation.metrics.common_model import without_overflow
+    from evaluation.metrics.field_accuracy import aligned_for_scoring
+    from evaluation.metrics.form_editions import align_form_editions
+    from evaluation.package_part_compare import scored_fields
+    from evaluation.run_eval import _scored_view
+
+    line = schema_line(lob)
+    selectors = (doc_type, acord_form, lob)
+    gold, *answers = (_scored_view(doc, selectors, line, True) for doc in (gold_label, base, adapter))
+    joined: dict[str, dict[str, Any]] = {}
+    for side, answer in zip(("base", "adapter"), answers, strict=True):
+        # The gold's envelopes, paired as the scorer pairs the values, for the page each value is on.
+        with_pages, _ = aligned_for_scoring(without_overflow(align_form_editions(gold, answer)[0]),
+                                            without_overflow(answer))
+        for join, display, result, _verdict in scored_fields(gold, answer, common_model=True, line=line,
+                                                             mark=False):
+            slot = joined.setdefault(join, {"display": display})
+            while side in slot:   # never two values of one side on one line
+                join += "'"
+                slot = joined.setdefault(join, {"display": display})
+            slot[side] = result
+            if not slot.get("pages"):
+                slot["pages"] = _pages(_leaf_at(with_pages, result.field_path))
+    rows: list[FieldRow] = []
+    scores = (ModelScore(), ModelScore())
+    for slot in joined.values():
+        b, a = slot.get("base"), slot.get("adapter")
+        gold_value = (b or a).expected
+        b_result, a_result = _gate_result(b), _gate_result(a)
+        scores[0].add(b_result)
+        scores[1].add(a_result)
+        rows.append(FieldRow(slot["display"], gold_value, b.got if b else None, a.got if a else None,
+                             b_result, a_result, slot["pages"]))
+    seen: Counter = Counter()
+    for row in rows:   # two gold rows a label cannot tell apart: numbered, as the package report numbers them
+        seen[row.path] += 1
+        if seen[row.path] > 1:
+            row.path = f"{row.path} ({seen[row.path]})"
+    return Comparison(rows, scores[0], scores[1], outside)
+
+
+def _gate_result(result: Any) -> str | None:
+    """A gate ``FieldResult`` as a workbook result; ``None`` where the side has no value at that place."""
+    if result is None:
+        return None
+    if result.correct:
+        return "correct"
+    if _empty(result.expected) and not _empty(result.got):
+        return "invented"
+    if not _empty(result.expected) and _empty(result.got):
+        return "missed"
+    return "wrong"
+
+
+def _leaf_at(node: Any, path: str) -> Any:
+    """What ``node`` holds at a ``score_fields`` path (``coverages[2].limits[0].amount``); ``None`` if nothing."""
+    for name, index in re.findall(r"([^.\[\]]+)|\[(\d+)\]", path):
+        if name:
+            node = node.get(name) if isinstance(node, dict) else None
+        else:
+            node = node[int(index)] if isinstance(node, list) and int(index) < len(node) else None
+    return node
 
 
 # --------------------------------------------------------------------------
@@ -382,7 +475,8 @@ def field_report(answer: dict[str, Any] | None, gold: dict[str, Any] | None = No
     """Every field of the answer's schema, each with what the answer holds for it.
 
     ``fields`` lists every leaf of the answer and of the gold, rows matched by
-    identifier as :func:`compare` matches them, then every field of the schema
+    identifier (:func:`keyed_flatten`; not the gate's pairing, which
+    :func:`compare` uses for a common-model document), then every field of the schema
     that neither holds - a column of a table with no rows, a key the schema does
     not allow to be null - so no field the line declares is left out. Each entry
     has its ``value`` and ``status`` (:data:`FIELD_STATUSES`); a value the model

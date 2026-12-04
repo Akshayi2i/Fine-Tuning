@@ -156,10 +156,11 @@ class SourceDocument:
         return self.group_id or self.source_id
 
     def __post_init__(self) -> None:
-        # Classic auto is read as personal auto (common.lob.MERGED_LINES).
-        from common.lob import merge_line
+        # Classic auto is read as personal auto (common.lob.MERGED_LINES), and a
+        # line as its schema spells it (cgl is gl): the spelling scoring reads.
+        from common.lob import schema_line
 
-        self.lob = merge_line(self.lob)
+        self.lob = schema_line(self.lob)
 
 
 @dataclass

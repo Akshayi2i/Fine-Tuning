@@ -549,36 +549,18 @@ def repair_broken_characters(gold: dict[str, Any], pages: dict[int, str]) -> lis
     return notes
 
 
-#: Words a title-cased value keeps lower case after its first word.
-_SMALL_WORDS = frozenset({"and", "or", "of", "the", "a", "an", "in", "for", "to", "by", "with"})
-#: An all-capitals word this long or shorter is an abbreviation (LLC, INC, LP) and stays as it is.
-_ABBREVIATION_LETTERS = 3
-
-
-def _title_case(text: str) -> str:
-    """``"LIMITED LIABILITY COMPANY"`` -> ``"Limited Liability Company"``; an abbreviation (``LLC``) kept."""
-    words = text.split(" ")
-    out = []
-    for index, word in enumerate(words):
-        letters = re.sub(r"[^A-Za-z]", "", word)
-        if not letters or len(letters) <= _ABBREVIATION_LETTERS and word.lower() not in _SMALL_WORDS:
-            out.append(word)
-        elif index and word.lower() in _SMALL_WORDS:
-            out.append(word.lower())
-        else:
-            out.append(word[:1] + word[1:].lower())
-    return " ".join(out)
-
-
 def normalise_value_shapes(gold: dict[str, Any]) -> list[tuple[str, str]]:
     """One shape per kind of ``parsed`` value (user, 2026-11-23), IN PLACE; ``raw`` stays as printed.
 
-    * an amount or a number that is whole is written whole: ``1250.0`` -> ``1250`` (the audit found 18 fields
-      written both ways - the model learns both);
-    * a set value written as free text (``named_insured.entity_type``: "As printed: Individual, Corporation,
-      LLC...") is written in title case when it was written in capitals: ``"CORPORATION"`` -> ``"Corporation"``.
-      A value the schema holds to a list (``surplus_lines``, a state's ``NY``) is never in capitals of more than
-      three letters, so it is left alone, as is a value in mixed case.
+    An amount or a number that is whole is written whole: ``1250.0`` -> ``1250`` (the audit found 18 fields
+    written both ways - the model learns both).
+
+    Capitals are never changed (user, 2026-12-04). The rule once title-cased a value printed in capitals
+    (``named_insured.entity_type`` "CORPORATION" -> "Corporation"), but every field it reached that way is shown
+    to the model as text, which the prompt says to copy without changing capitals - so the gold taught the
+    opposite of the prompt. The other fields it reached hold a list of lower-case codes or a two-letter state, where
+    title case is never one of the listed values. The normalised score ignores case (common.normalize._base
+    casefolds); the exact score counts it, and now compares the model's copied capitals with capitals.
     """
     from calibration.features import infer_field_type
 
@@ -591,11 +573,6 @@ def normalise_value_shapes(gold: dict[str, Any]) -> list[tuple[str, str]]:
         if kind in ("money", "number") and isinstance(parsed, float) and parsed.is_integer():
             envelope["parsed"] = int(parsed)
             notes.append(("whole number written whole", f"{path} {parsed!r} -> {int(parsed)!r}"))
-        elif kind == "enum" and isinstance(parsed, str) and parsed.isupper() and len(re.sub(r"[^A-Z]", "", parsed)) > 3:
-            title = _title_case(parsed)
-            if title != parsed:
-                envelope["parsed"] = title
-                notes.append(("set value in title case", f"{path} {parsed!r} -> {title!r}"))
     return notes
 
 

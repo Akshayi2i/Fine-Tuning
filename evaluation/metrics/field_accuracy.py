@@ -146,6 +146,26 @@ def score_fields(
     return report
 
 
+def score_as_gate(expected: Any, got: Any, *, common_model: bool, line: Any = None) -> tuple[Any, Any, AccuracyReport]:
+    """``(expected as scored, got as scored, report)``: one pair's field match exactly as
+    ``evaluation.run_eval.build_report`` scores it, from both sides' scored views (``run_eval._scored_view``).
+
+    The gate's steps in its order: a form written two ways is aligned (``form_editions.align_form_editions``), then
+    a common-model document is scored by ``score_fields`` over ``core_for_scoring`` (rows paired, overflow and links
+    left out) and any other by plain ``score_fields``. For the tools that report beside the gate - the model
+    comparison workbook, the package part comparison: each had its own pairing and skipped the edition alignment,
+    so the same answer scored differently there than at the gate (decision 2026-12-04).
+    """
+    from evaluation.metrics.common_model import core_for_scoring
+    from evaluation.metrics.form_editions import align_form_editions
+
+    expected, _moved = align_form_editions(expected, got)
+    if not common_model:
+        return expected, got, score_fields(expected, got)
+    expected, got = core_for_scoring(expected, got, line)
+    return expected, got, score_fields(expected, got, skip_lists=False)
+
+
 def _is_empty(value: Any) -> bool:
     return value is None or value == "" or value == [] or value == {}
 
@@ -467,13 +487,14 @@ def _pair_rows(rows: list[Any], answer: list[Any]) -> tuple[list[Any], list[Any]
     (:data:`_PRINTED_COVERAGE_KEYS`), then the name alone - a link lost between
     windows - and only then the code whatever the names say (a misread name).
 
-    Where several label rows qualify, the one sharing the most values with the
-    answer row is taken (premium, limits, deductibles ...), then the one nearest
-    in the table: two Collision rows with their links lost are told apart by
-    their premiums and deductibles, never by which comes first. Last, a row
-    still unpaired takes the unpaired label row it shares the most values
-    with, if that is at least half of that row's values: a misread VIN or
-    limit amount then costs that value, not the row.
+    Where several label rows qualify, the pairs sharing the most values are
+    taken (premium, limits, deductibles ...), then the nearest in the table:
+    two Collision rows with their links lost are told apart by their premiums
+    and deductibles, never by which comes first. Last, a row still unpaired
+    takes an unpaired label row it shares values with, if that is at least
+    half of that row's values: a misread VIN or limit amount then costs that
+    value, not the row. All pairs are chosen together, as the best set
+    (:func:`_pair_in_passes`), never one greedy pick at a time.
     """
     from common.canonical import values_view
 
@@ -504,54 +525,160 @@ def pair_coverages_by_name(rows: list[Any], answer: list[Any]) -> list[Any]:
 
 def _pair_in_passes(rows: list[Any], answer: list[Any], passes: list[_Pass], *,
                     final: bool) -> tuple[list[Any], list[Any]]:
-    """Pair ``answer`` with ``rows`` pass by pass (:func:`_pair_rows`). Within a
-    pass the pairs that share the most values go first, then the nearest in
-    the table; ``final`` adds the last pass on shared values alone."""
+    """Pair ``answer`` with ``rows`` (:func:`_pair_rows`). A pair is allowed in
+    the first pass whose identity it meets; ``final`` adds the last pass on
+    shared values alone (at least half of the label row's values).
+
+    The pairs are then chosen together, not one at a time (decision
+    2026-12-04): as many pairs as possible in the strictest pass, then the
+    next, and so on; among those, the most shared values; then the nearest in
+    the table. Taken greedily - the best single pair first - one answer row
+    could take the label row that was another row's only match: two rating
+    rows with the same content scored 0.250 or 0.625 by which order the gold
+    listed them in. The allowed pairs are exactly as before; only the choice
+    among them changed.
+    """
     from common.canonical import values_view
 
     label_views = [values_view(row) for row in rows]
     answer_views = [values_view(row) for row in answer]
     label_values = [_stated_values(view) for view in label_views]
     answer_values = [_stated_values(view) for view in answer_views]
-    mates: list[int | None] = [None] * len(answer)
-    free = set(range(len(rows)))
 
-    def assign(candidates: list[tuple[int, int, int, int]]) -> None:
-        # (shared values, distance, answer position, label index), best first.
-        for _shared, _distance, position, label in sorted(candidates, key=lambda c: (-c[0], *c[1:])):
-            if mates[position] is None and label in free:
-                mates[position] = label
-                free.discard(label)
-
-    for fields, qualifies in passes:
-        candidates = []
+    # (answer position, label index) -> (pass, shared values): its strictest pass.
+    allowed: dict[tuple[int, int], tuple[int, int]] = {}
+    for tier, (fields, qualifies) in enumerate(passes):
+        by_key: dict[tuple, list[int]] = {}
+        for label, view in enumerate(label_views):
+            by_key.setdefault(_row_key(view, fields), []).append(label)
         for position, view in enumerate(answer_views):
-            if mates[position] is not None:
-                continue
-            key = _row_key(view, fields)
-            for label in sorted(free):
-                if _row_key(label_views[label], fields) != key:
+            for label in by_key.get(_row_key(view, fields), ()):
+                if (position, label) in allowed:
                     continue
                 if qualifies is not None and not qualifies(view, label_views[label]):
                     continue
-                shared = sum((answer_values[position] & label_values[label]).values())
-                candidates.append((shared, abs(label - position), position, label))
-        assign(candidates)
+                allowed[(position, label)] = (tier, sum((answer_values[position] & label_values[label]).values()))
     if final:
-        scalars = {label: _stated_values(label_views[label], scalars_only=True) for label in free}
-        candidates = []
-        for position in range(len(answer)):
-            if mates[position] is not None:
-                continue
-            mine = _stated_values(answer_views[position], scalars_only=True)
-            for label in sorted(free):
-                theirs = scalars[label]
-                shared = sum((mine & theirs).values())
-                if shared and 2 * shared >= sum(theirs.values()):
-                    candidates.append((shared, abs(label - position), position, label))
-        assign(candidates)
+        # Indexed by value, so only rows that share one are compared: a 300-row table is not 90,000 comparisons.
+        scalars = [_stated_values(view, scalars_only=True) for view in label_views]
+        holders: dict[Any, list[int]] = {}
+        for label, values in enumerate(scalars):
+            for value in values:
+                holders.setdefault(value, []).append(label)
+        for position, view in enumerate(answer_views):
+            mine = _stated_values(view, scalars_only=True)
+            shared: Counter = Counter()
+            for value, count in mine.items():
+                for label in holders.get(value, ()):
+                    shared[label] += min(count, scalars[label][value])
+            for label, common in shared.items():
+                if (position, label) not in allowed and 2 * common >= sum(scalars[label].values()):
+                    allowed[(position, label)] = (len(passes), common)
+
+    pairs = _best_pairs(allowed, len(passes) + 1)
+    mates: list[int | None] = [pairs.get(position) for position in range(len(answer))]
+    taken = set(pairs.values())
     return ([rows[m] if m is not None else None for m in mates],
-            [row for index, row in enumerate(rows) if index in free])
+            [row for index, row in enumerate(rows) if index not in taken])
+
+
+def _best_pairs(allowed: dict[tuple[int, int], tuple[int, int]], tiers: int) -> dict[int, int]:
+    """Answer position -> label index: the allowed pairs (``(pass, shared values)`` each) that make the most pairs
+    in the first pass, then in the next ..., then share the most values, then lie nearest in the table.
+
+    One exact maximum-weight assignment (:func:`_max_weight_assignment`) per group of rows that can pair with one
+    another; the order of preference is folded into one integer weight per pair, each criterion in its own band
+    so no amount of a later one outweighs one unit of an earlier one.
+    """
+    out: dict[int, int] = {}
+    for group in _connected(allowed):
+        answers = sorted({p for p, _ in group})
+        labels = sorted({lab for _, lab in group})
+        answer_at = {position: index for index, position in enumerate(answers)}
+        label_at = {label: index for index, label in enumerate(labels)}
+        most = min(len(answers), len(labels))                 # pairs at most
+        spread = max(len(answers), len(labels), max(answers[-1], labels[-1]) + 1)
+        near_band = most * spread + 1                          # all distance credit stays below one shared value
+        shared_band = near_band * (most * max(allowed[pair][1] for pair in group) + 1)
+        weights = {}
+        for position, label in group:
+            tier, shared = allowed[(position, label)]
+            weight = shared_band * (most + 1) ** (tiers - 1 - tier) + shared * near_band
+            weights[(answer_at[position], label_at[label])] = weight + spread - abs(label - position)
+        chosen = _max_weight_assignment(weights, len(answers), len(labels))
+        out.update({answers[r]: labels[c] for r, c in chosen.items()})
+    return out
+
+
+def _connected(allowed: dict[tuple[int, int], Any]) -> list[list[tuple[int, int]]]:
+    """The allowed pairs split into groups no pair links: each is solved on its own, small."""
+    parent: dict[tuple[str, int], tuple[str, int]] = {}
+
+    def root(node: tuple[str, int]) -> tuple[str, int]:
+        parent.setdefault(node, node)
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    for position, label in allowed:
+        parent[root(("a", position))] = root(("l", label))
+    groups: dict[tuple[str, int], list[tuple[int, int]]] = {}
+    for pair in sorted(allowed):
+        groups.setdefault(root(("a", pair[0])), []).append(pair)
+    return list(groups.values())
+
+
+def _max_weight_assignment(weights: dict[tuple[int, int], int], rows: int, cols: int) -> dict[int, int]:
+    """Row -> column, the assignment with the largest total weight over the allowed (positive-weight) cells.
+
+    The Hungarian method (Kuhn-Munkres, O(n^2 m)) on costs ``top - weight``, a cell not allowed costing ``top`` -
+    the same as leaving the row alone - so the full assignment it finds, less its not-allowed cells, is the best
+    partial one. Exact in integers: pure Python, no dependency.
+    """
+    if not weights:
+        return {}
+    flip = rows > cols
+    if flip:
+        weights = {(c, r): w for (r, c), w in weights.items()}
+        rows, cols = cols, rows
+    top = max(weights.values())
+    cost = [[top] * (cols + 1) for _ in range(rows + 1)]
+    for (r, c), w in weights.items():
+        cost[r + 1][c + 1] = top - w
+    u, v = [0] * (rows + 1), [0] * (cols + 1)
+    owner, way = [0] * (cols + 1), [0] * (cols + 1)   # owner[j]: the row in column j (1-based, 0 none)
+    for i in range(1, rows + 1):
+        owner[0], j0 = i, 0
+        least: list[Any] = [None] * (cols + 1)          # None: not reached yet (unbounded)
+        used = [False] * (cols + 1)
+        while True:
+            used[j0] = True
+            i0, delta, j1 = owner[j0], None, 0
+            line, ui0 = cost[i0], u[i0]
+            for j in range(1, cols + 1):
+                if used[j]:
+                    continue
+                reduced = line[j] - ui0 - v[j]
+                if least[j] is None or reduced < least[j]:
+                    least[j], way[j] = reduced, j0
+                if delta is None or least[j] < delta:
+                    delta, j1 = least[j], j
+            for j in range(cols + 1):
+                if used[j]:
+                    u[owner[j]] += delta
+                    v[j] -= delta
+                elif least[j] is not None:
+                    least[j] -= delta
+            j0 = j1
+            if owner[j0] == 0:
+                break
+        while j0:
+            j1 = way[j0]
+            owner[j0] = owner[j1]
+            j0 = j1
+    chosen = {owner[j] - 1: j - 1 for j in range(1, cols + 1) if owner[j] and (owner[j] - 1, j - 1) in weights}
+    return {c: r for r, c in chosen.items()} if flip else chosen
 
 
 def _stated_values(view: Any, *, scalars_only: bool = False) -> Counter:

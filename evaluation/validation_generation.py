@@ -965,7 +965,7 @@ def as_served(document: MergedDocument, donors: Mapping[Any, dict[int, str]]) ->
     """
     import copy
 
-    from common.lob import merge_line
+    from common.lob import schema_line
     from common.schemas import is_common_model
     from evaluation.run_eval import (
         BORROWED_TEXT,
@@ -995,7 +995,7 @@ def as_served(document: MergedDocument, donors: Mapping[Any, dict[int, str]]) ->
         return answer, {}
     unread = sorted(page for page in cited_pages(answer) if not page_has_text(texts.get(page)))
     texts.update({page: "" for page in unread if page not in texts})
-    held = hold_to_printed(answer, spans, texts, lob=merge_line(lob))
+    held = hold_to_printed(answer, spans, texts, lob=schema_line(lob))
     if held.record is None:
         return answer, {}
     checked: dict[str, Any] = {PRINTED_CHECK: held.record, UNREAD_PAGES: unread}
@@ -1302,7 +1302,7 @@ def error_tallies(generations: Sequence[ValidationGeneration]) -> dict[str, dict
     per-field tally does. The group is the window group whose sections hold
     the field's top-level key (``other`` for none).
     """
-    from common.lob import merge_line
+    from common.lob import schema_line
     from common.schema_sections import group_names, sections_for
     from evaluation.metrics.common_model import core_for_scoring
     from evaluation.metrics.field_accuracy import score_fields
@@ -1323,7 +1323,7 @@ def error_tallies(generations: Sequence[ValidationGeneration]) -> dict[str, dict
         doc_type = metadata.get("doc_type", "unknown")
         common_model = _is_common_model_document(doc_type, metadata)
         selectors = (doc_type, metadata.get("acord_form"), metadata.get("lob"))
-        line = merge_line(metadata.get("lob")) if common_model else metadata.get("lob")
+        line = schema_line(metadata.get("lob")) if common_model else metadata.get("lob")
         expected = _scored_view(expected, selectors, line if common_model else None, common_model)
         got = _scored_view(got, selectors, line if common_model else None, common_model)
         accuracy = (score_fields(*core_for_scoring(expected, got, line), skip_lists=False)

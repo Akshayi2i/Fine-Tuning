@@ -48,7 +48,9 @@ at a time, in the order posted, so each one's timings are its own.
 pod's volume under ``<work dir>/<job>/`` - the result JSON always, the PDF and
 pages only with ``--keep-files`` - and their content is never logged.
 
-    GET  /health                                       ready, model, jobs, the largest PDF taken
+    GET  /health                                       ready, model, jobs, the largest PDF taken, and
+         prompt_matches_training: whether this code renders the prompt the adapter was trained on (from
+         --release-bundle; null when not known). A mismatch is warned of at start, never refused; every result says it.
     POST /jobs?lob=personal_auto&mode=ocr_plus_image&name=a.pdf   body: the PDF -> 202 {"job": ...}
          lob: one line (lob=gl), or several, comma-separated, for a package (lob=gl,auto). The lines in
          configs/shared/fallback_lines.yaml (commercial_package, mobile_homeowners, comprehensive_personal_
@@ -62,7 +64,7 @@ pages only with ``--keep-files`` - and their content is never logged.
          held for review are in its summary. With the mode off, a line is required, as before.
     GET  /jobs                                         every job, summarised
     GET  /jobs/<id>                                    one job: status, then its summary and timings
-    GET  /jobs/<id>/result                             the summary and the served canonical JSON
+    GET  /jobs/<id>/result                             the job summary, the extraction, every review flag (?view=full: + diagnostics)
 """
 
 from __future__ import annotations
@@ -204,6 +206,61 @@ class OcrWorker:
 # --------------------------------------------------------------------------
 
 
+#: What a result answers by default (user, 2026-12-04): the job's summary and the extraction, nothing else.
+RESULT_KEYS = ("job", "document", "lob", "mode", "model", "prompt_matches_training", "pages", "modality",
+               "scanned_pages", "ocr_failed_pages", "windows_planned", "model_calls", "timings_s")
+#: Kept as well whenever a job has them: a detected line or a package must never read as an ordinary,
+#: straight-through job (``needs_review``), and a package's ``package`` block holds the parts that could not be
+#: merged and the adapter's comparison answers - dropped, they would be lost.
+RESULT_SAFETY_KEYS = ("read_as", "lob_detection", "needs_review", "package_read", "package")
+
+
+def slim_result(full: dict[str, Any]) -> dict[str, Any]:
+    """A result as ``GET /jobs/<id>/result`` answers it: :data:`RESULT_KEYS`, then :data:`RESULT_SAFETY_KEYS`
+    where present, then ``extraction``, then every review flag as one list, ``review_flags``, at the bottom
+    (user, 2026-12-04). The windows and their statistics stay in the full result (``?view=full``,
+    ``<work dir>/<job>/result_full.json``).
+
+    The full result names the list ``review_flags_all`` (its ``review_flags`` is the count); a package's output
+    names the list ``review_flags``. Either way the slim result carries the list."""
+    out = {key: full[key] for key in RESULT_KEYS if key in full}
+    out.update({key: full[key] for key in RESULT_SAFETY_KEYS if key in full})
+    out["extraction"] = full.get("extraction")
+    flags = full.get("review_flags_all")
+    if not isinstance(flags, list):
+        flags = full.get("review_flags") if isinstance(full.get("review_flags"), list) else []
+    out["review_flags"] = list(flags)
+    return out
+
+
+def recorded_prompt_hash(bundle: Path | None) -> str | None:
+    """The prompt hash the served adapter was trained with, as its release bundle records it
+    (``ReleaseBundle.prompt_hash``, written at package time; ``releases/<id>/bundle.json`` in Blob). The adapter
+    folder on a pod holds the adapter's two files only (``artifact_registry.transfer.ADAPTER_FILES``), no hash:
+    without the bundle it is not known - None, never guessed."""
+    if bundle is None:
+        return None
+    value = json.loads(Path(bundle).read_text(encoding="utf-8")).get("prompt_hash")
+    return str(value) if value else None
+
+
+def prompt_matches_training(recorded: str | None) -> bool | None:
+    """Whether this code renders the prompts the served adapter was trained on: None when its hash is not known
+    (the base model, or no release bundle given). Production refuses to serve a mismatch
+    (``serving.vllm_entrypoint.assert_prompt_hash``); a test server only warns - it is also used to try prompt
+    changes - and says so on every result, so a mismatched run is never read as the adapter's accuracy."""
+    if not recorded:
+        return None
+    from common.prompts import prompt_hash
+
+    current = prompt_hash()
+    if recorded != current:
+        log.warning("the adapter was trained with prompt hash %s and this code renders %s: a template, schema or "
+                    "section map changed since it was trained, so its answers here are not its accuracy",
+                    recorded[:12], current[:12])
+    return recorded == current
+
+
 def parse_lob(text: str | None) -> list[str]:
     """The lines a ``lob`` query value names: ``gl``, ``gl,auto``, and the forms a caller types by hand -
     ``'gl' , 'auto'``, ``["gl","auto"]`` - alike (quotes, brackets and spaces dropped)."""
@@ -281,10 +338,14 @@ class ExtractService:
     def __init__(self, model: Any, ocr: OcrCall, work_dir: Path, *, keep_files: bool = False,
                  start: bool = True, default_mode: str = "ocr_plus_image",
                  text_max_wait_s: float | None = None, unverified_fields: bool = False,
-                 lob_model: Any = SAME_MODEL, package_adapter: Any = SAME_MODEL) -> None:
+                 lob_model: Any = SAME_MODEL, package_adapter: Any = SAME_MODEL,
+                 prompt_matches: bool | None = None) -> None:
         from serving.fields_first import GpuTurns
 
         self.model = model
+        #: Whether the adapter's training prompt is the one this code renders (:func:`prompt_matches_training`),
+        #: put on every job's result; None when not known.
+        self.prompt_matches = prompt_matches
         #: The base weights, asked with no adapter: the model line detector's and a package's base part reads -
         #: by default ``model`` (an engine here: NO_ADAPTER drops its adapter). None: lines are detected from the
         #: text alone, and a package cannot be read (a served LoRA cannot be asked for "no adapter").
@@ -358,7 +419,18 @@ class ExtractService:
         return job
 
     def result_path(self, job: Job) -> Path:
+        """The result as answered by default (:func:`slim_result`)."""
         return self.work_dir / job.id / "result.json"
+
+    def full_result_path(self, job: Job) -> Path:
+        """The result with every diagnostic: windows, their statistics, every review flag."""
+        return self.work_dir / job.id / "result_full.json"
+
+    def _save_result(self, job: Job, full: dict[str, Any]) -> None:
+        """Both forms of a job's result, each replaced whole: the full one first, so a slim one is never
+        newer than the full one it was cut from."""
+        write_whole(self.full_result_path(job), json.dumps(full, ensure_ascii=False, indent=2))
+        write_whole(self.result_path(job), json.dumps(slim_result(full), ensure_ascii=False, indent=2))
 
     def job_list(self) -> list[Job]:
         """Every job, in the order posted: a copy, safe to read while jobs are posted."""
@@ -419,6 +491,11 @@ class ExtractService:
             timings = {**(job.summary or {}).get("timings_s", {}), **full["timings_s"],
                        "total": round(time.time() - job.submitted, 2)}
             job.summary = {**(job.summary or {}), **self._outcome(result), "timings_s": timings, "ocr": full["ocr"]}
+            if job.detection is not None:
+                # As the fields phase writes it: a finding of the check above (a caller's line the text
+                # disagrees with) holds the job, and the result must say so, not only carry the flag.
+                job.summary.update(read_as=lob, lob_detection=job.detection,
+                                   needs_review=result.needs_review or bool(job.detection.get("needs_review")))
             self._write(job, result)
         except Exception as exc:  # noqa: BLE001 - checked fields stand; the full text is reported missing
             job.error = f"full text: {type(exc).__name__}: {exc}"
@@ -456,28 +533,38 @@ class ExtractService:
         """A package read part by part (``decide.read_decided_package``) and written: always held for review."""
         from serving.doc_type_classifier import StaticClassifier
         from serving.lob_detection.decide import package_output, read_decided_package
+        from serving.package.package_reads import package_settings
         from serving.read_settings import ReadSettings
 
         if self.lob_model is None:
             raise RuntimeError(f"a package policy ({list(decision.package_lines)}) is read part by part by the base "
                                "model, and this server has none to ask with no adapter (it serves a LoRA by name)")
+        part_settings = package_settings()
+        # Production's rule (azure_service/worker.py _read_package): the merged answer is the adapter's only under
+        # part model "adapter"; under "both" (the default) the base's, the adapter's answers kept beside it.
+        by_adapter = self.package_adapter is not None and part_settings.part_model == "adapter"
+        label = self.model.tag if by_adapter else self.lob_model.tag
         read_from = time.perf_counter()
         read = read_decided_package(
             decision, source_id=job.id, name=job.name, image_paths=images, page_texts=texts,
             modality_mode=modality_mode, model=self.lob_model, classifier=StaticClassifier("policy"),
-            calibration=self._calibration(), adapter=self.package_adapter, read_settings=ReadSettings.testing())
-        output = package_output(read, decision)
+            calibration=self._calibration(), adapter=self.package_adapter, read_settings=ReadSettings.testing(),
+            package_settings=part_settings)
+        output = package_output(read, decision, source_id=job.id, model_version=label, mode=modality_mode)
         done = time.perf_counter()
         summary = {
             "job": job.id, "document": job.name, "lob": job.lob, "read_as": list(decision.package_lines),
-            "mode": job.mode, "model": self.lob_model.tag, "pages": len(images), "package_read": True,
+            "mode": job.mode, "model": label, "prompt_matches_training": self.prompt_matches,
+            "pages": len(images), "package_read": True,
             "parts": len(read.parts), "needs_review": True, "lob_detection": job.detection,
             "timings_s": {"model": round(done - read_from, 2), "total": round(done - began, 2),
                           "queued": round((job.started or job.submitted) - job.submitted, 2)},
             "review_flags": len(output["review_flags"]), "review_flag_kinds": _flag_kinds(output["review_flags"]),
             "extracted": _extracted_counts(output["extraction"]),
         }
-        write_whole(self.result_path(job), json.dumps({**summary, **output}, ensure_ascii=False, indent=2))
+        # The output's "mode" is how its pages were read (image_only under fields first); this result's is the
+        # job's mode, as every other result's.
+        self._save_result(job, {**summary, **output, "mode": job.mode})
         log.info("job %s: package of %d part(s) read, held for review", job.id, len(read.parts))
         return summary
 
@@ -552,6 +639,7 @@ class ExtractService:
         every_page, declarations_page = pages_to_read(None, count)
         summary = {
             "job": job.id, "document": job.name, "lob": job.lob, "mode": job.mode, "model": self.model.tag,
+            "prompt_matches_training": self.prompt_matches,
             "pages": count, "windows_planned": len(plan_windows(lob, every_page, declarations_page, None)),
             "model_calls": len(result.window_latencies_ms),
             "timings_s": {**fields["timings_s"], "queued": round((job.started or job.submitted) - job.submitted, 2)},
@@ -589,10 +677,8 @@ class ExtractService:
         }
 
     def _write(self, job: Job, result: Any) -> None:
-        write_whole(self.result_path(job), json.dumps(
-            {**(job.summary or {}), "review_flags_all": result.review_flags,
-             "window_stats": result.window_stats, "extraction": result.extraction},
-            ensure_ascii=False, indent=2))
+        self._save_result(job, {**(job.summary or {}), "review_flags_all": result.review_flags,
+                                "window_stats": result.window_stats, "extraction": result.extraction})
 
     def _extract(self, job: Job) -> dict[str, Any]:
         from data_pipeline.dataset_builder.policy_windows import pages_to_read, plan_windows
@@ -614,16 +700,23 @@ class ExtractService:
         if job.mode != "image_only":
             texts = {page: (pages_dir / f"page_{page:03d}.md").read_text(encoding="utf-8")
                      for page in range(1, count + 1)}
+        # MinerU read every page in either mode; image_only only keeps its text from the model.
+        page_text = texts or _page_markdown(pages_dir, count)
         # The line: the caller's (cross-checked), else detected from the whole document's text, read already.
-        decision = self._readable(job, self._decide(job, texts=texts or _page_markdown(pages_dir, count),
-                                                    images=images))
+        decision = self._readable(job, self._decide(job, texts=page_text, images=images))
         if decision is not None and decision.package:
-            return self._read_package(job, decision, images, texts or _page_markdown(pages_dir, count), job.mode,
-                                      began)
+            return self._read_package(job, decision, images, page_text, job.mode, began)
+        # image_only: the model is shown the images alone, but its values are held to the text the pages print -
+        # the printed-values check removes a value no page prints - as production holds them (the endpoint's
+        # printed_texts, serving.vllm_entrypoint; fields first's MinerU text). Without it an invented value was
+        # served, flagged printed_values:no_page_text. Pages with no text at all leave it unchecked, and flagged.
+        printed = (page_text if job.mode == "image_only" and any((text or "").strip() for text in page_text.values())
+                   else None)
         request = ExtractionRequest(
             source_id=job.id, image_paths=images, page_texts=texts, modality_mode=job.mode,
             known_doc_type="policy", known_lob=job.lob, source_file_name=job.name,
             allow_lob_fallback=job.allow_lob_fallback, ocr_meta={"modality": ocr.get("modality")},
+            printed_texts=printed,
         )
         if decision is not None:
             request = request_for_decision(request, decision)
@@ -638,6 +731,7 @@ class ExtractService:
         done = time.perf_counter()
         summary = {
             "job": job.id, "document": job.name, "lob": job.lob, "mode": job.mode, "model": self.model.tag,
+            "prompt_matches_training": self.prompt_matches,
             "pages": count, "modality": ocr.get("modality"), "scanned_pages": ocr.get("scanned_pages"),
             "ocr_failed_pages": ocr.get("ocr_failed_pages") or [],
             "windows_planned": windows,
@@ -663,9 +757,8 @@ class ExtractService:
         }
         if job.detection is not None:
             summary.update(read_as=request.known_lob, lob_detection=job.detection, needs_review=result.needs_review)
-        write_whole(self.result_path(job), json.dumps(
-            {**summary, "review_flags_all": result.review_flags, "window_stats": result.window_stats,
-             "extraction": result.extraction}, ensure_ascii=False, indent=2))
+        self._save_result(job, {**summary, "review_flags_all": result.review_flags,
+                                "window_stats": result.window_stats, "extraction": result.extraction})
         log.info("job %s done: %d pages, %d windows, OCR %.1f s, model %.1f s",
                  job.id, count, windows, ocr_s, done - read_from)
         return summary
@@ -804,6 +897,7 @@ def handler_for(service: ExtractService, token: str) -> type[BaseHTTPRequestHand
             if parts == ["health"]:
                 jobs = service.job_list()
                 self._send(200, {"status": "ready", "model": service.model.tag,
+                                 "prompt_matches_training": service.prompt_matches,
                                  # The largest PDF taken: the client checks before it uploads.
                                  "max_pdf_bytes": MAX_PDF_BYTES,
                                  "jobs": {s: sum(1 for j in jobs if j.status == s)
@@ -818,8 +912,15 @@ def handler_for(service: ExtractService, token: str) -> type[BaseHTTPRequestHand
                 if len(parts) == 2:
                     self._send(200, job.view())
                 elif parts[2] == "result" and job.status in ("fields_ready", "done"):
-                    # fields_ready: the fields, with the full-text tier still to come.
-                    self._send(200, json.loads(service.result_path(job).read_text(encoding="utf-8")))
+                    # fields_ready: the fields, with the full-text tier still to come. The summary and the
+                    # extraction by default; ?view=full adds the windows and every review flag. A job written
+                    # before the slim form existed holds only result.json, the full form: cut on the way out.
+                    full = parse_qs(urlparse(self.path).query).get("view", [""])[-1] == "full"
+                    path = service.full_result_path(job)
+                    if not path.is_file():
+                        path = service.result_path(job)
+                    stored = json.loads(path.read_text(encoding="utf-8"))
+                    self._send(200, stored if full else slim_result(stored))
                 elif parts[2] == "result":
                     self._send(409, {"error": f"job {job.id} is {job.status}", **job.view()})
                 else:
@@ -899,7 +1000,13 @@ def served_model(url: str, token: str | None, *, served: str | None = None, imag
 
     backend = OpenAIChatBackend(url, token, model=served, max_concurrency=concurrency, images=images)
     client = BlobClient(backend=InMemoryBackend(), container="main", raw_container="raw")
+    import dataclasses
+
+    # Filed under the name vLLM serves it as (base, policy-v4): load_model applies a label only with an
+    # adapter folder, so a served v4 reported itself as "base" (the pods carried a hand edit for this).
     model = load("base", client, backend_impl=backend, label=backend.model)
+    if dataclasses.is_dataclass(model) and getattr(model, "tag", None) != backend.model:
+        model = dataclasses.replace(model, tag=backend.model)
     log.info("served model %s at %s (images %s, up to %d windows at once)", backend.model, url, images,
              concurrency)
     return model
@@ -941,6 +1048,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.75,
                         help="vLLM's share of the GPU; MinerU runs in what is left")
     parser.add_argument("--adapter", default=None, help="a LoRA adapter applied to the base model")
+    parser.add_argument("--release-bundle", type=Path, default=None,
+                        help="the served adapter's release bundle (bundle.json, Blob releases/<id>/): the prompt "
+                             "hash it was trained with is checked against this code's - a mismatch is warned of, "
+                             "and every result says prompt_matches_training (null without this)")
     parser.add_argument("--keep-files", action="store_true",
                         help="keep each job's PDF and page images (the result JSON is always kept)")
     served = parser.add_argument_group("the pod's own servers, instead of loading vLLM and MinerU here")
@@ -977,6 +1088,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.model_url and args.adapter:
         parser.error("with --model-url the adapter is vLLM's to serve: start it with --lora-modules "
                      "<name>=<path> and pass --served-model <name>")
+    if args.release_bundle is not None and not (args.adapter or args.served_model):
+        parser.error("--release-bundle checks an adapter's training prompt; this server would serve the base model "
+                     "(give --adapter, or --served-model with --model-url)")
+    # Read before the detach below: a missing or unreadable bundle is said here, not unseen in tmux.
+    try:
+        recorded = recorded_prompt_hash(args.release_bundle)
+    except (OSError, ValueError) as exc:
+        parser.error(f"--release-bundle {args.release_bundle} cannot be read: {exc}")
     # Before the detach below: refused after it, in tmux, nobody would see why.
     if problem := tier_problem(args.tier, args.any_mineru):
         parser.error(problem)
@@ -996,6 +1115,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    prompt_matches = prompt_matches_training(recorded)       # warns on a mismatch, at start
+    if args.release_bundle is not None and recorded is None:
+        log.warning("%s records no prompt hash: whether the adapter's training prompt is this code's is not known",
+                    args.release_bundle)
     args.work_dir.mkdir(parents=True, exist_ok=True)
     token = server_token(args.work_dir)
     if args.model_url:
@@ -1021,7 +1144,7 @@ def main(argv: list[str] | None = None) -> int:
     service = ExtractService(model, ocr, args.work_dir, keep_files=args.keep_files,
                              default_mode="fields_first" if args.fields_first else "ocr_plus_image",
                              text_max_wait_s=args.text_max_wait, unverified_fields=args.unverified_fields,
-                             lob_model=lob_model)
+                             lob_model=lob_model, prompt_matches=prompt_matches)
 
     server = ThreadingHTTPServer((args.host, args.port), handler_for(service, token))
     pod = os.environ.get(POD_ENV)

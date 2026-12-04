@@ -204,7 +204,11 @@ def _sources() -> dict[str, SchemaSource]:
     # manifests and schema pins keep addressing it by the same name.
     sources["policy"] = _canonical_source(fallback)
     for path in sorted(CANONICAL_DIR.glob("*.json")):
-        if path.stem in (CANONICAL_FALLBACK, *_CANONICAL_NOT_REGISTERED):
+        # A file whose line is read as another (statutory_disability is health,
+        # LOB_SCHEMA_ALIASES) is a schema no policy can select: registered, it
+        # was a second name for one line wherever every line is listed (the
+        # adapter's lines, the package confirm's choices).
+        if path.stem in (CANONICAL_FALLBACK, *_CANONICAL_NOT_REGISTERED, *LOB_SCHEMA_ALIASES):
             continue
         sources[f"policy:{path.stem}"] = _canonical_source(path)
     return sources

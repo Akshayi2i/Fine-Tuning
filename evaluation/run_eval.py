@@ -807,7 +807,7 @@ def score_subset(
 ) -> SubsetReport:
     """Score one doc type × subset from ``(expected, got, metadata)`` triples."""
     from calibration.features import infer_field_type
-    from common.lob import merge_line, single_line
+    from common.lob import schema_line, single_line
     from evaluation.metrics.auto_accept import AutoAcceptTally, score_auto_accept
     from evaluation.metrics.common_model import CommonModelTally, core_for_scoring, without_overflow
     from evaluation.metrics.confusable import aggregate_misattribution, score_misattribution
@@ -835,11 +835,12 @@ def score_subset(
     # already put both sides through comparable_view).
     common_model = [_is_common_model_document(doc_type, m) for _e, _g, m in scored]
     # Each common-model document's line, read once: classic auto is personal
-    # auto (common.lob.merge_line) - one row of the report, one alias table.
+    # auto, cgl is gl (common.lob.schema_line, as training spells it) - one row
+    # of the report, one alias table.
     # Every other document keeps the line its metadata names, as before.
     # A package read is scored as the line it reads (``line``: commercial_package for the common read, the
     # part's line for a part), never its row's lob - the common read has none (R2 M1).
-    lines = [m.get("line") or (merge_line(m.get("lob")) if cm else m.get("lob"))
+    lines = [m.get("line") or (schema_line(m.get("lob")) if cm else m.get("lob"))
              for (_e, _g, m), cm in zip(scored, common_model, strict=True)]
     model_tally = CommonModelTally()
     # Field accuracy on printed labels training showed vs never showed, where the
@@ -1861,7 +1862,7 @@ def build_report(
         classifier_scored=classifier_scored,
     )
 
-    from common.lob import merge_line
+    from common.lob import schema_line
     from evaluation.metrics.form_editions import align_form_editions
 
     pages = _document_pages(documents)
@@ -1876,7 +1877,7 @@ def build_report(
             # Kept on a copy: the caller's metadata is not ours to change.
             metadata = {**metadata, _PRODUCED: got}
         selectors = (doc_type, metadata.get("acord_form"), metadata.get("lob"))
-        line = merge_line(metadata.get("lob")) if common_model else None
+        line = schema_line(metadata.get("lob")) if common_model else None
         expected = _scored_view(expected, selectors, line, common_model)
         got = _scored_view(got, selectors, line, common_model)
         # One form written two ways is one form, before anything pairs or scores a row.

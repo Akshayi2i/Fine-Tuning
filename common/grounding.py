@@ -7,7 +7,8 @@ columns, as every one of its printed tokens - each found whole, so a code
 ("PAP-2026-0042") is never three words found apart. A figure is compared as a
 figure: whole ("500" is not the end of "1,500"), and an amount written as one
 ("$2,019.00") only with an amount the page prints as one, never with a year or
-a code. A value shorter than :data:`MIN_CHECKABLE_CHARS` ("1", "NY") is on
+a code - one written with only a "$" or thousands commas ("$500", "1,000") also
+with the same whole number printed bare (decision 2026-12-04). A value shorter than :data:`MIN_CHECKABLE_CHARS` ("1", "NY") is on
 almost every page and is not checked at all - it is neither grounded nor
 ungrounded; serving's search looks for a two-character one as a whole token.
 
@@ -26,6 +27,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 #: Values this short ("Y", "1") match almost any page; they are not checked.
@@ -69,6 +71,15 @@ _MARKED = re.compile(r"\$|\d[.,]\d|(?<!\d)\.\d")
 _LEADING_ZERO = re.compile(r"\s*0\d+\s*")
 
 
+#: An amount written only with a "$" and thousands separators - "$500", "1,000", "$1,250,000" - and no cents. The
+#: "$" and the commas are only how the number is written: a table that heads its column "Deductible ($)" prints the
+#: amount as a bare "500", a schedule prints "1000" (decision 2026-12-04). Cents keep an amount an amount:
+#: "$2,019.00" is still never the year 2019.
+_WHOLE_AMOUNT = re.compile(r"\s*\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)\s*")
+#: A bare whole number as a page prints it, one figure on its own, not led by a 0: "0500" is a code, not 500.
+_WHOLE_NUMBER = re.compile(r"[1-9]\d*")
+
+
 def _figures(text: str) -> tuple[set[float], set[float]]:
     """The amounts a text prints - each figure written with a "$", a thousands
     separator or cents - and its bare whole numbers ("2019", "7781", "500")."""
@@ -91,6 +102,9 @@ class PageText:
         #: are one amount; "Year 2019" and "Code 7781" are whole numbers, not
         #: amounts (:func:`on_page`).
         self.amounts, self.integers = _figures(text or "")
+        #: The bare whole numbers the page prints, each a whole figure of its own and not led by a 0: what an amount
+        #: written with only a "$" or thousands separators may be printed as (:func:`_figure_on`).
+        self.whole = {float(figure) for figure in _FIGURE.findall(text or "") if _WHOLE_NUMBER.fullmatch(figure)}
 
     @property
     def has_text(self) -> bool:
@@ -98,16 +112,20 @@ class PageText:
 
 
 def _as_number(text: Any) -> float | None:
-    """An amount or a count as a number (2 decimals), when ``text`` is only that."""
+    """An amount or a count as a number, at the precision it is written, when ``text`` is only that.
+
+    Not rounded: rounded to 2 decimals, a rate of 4 (".0749") was the ".0710" a page prints - both 0.07 - and an
+    invented rate was served (review 2026-12-04). The same value written with more or fewer zeros is still the same
+    number: ".9400" is 0.94."""
     if isinstance(text, bool):
         return None
     if isinstance(text, (int, float)):
-        return round(float(text), 2)
+        return float(text)
     if not isinstance(text, str) or not _AMOUNT.fullmatch(text):
         return None
     figures = re.sub(r"[^\d.]", "", text)
     try:
-        return round(float(figures), 2)
+        return float(figures)
     except ValueError:
         return None
 
@@ -126,13 +144,18 @@ def _written_as_amount(raw: Any) -> bool:
     return isinstance(raw, str) and bool(_MARKED.search(raw))
 
 
-def _figure_on(raw: Any, number: float, amounts: set[float], integers: set[float]) -> bool:
+def _figure_on(raw: Any, number: float, amounts: set[float], integers: set[float], whole: set[float]) -> bool:
     """Whether a figure is on a page that prints ``amounts`` and ``integers``.
-    Written as an amount it is only an amount the page prints as one: "$2,019.00"
-    is not the year 2019, "$7,781" not the agency code 7781. A bare figure is
-    the same number printed any way."""
+    Written with cents it is only an amount the page prints as one: "$2,019.00"
+    is not the year 2019. Written with only a "$" or thousands separators
+    ("$500", "1,000") it is that amount, or the same whole number printed bare
+    (``whole``: "500" under a "Deductible ($)" header) - a whole figure, so "$500"
+    is never the end of "1500" nor the start of "5000" (decision 2026-12-04). A
+    bare figure is the same number printed any way."""
     if _written_as_amount(raw):
-        return number in amounts
+        if number in amounts:
+            return True
+        return bool(_WHOLE_AMOUNT.fullmatch(raw)) and number in whole
     return number in amounts or number in integers
 
 
@@ -172,10 +195,12 @@ def on_page(raw: Any, page: PageText) -> bool:
     """Whether ``raw`` is printed on ``page``: a value of words as words
     (:func:`appears_on`), a figure as a figure - whole, the same number, and
     written as an amount only as an amount (:func:`_figure_on`)."""
+    if isinstance(raw, MonthDate):
+        return raw.on(page.padded)
     number = _number(raw)
     if number is None:
         return appears_on(raw, page)
-    return _figure_on(raw, number, page.amounts, page.integers)
+    return _figure_on(raw, number, page.amounts, page.integers, page.whole)
 
 
 def appears(raw: Any, page_text: str | None) -> bool:
@@ -248,12 +273,54 @@ def ground(raw: Any, cited: Iterable[Any] | None, pages: Mapping[int, str | Page
 # --------------------------------------------------------------------------
 
 _ISO_DATE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
-_US_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+#: A US date, its year written in four digits or two ("04/01/26").
+_US_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})")
+
+#: Each month as a page writes it in words: in full, or cut short ("Sept" too).
+_MONTH_WORDS = {1: ("january", "jan"), 2: ("february", "feb"), 3: ("march", "mar"), 4: ("april", "apr"),
+                5: ("may",), 6: ("june", "jun"), 7: ("july", "jul"), 8: ("august", "aug"),
+                9: ("september", "sept", "sep"), 10: ("october", "oct"), 11: ("november", "nov"),
+                12: ("december", "dec")}
 
 
-def _date_forms(text: str) -> tuple[str, ...]:
+@dataclass(frozen=True)
+class MonthDate:
+    """A date looked for with its month written as a word - "April 1, 2026", "Apr. 1, 2026", "01-APR-2026" - and
+    only as one phrase: the month, the day and the year one after another (:meth:`on`).
+
+    Never as a value of words: a value with a word of three letters is also found as its words apart
+    (:func:`appears_on`), so "Aug", "18" and "2022" anywhere on a page would count as the date printed. Case, a
+    period, a comma, a dash and spacing are what normalising takes away; nothing else is forgiven."""
+
+    month: int
+    day: int
+    #: As written: four digits, or two when the date was written with two.
+    year: str
+
+    def __str__(self) -> str:
+        return f"{_MONTH_WORDS[self.month][0].title()} {self.day}, {self.year}"
+
+    def on(self, padded: str) -> bool:
+        """Whether a page's normalised text (``PageText.padded``) prints this date as one phrase."""
+        return bool(_month_date_pattern(self.month, self.day, self.year).search(padded))
+
+
+@lru_cache(maxsize=4096)
+def _month_date_pattern(month: int, day: int, year: str) -> re.Pattern[str]:
+    months = "|".join(_MONTH_WORDS[month])
+    # The day may carry a leading 0 or an ending ("1st"); the year is the year written, or its last two digits
+    # ("01-APR-26"). Two figures side by side are always parted by a space: "April 1 2026" is not "April 12026".
+    years = "|".join(dict.fromkeys((year, year[-2:])))
+    days = rf"0?{day}(?:st|nd|rd|th)?"
+    return re.compile(rf" (?:(?:{months}) ?{days} (?:{years})|{days} ?(?:{months}) ?(?:{years})) ")
+
+
+def _date_forms(text: str) -> tuple[Any, ...]:
     """The forms a page prints a date in, for a date written ISO or US style:
-    "2026-04-01" is "04/01/2026", "4/1/2026", "2026-04-01" or "04/01/26"."""
+    "2026-04-01" is "04/01/2026", "4/1/2026", "2026-04-01", "04/01/26" or "4/1/26",
+    or the month as a word, as one phrase (:class:`MonthDate`: "April 1, 2026",
+    "01-APR-2026"). A date written with a two-digit year ("04/01/26") is looked
+    for with that year: its century is not on the value."""
     if match := _ISO_DATE.fullmatch(text.strip()):
         year, month, day = match.groups()
     elif match := _US_DATE.fullmatch(text.strip()):
@@ -261,10 +328,14 @@ def _date_forms(text: str) -> tuple[str, ...]:
     else:
         return ()
     month_n, day_n = int(month), int(day)
-    # Not the month as a word ("Aug 18, 2022"): a value with a word of three letters is also found as its words
-    # apart (appears_on), so "Aug", "18" and "2022" anywhere on a page would count as the date printed.
-    return tuple(dict.fromkeys((f"{month_n:02d}/{day_n:02d}/{year}", f"{month_n}/{day_n}/{year}",
-                                f"{year}-{month_n:02d}-{day_n:02d}", f"{month_n:02d}/{day_n:02d}/{year[2:]}")))
+    short = year[-2:]
+    numeric = [f"{month_n:02d}/{day_n:02d}/{year}", f"{month_n}/{day_n}/{year}"]
+    if len(year) == 4:
+        numeric += [f"{year}-{month_n:02d}-{day_n:02d}"]
+    numeric += [f"{month_n:02d}/{day_n:02d}/{short}", f"{month_n}/{day_n}/{short}"]
+    # A month with no name ("13/04/2026": day and month the other way round) is looked for only as written.
+    words = (MonthDate(month_n, day_n, year),) if month_n in _MONTH_WORDS and 1 <= day_n <= 31 else ()
+    return (*dict.fromkeys(numeric), *words)
 
 
 def printed_forms(envelope: Mapping[str, Any]) -> tuple[Any, ...]:
@@ -358,11 +429,27 @@ def _readings(figure: str) -> set[float]:
     return out
 
 
+#: A region MinerU left as a picture: a markdown image reference ("![](images/3f2a.jpg)"), or an HTML image.
+_IMAGE_BLOCK = re.compile(r"!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>", re.IGNORECASE)
+#: What MinerU's markdown holds that a page does not print: the HTML tags of a table (and the line breaks and
+#: emphasis inside its cells), and image references.
+_MARKUP = re.compile(r"</?(?:table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|br|p|span|div|b|i|u|strong|em"
+                     r"|sup|sub)\b[^>]*>|" + _IMAGE_BLOCK.pattern, re.IGNORECASE)
+
+
 class TolerantPage:
     """A page's text, prepared once for :func:`ground_tolerant`: normalised,
     its digit-holding words folded, and every figure as the numbers it may be."""
 
     def __init__(self, text: str | None) -> None:
+        #: Whether MinerU left a region of the page as a picture (an image reference in its markdown): the page's
+        #: text may not hold what that region prints (``serving.printed_values``).
+        self.has_image = bool(_IMAGE_BLOCK.search(text or ""))
+        # MinerU writes a table as HTML: its tags are not printed words. Left in, "<td>" stood between the two halves
+        # of a word the cell broke with a hyphen ("Organiza-</td>...<td>tion") and between a phrase's words in
+        # two cells, so a title the page prints was "printed nowhere" (review 2026-12-04). An image reference names
+        # a file, not a printed value.
+        text = _MARKUP.sub(" ", text or "")
         self.exact = PageText(text)
         #: The page's words in order, folded: a code is looked for as a run of them.
         self.sequence = [_fold(word) for word in self.exact.padded.split()]
@@ -375,10 +462,13 @@ class TolerantPage:
         #: "Form 5250" is not "$250".
         self.amounts: set[float] = set(self.exact.amounts)
         self.integers: set[float] = set(self.exact.integers)
-        for figure in _FIGURE.findall(_ocr_figures(text or "")):
+        self.whole: set[float] = set(self.exact.whole)
+        for figure in _FIGURE.findall(_ocr_figures(text)):
             body = figure.lstrip("$").strip()
             if not _MARKED.search(figure):
                 self.integers.add(float(re.sub(r"\D", "", body)))
+                if _WHOLE_NUMBER.fullmatch(body):
+                    self.whole.add(float(body))
                 continue
             self.amounts |= _readings(body)
             if not figure.startswith("$") and body.startswith("5") and body[1:2].isdigit():
@@ -469,9 +559,13 @@ def tolerant_pages(pages: Mapping[int, str | TolerantPage | None]) -> dict[int, 
 
 
 def _tolerantly_on(raw: Any, page: TolerantPage) -> bool:
+    if isinstance(raw, MonthDate):
+        # As printed, one phrase, no OCR misread forgiven: a month's letters folded to digits ("aug" read "au6")
+        # are never a date.
+        return raw.on(page.exact.padded)
     number = _number(raw)
     if number is not None:
-        return _figure_on(raw, number, page.amounts, page.integers)
+        return _figure_on(raw, number, page.amounts, page.integers, page.whole)
     if on_page(raw, page.exact):
         return True
     tokens = [[_fold(word) for word in token.split()] for token in _tokens(raw)]

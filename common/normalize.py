@@ -33,6 +33,7 @@ __all__ = [
     "normalize_entity_name",
     "normalize_value",
     "values_match",
+    "month_year",
 ]
 
 # Legal-form suffixes, stripped when comparing organisation names so
@@ -89,15 +90,25 @@ def normalize_text(value: Any) -> str | None:
 _STYLES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
 
 
+#: A clock time's AM/PM however it is dotted: "12:01 A.M.", "12:01 a.m", "12:01AM". Only after a digit, so a
+#: name's initials ("P.M. Smith") keep their letters apart as before.
+_MERIDIEM = re.compile(r"(\d)\s*([ap])\.?\s?m\b\.?")
+
+
 def compare_text(value: Any) -> str | None:
     """Text as the scorer compares it (:func:`values_match`): :func:`normalize_text`, with punctuation and quote and
     dash styles left out too - "Accounts Receivable." is "ACCOUNTS RECEIVABLE" (decision 2026-11-10, A2: the same
     words read right were counted wrong). Punctuation becomes a space, never nothing: "1.5" stays apart from "15",
-    "A-1" from "A1". Only the comparison: serving's merge and the row ids keep :func:`normalize_text`."""
+    "A-1" from "A1". Only the comparison: serving's merge and the row ids keep :func:`normalize_text`.
+
+    An underscore is punctuation too ("01_24" is "01/24"): the regex word class counts it as a letter, so it was
+    the one separator that still told two equal values apart. AM and PM compare however they are dotted
+    (decision 2026-12-04)."""
     base = normalize_text(value)
     if base is None:
         return None
-    return _WS.sub(" ", _PUNCT.sub(" ", base.translate(_STYLES))).strip() or None
+    base = _MERIDIEM.sub(r"\1 \2m", base.translate(_STYLES))
+    return _WS.sub(" ", _PUNCT.sub(" ", base).replace("_", " ")).strip() or None
 
 
 def normalize_date(value: Any) -> str | None:
@@ -363,6 +374,109 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+# --------------------------------------------------------------------------
+# Scoring-only readings (values_match). Serving, training targets and the audit
+# keep normalize_date / normalize_currency exactly as they are: these change
+# what the scorer counts as one value, never what is written.
+# --------------------------------------------------------------------------
+
+#: An amount as printed: digits with comma thousands and a decimal part. A space is not a thousands separator
+#: here: "1000000 2000000" is two limits, and US policies do not group digits with spaces.
+_AMOUNT = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+")
+
+
+def _amounts(value: Any) -> list[float]:
+    """Every amount a value prints, in order. A number is one amount."""
+    if _is_number(value):
+        return [float(value)]
+    out = []
+    for token in _AMOUNT.findall(str(value)):
+        try:
+            out.append(float(token.replace(",", "")))
+        except ValueError:
+            continue
+    return out
+
+
+def _two_amounts_differ(expected: Any, actual: Any) -> bool | None:
+    """``None`` unless one side prints more than one amount; then whether they differ.
+
+    :func:`normalize_currency` drops every character that is not a digit, so "$500 / $1,000" read as 5001000 and
+    matched "$5,001,000", and "1000000 2000000" matched "10000002000000": two limits scored as the one amount
+    their digits run into (decision 2026-12-04). Two values that print several amounts match only when they print
+    the same amounts in the same order.
+    """
+    left, right = _amounts(expected), _amounts(actual)
+    if len(left) < 2 and len(right) < 2:
+        return None
+    return len(left) != len(right) or any(abs(a - b) >= 0.005 for a, b in zip(left, right, strict=True))
+
+
+#: Month names written with a period or as "Sept": "Jan. 1, 2026", "Sept. 3, 2025".
+_MONTH_DOT = re.compile(r"\b(jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.", re.IGNORECASE)
+_ORDINAL = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\b", re.IGNORECASE)
+#: The month-name layouts again without the comma: "January 1 2026".
+_EXTRA_DATE_FORMATS = ("%B %d %Y", "%b %d %Y")
+#: A month and a year, as a form's edition prints them: "04/13", "4/2013", "01_24", "0413", "042013".
+_MONTH_YEAR = re.compile(r"^(\d{1,2})\s*[/\-._ ]?\s*(\d{4}|\d{2})$")
+_BIRTH_WORDS = frozenset({"birth", "dob"})
+
+
+def _full_year(two_digits: int) -> int:
+    """A two-digit year as :func:`normalize_date` reads one: this century unless past the horizon."""
+    year = 2000 + two_digits
+    return year - 100 if year > date.today().year + _TWO_DIGIT_YEAR_HORIZON else year
+
+
+def month_year(value: Any) -> tuple[int, int] | None:
+    """``(year, month)`` of a month-and-year value ("04/13", "4/2013", "0413"), or ``None``.
+
+    Editions print a month and a year and nothing else, so "04/13" and "04/2013" are one edition; read as dates
+    neither parsed, and the scorer compared them as text and counted them different. Shared with
+    ``evaluation.metrics.form_editions``, which pairs a form whose edition is written either way.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    match = _MONTH_YEAR.match(_WS.sub(" ", str(value)).strip())
+    if not match:
+        return None
+    month, year_text = int(match.group(1)), match.group(2)
+    if not 1 <= month <= 12:
+        return None
+    year = int(year_text) if len(year_text) == 4 else _full_year(int(year_text))
+    return year, month
+
+
+def _scored_date(value: Any, field_path: str | None) -> str | None:
+    """A date as the scorer compares it: :func:`normalize_date`, and what it does not read.
+
+    "Jan. 1, 2026" and "January 1st, 2026" are 01/01/2026. An edition's month and year compare as such
+    (:func:`month_year`). A date of birth written with a two-digit year is never in the future: "07/04/36" is
+    1936, where the shared reading (ten years ahead allowed, for policy terms) made it 2036.
+    """
+    iso = normalize_date(value)
+    if iso is None and isinstance(value, str):
+        cleaned = _ORDINAL.sub(r"\1", _MONTH_DOT.sub(lambda m: m.group(1)[:3], _WS.sub(" ", value).strip()))
+        iso = normalize_date(cleaned)
+        for fmt in _EXTRA_DATE_FORMATS if iso is None else ():
+            try:
+                iso = datetime.strptime(cleaned, fmt).date().isoformat()
+                break
+            except ValueError:
+                continue
+    leaf = _INDEX.sub("", (field_path or "").rsplit(".", 1)[-1]).casefold()
+    if iso is not None:
+        if (_BIRTH_WORDS & set(leaf.split("_")) and isinstance(value, str)
+                and re.search(r"(?<!\d)\d{2}\s*$", value) and int(iso[:4]) > date.today().year):
+            iso = f"{int(iso[:4]) - 100:04d}{iso[4:]}"
+        return iso
+    if "edition" in leaf:
+        found = month_year(value)
+        if found is not None:
+            return f"{found[0]:04d}-{found[1]:02d}"
+    return None
+
+
 def values_match(
     expected: Any,
     actual: Any,
@@ -400,10 +514,18 @@ def values_match(
         # 957.0 compared as text under a name the kinds above do not know (a
         # total, a year, a count) failed - a correct value scored as wrong.
         return abs(float(expected) - float(actual)) < 0.005
-    if (kind or (infer_field_kind(field_path) if field_path else "text")) == "text":
+    resolved = kind or (infer_field_kind(field_path) if field_path else "text")
+    if resolved == "text":
         return compare_text(expected) == compare_text(actual)
-    a = normalize_value(expected, field_path, kind)
-    b = normalize_value(actual, field_path, kind)
+    if resolved in ("currency", "number"):
+        differ = _two_amounts_differ(expected, actual)
+        if differ is not None:
+            return not differ
+    if resolved == "date":
+        a, b = _scored_date(expected, field_path), _scored_date(actual, field_path)
+    else:
+        a = normalize_value(expected, field_path, kind)
+        b = normalize_value(actual, field_path, kind)
     if a is None or b is None:
         # Unparseable under the chosen normalizer — fall back to text equality
         # rather than silently declaring a match.

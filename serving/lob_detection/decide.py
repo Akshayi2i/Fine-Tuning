@@ -758,10 +758,20 @@ def read_decided_package(decision: LobDecision, *, source_id: str, name: str | N
                 calibration=calibration, adapter=adapter, read_settings=read_settings, **extra)
 
 
-def package_output(read: Any, decision: LobDecision) -> dict[str, Any]:
+def package_output(read: Any, decision: LobDecision, *, source_id: str | None = None,
+                   model_version: str | None = None, mode: str | None = None) -> dict[str, Any]:
     """A package's served result: its merged canonical JSON, the decision, and the read's summary
     (``serving.package.package_merge.package_summary``: the map, each read's line, pages, model, flags and
-    error) - always held for review (``needs_review``), with every flag of the read and of the decision."""
+    error) - always held for review (``needs_review``), with every flag of the read and of the decision.
+
+    It carries every key a single line's output carries (``ExtractionResult.as_dict``), so a caller reads both
+    the same way, then its own ``needs_review`` and ``package``. What the caller knows is passed in: the
+    document's id, the model label the merged answer is filed under, the mode its pages were read in. A key
+    nothing measured for the merged package is null, never invented: ``schema_valid`` (the merge joins several
+    lines' schemas, and no one schema covers it; each part is checked against its own, ``package:part_invalid``),
+    ``overall_confidence``, ``fields`` and ``list_fields`` (calibrated per read, never for the merge) and
+    ``text_coverage`` (no full-text tier is built for a package). ``source_id`` is left out when not given: the
+    RunPod handler writes its own in front (``serving.vllm_entrypoint``), and a None here would replace it."""
     from serving.package.package_merge import FLAG_PART_NOT_MERGED, package_summary
 
     package_map = read.package_map
@@ -773,12 +783,23 @@ def package_output(read: Any, decision: LobDecision) -> dict[str, Any]:
                    | {_read_flag(flag, part_ids.get(part.line) if part.line else "common")
                       for part in read.parts for flag in part.flags})
     return {
+        **({"source_id": source_id} if source_id is not None else {}),
         "doc_type": "policy",
-        "extraction": read.extraction,
+        "model_version": model_version,
+        "mode": mode,
+        "schema_valid": None,
+        "overall_confidence": None,
         "line_of_business": {"lines": list(decision.package_lines), "source": decision.source,
                              "confidence": round(decision.confidence, 4), "candidates": [],
                              "hypothesis_agreed": None},
+        "extraction": read.extraction,
+        "fields": None,
+        "list_fields": None,
+        # The pages the reads were shown, each once: the common read's and every part's.
+        "pages_used": sorted({int(page) for part in read.parts for page in part.pages}),
         "review_flags": flags,
+        "route": {"lob_source": decision.source, "lob_detection": decision.summary(), "package_read": True},
+        "text_coverage": None,
         "needs_review": True,
         "package": {
             **package_summary(read),
@@ -796,7 +817,6 @@ def package_output(read: Any, decision: LobDecision) -> dict[str, Any]:
                                 "schema_key": part.schema_key, "extraction": part.extraction}
                                for part in read.parts if FLAG_PART_NOT_MERGED in part.flags],
         },
-        "route": {"lob_source": decision.source, "lob_detection": decision.summary(), "package_read": True},
     }
 
 

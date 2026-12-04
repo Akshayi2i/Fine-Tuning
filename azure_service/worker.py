@@ -577,7 +577,9 @@ class Worker:
                       package_adapter=adapter_model.tag if uses_adapter else None)
         record["timings_s"].update(package=round(time.perf_counter() - started, 2),
                                    total=round(now - record["submitted"], 2))
-        output = package_output(read, decision)
+        # The keys of a single line's output, filled with what this job knows (its id, the model the merged
+        # answer is filed under, its pages read image_only).
+        output = package_output(read, decision, source_id=job_id, model_version=record["model"], mode="image_only")
         self._assert_current(record, lease)
         self.store.write_result(tenant, job_id, {**self._result({**record, "status": "done"}, None, final=True),
                                                  "output": output})

@@ -190,13 +190,16 @@ def test_enum_and_schema_spellings_are_one_line():
 
 
 def test_the_known_lines_are_the_canonical_policy_schemas_on_disk():
-    from common.schemas import _CANONICAL_NOT_REGISTERED, CANONICAL_DIR
+    from common.schemas import _CANONICAL_NOT_REGISTERED, CANONICAL_DIR, LOB_SCHEMA_ALIASES
 
-    # classic_auto.json is on disk but read as personal auto, so it is no line.
+    # classic_auto.json is on disk but read as personal auto, so it is no line;
+    # statutory_disability.json likewise, read as health (fix A1, 2026-12-04).
     on_disk = {p.stem for p in CANONICAL_DIR.glob("*.json")
-               if not p.stem.startswith("_") and p.stem not in _CANONICAL_NOT_REGISTERED}
+               if not p.stem.startswith("_") and p.stem not in _CANONICAL_NOT_REGISTERED
+               and p.stem not in LOB_SCHEMA_ALIASES}
     assert known_lines() == on_disk
     assert "classic_auto" not in known_lines()
+    assert "statutory_disability" not in known_lines()
 
 
 def test_every_l1_code_the_map_names_a_schema_for_is_a_line_here_or_a_known_gap():

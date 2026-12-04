@@ -63,7 +63,10 @@ _FAST_GROUP_TEMPLATE = "fast/group.jinja"
 #: does not read it.
 #: 2 (2026-11-24): meanings say `r`/`v`, not `raw`/`parsed` (P3); the image-only page
 #: sentence (P4); the read-elsewhere exception (P1); code meanings (P2).
-FAST_LAYOUT_VERSION = "2"
+#: 3 (2026-12-04): the system message says an application is no source of forms or
+#: coverages; the field list's form_refs, coverage premium, edition and money meanings
+#: say what the golds write.
+FAST_LAYOUT_VERSION = "3"
 
 #: How the document type is named to the model in prose.
 _DOC_TYPE_LABELS: dict[str, str] = {
@@ -766,10 +769,37 @@ def prompt_input_files() -> list[Path]:
     )
 
 
+def python_prompt_text() -> dict[str, Any]:
+    """Prompt text written in Python rather than in a prompt file, so
+    :func:`prompt_input_files` does not see it: editing one of these changed what
+    the model is shown and left the hash as it was. Each is folded into
+    :func:`prompt_hash` by value.
+
+    The page marker, the blank-page text and the context heading are in every
+    profile's requests; the field list's meaning cut, its key renames and the group
+    block's separator only in the fast profile's, so - like its templates - they
+    stay out of the standard hash."""
+    from common.config import fast_profile
+    from contracts.page_text import EMPTY_PAGE_TEXT, PAGE_MARKER
+
+    text: dict[str, Any] = {
+        "PAGE_MARKER": PAGE_MARKER,
+        "EMPTY_PAGE_TEXT": EMPTY_PAGE_TEXT,
+        "HINT_HEADER": HINT_HEADER,
+    }
+    if fast_profile():
+        text.update({
+            "GROUP_BLOCK_SEPARATOR": GROUP_BLOCK_SEPARATOR,
+            "SHORT_MEANING_CHARS": SHORT_MEANING_CHARS,
+            "_COMPACT_WORDS": [list(pair) for pair in _COMPACT_WORDS],
+        })
+    return text
+
+
 def prompt_hash() -> str:
     """SHA-256 over :func:`prompt_input_files`, each keyed by its repo path,
-    and - under a format profile other than standard - its identity
-    (:func:`format_identity`)."""
+    the prompt text written in Python (:func:`python_prompt_text`), and - under
+    a format profile other than standard - its identity (:func:`format_identity`)."""
     import hashlib
 
     root = PROMPT_DIR.parent
@@ -784,6 +814,8 @@ def prompt_hash() -> str:
         # when it exists), so a checkout without it must hash a no-meanings state, not raise FileNotFoundError.
         content = path.read_bytes() if path.exists() else b""
         digest.update(content.replace(b"\r\n", b"\n"))
+    digest.update(b"python_prompt_text\0")
+    digest.update(json.dumps(python_prompt_text(), sort_keys=True).encode())
     identity = format_identity()
     if identity is not None:
         digest.update(b"format_profile\0")

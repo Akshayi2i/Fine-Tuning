@@ -62,6 +62,77 @@ FORM_OVERHEAD = 64 * 1024
 #: Content types taken as the PDF itself.
 PDF_TYPES = ("application/pdf", "application/octet-stream", "")
 
+_NULLABLE_STRING: dict[str, Any] = {"type": ["string", "null"]}
+
+#: The result's keys (``worker.Worker._result``), published in the contract: the route answers a stored JSON
+#: (a ``JSONResponse``), so FastAPI could only describe it as ``{}`` and callers had nothing to build against.
+RESULT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["job_id", "status", "final", "full_text", "model", "release", "route", "calibration", "lob",
+                 "pages", "fields_verified", "timings_s", "pins", "output"],
+    "properties": {
+        "job_id": {"type": "string", "description": "The job's id, as the POST answered it."},
+        "status": {"type": "string", "enum": ["fields_ready", "done"],
+                   "description": "fields_ready: the checked fields, the full text still to come; done: final."},
+        "final": {"type": "boolean", "description": "True once nothing more will be added (status done)."},
+        "full_text": {"type": "boolean", "description": "Whether MinerU's text of every page has been added."},
+        "model": {**_NULLABLE_STRING, "description": "The model the answer is filed under: a release's adapter "
+                                                     "or the base model."},
+        "release": {**_NULLABLE_STRING, "description": "The release read with; null for the base model."},
+        "route": {**_NULLABLE_STRING, "description": "How the job was routed: release, base_model_fallback, or "
+                                                     "package_read."},
+        "calibration": {**_NULLABLE_STRING, "description": "release: the release's calibrated confidence; "
+                                                           "identity: raw model confidence."},
+        "lob": {"type": ["string", "array", "null"], "items": {"type": "string"},
+                "description": "The line of business sent (several for a package); null when it was detected."},
+        "pages": {"type": ["integer", "null"], "description": "The PDF's page count."},
+        "fields_verified": {"type": ["boolean", "null"],
+                            "description": "Whether the fields were checked against the text of the pages they "
+                                           "cite before they were served."},
+        "timings_s": {"type": "object", "additionalProperties": True,
+                      "description": "Seconds per stage (render, model, fields, ocr, full_text, total ...)."},
+        "pins": {"type": "object", "additionalProperties": True,
+                 "description": "What it was read with: base_model, release, prompt_hash, window_plan, "
+                                "format_profile, ocr_version, ocr_tier, calibration, schema_version."},
+        "output": {
+            "type": ["object", "null"],
+            "description": "The extraction: the same keys for one line (ExtractionResult.as_dict) and for a "
+                           "package, which adds needs_review and package; a package's schema_valid, "
+                           "overall_confidence, fields, list_fields and text_coverage are null (not measured "
+                           "for the merged answer).",
+            "properties": {
+                "source_id": {"type": "string", "description": "The job's id."},
+                "doc_type": {"type": "string", "description": "policy."},
+                "model_version": {**_NULLABLE_STRING, "description": "The model label the answer was read with."},
+                "mode": {**_NULLABLE_STRING, "description": "How the pages were shown to the model (image_only)."},
+                "schema_valid": {"type": ["boolean", "null"],
+                                 "description": "Whether the extraction passes the line's schema."},
+                "overall_confidence": {"type": ["number", "null"], "description": "The document's confidence."},
+                "line_of_business": {"type": ["object", "null"], "description": "The line read, and who decided it."},
+                "extraction": {"type": "object", "description": "The canonical JSON: every key of the line's "
+                                                                "schema, null where nothing was printed."},
+                "fields": {"type": ["object", "null"], "description": "Each field's value and confidence."},
+                "list_fields": {"type": ["object", "null"], "description": "Each table's rows and completeness."},
+                "pages_used": {"type": "array", "items": {"type": "integer"},
+                               "description": "The pages the model was shown."},
+                "review_flags": {"type": "array", "items": {"type": "string"},
+                                 "description": "Every reason a person should check the answer."},
+                "route": {"type": "object", "description": "How the read was routed (adapter, line source ...)."},
+                "text_coverage": {"type": ["number", "null"],
+                                  "description": "The share of the page text's words found in the answer."},
+                "needs_review": {"type": "boolean", "description": "Packages: always true."},
+                "package": {"type": "object", "description": "Packages: the map, each part's read, the adapter's "
+                                                             "comparison answers and any part not merged."},
+            },
+        },
+        "lob_detection": {"type": "object",
+                          "description": "Only when the line was not simply the caller's: how it was decided "
+                                         "(detected, cross-checked, a package) and its flags."},
+        "needs_review": {"type": "boolean",
+                         "description": "Only beside lob_detection: true when the job is held for a person."},
+    },
+}
+
 
 class Refused(HTTPException):
     """A request refused with a reason the caller is told."""
@@ -284,7 +355,9 @@ def create_app(settings: Settings, store: JobStore, queue: JobQueue) -> FastAPI:
             raise Refused(404, "no such job")
         return public_view(record)
 
-    @app.get("/v1/extractions/{job_id}/result")
+    @app.get("/v1/extractions/{job_id}/result", responses={200: {
+        "description": "The result: the checked fields at fields_ready, the final one at done.",
+        "content": {"application/json": {"schema": RESULT_SCHEMA}}}})
     async def result(job_id: str, tenant: str = Depends(tenant_of)) -> JSONResponse:
         record = await run_in_threadpool(store.read_status, tenant, job_id)
         if record is None:

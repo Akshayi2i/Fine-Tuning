@@ -353,11 +353,11 @@ def agreement(first: Any, second: Any, lob: str) -> tuple[float, float] | None:
     """How alike two served answers to one document are: ``(share of fields
     equal, fields compared)``, or None when neither wrote a field - the golden
     eval's ``run_to_run_agreement``, on the answers as it scores them."""
-    from common.lob import merge_line
+    from common.lob import schema_line
     from evaluation.run_eval import _is_common_model_document, _scored_view, run_to_run_agreement
 
     common_model = _is_common_model_document("policy", {"lob": lob})
-    line = merge_line(lob) if common_model else None
+    line = schema_line(lob) if common_model else None
     selectors = ("policy", None, lob)
     return run_to_run_agreement(_scored_view(first or {}, selectors, line, common_model),
                                 _scored_view(second or {}, selectors, line, common_model),
@@ -536,7 +536,13 @@ def main(argv: list[str] | None = None) -> int:
                                 max_concurrency=args.concurrency, images=args.images, links=links,
                                 gray_pages=not args.color_pages, stop_repeats=not args.no_repeat_stop)
     client = BlobClient(backend=InMemoryBackend(), container="main", raw_container="raw")
+    import dataclasses
+
+    # Filed under the name vLLM serves it as (base, policy-v4): load_model applies a label only with an
+    # adapter folder, so a served v4 reported itself as "base" (the pods carried a hand edit for this).
     model = load_model("base", client, backend_impl=backend, label=backend.model)
+    if dataclasses.is_dataclass(model) and getattr(model, "tag", None) != backend.model:
+        model = dataclasses.replace(model, tag=backend.model)
     reader = ServedOcr(args.mineru_url, args.mineru_token or args.token, tier=args.tier,
                        ocr_mode=args.ocr_mode, ocr_parts=args.ocr_parts, render_workers=args.render_workers,
                        expected_version=None if args.any_mineru else pin["version"])

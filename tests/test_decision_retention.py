@@ -488,7 +488,8 @@ def test_the_default_flag_kinds_are_kinds_serving_emits_and_no_document_level_on
     emitted = {
         "low_confidence", "no_confidence",                         # serving.pipeline, calibration.apply_calibration
         conventions.NOT_PRINTED_FLAG, conventions.LIKELY_MISSED_FLAG, printed_values.REMOVED_FLAG,
-        printed_values.UNREAD_PAGE_FLAG, printed_values.LINK_REMOVED_FLAG, value_flags.OFF_CITED_PAGE_FLAG,
+        printed_values.UNREAD_PAGE_FLAG, printed_values.IMAGE_REGION_FLAG,  # kept unchecked: a person looks
+        printed_values.LINK_REMOVED_FLAG, value_flags.OFF_CITED_PAGE_FLAG,
         value_flags.ROLE_MISMATCH_FLAG, value_flags.NEAR_TIE_FLAG, value_flags.PARSED_MISMATCH_FLAG,
         ROW_MISMATCH_SUFFIX.lstrip(":"), pipeline.WINDOW_FAILED_FLAG,  # data that may be missing
         pipeline.UNKNOWN_KEY_FLAG, *CONSISTENCY_FLAGS,       # a key the schema lacks; values that cannot all be true

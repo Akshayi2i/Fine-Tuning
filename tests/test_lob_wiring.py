@@ -481,5 +481,5 @@ def test_a_server_package_is_read_part_by_part(extract_server, monkeypatch):
     assert job.status == "done", job.error
     assert job.summary["package_read"] is True and job.summary["needs_review"] is True
     assert hooks.calls["read"]["model"] is service.model and hooks.calls["read"]["modality_mode"] == "ocr_plus_image"
-    stored = json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    stored = json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
     assert stored["package"]["map"]["lines"] == ["gl", "property"] and "lob:package" in stored["review_flags"]

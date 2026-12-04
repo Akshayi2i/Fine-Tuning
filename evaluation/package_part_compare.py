@@ -24,8 +24,9 @@ line-item tables whose rows the merge tags with their part (:func:`compared_tabl
   had none counts as the common read's (the merge notes, copied to the Notes, say which).
 
 **Scoring is the gate's.** Each side goes through ``evaluation.run_eval._scored_view`` (system fields out,
-narrowed to the line's schema, ids compared by what they name) and
-``score_fields(*core_for_scoring(...), skip_lists=False)``; a value that fails is classed as the gate's error
+narrowed to the line's schema, ids compared by what they name), forms written two ways aligned as the gate
+aligns them, and ``score_fields(*core_for_scoring(...), skip_lists=False)``
+(``evaluation.metrics.field_accuracy.score_as_gate``); a value that fails is classed as the gate's error
 tally classes it (``training.vit_gate.classify_error``): ``missing`` (nothing written), ``invented`` (a value
 where the reviewed gold has none and holds it nowhere else), else ``wrong``. Accuracy is right / values scored,
 the gate's field match.
@@ -542,28 +543,34 @@ def compare_reads(base: dict[str, Any], adapter: dict[str, Any], gold: dict[str,
 
 def _view(doc: Any, line: str) -> Any:
     """``doc`` as the gate scores a read of ``line`` (``run_eval._scored_view``)."""
-    from common.lob import merge_line
+    from common.lob import schema_line
     from evaluation.run_eval import _scored_view
 
     common_model = _is_common_model(line)
-    return _scored_view(doc or {}, ("policy", None, line), merge_line(line) if common_model else None, common_model)
+    return _scored_view(doc or {}, ("policy", None, line), schema_line(line) if common_model else None, common_model)
 
 
 def _scored(expected: Any, got: Any, line: str, *, mark: bool) -> list[tuple[str, str, Any, str]]:
-    """``(join key, display name, FieldResult, verdict)`` per value the gate scores: ``score_fields`` over
-    ``core_for_scoring`` for a common-model line (rows paired by identity), plain ``score_fields`` otherwise.
-    ``mark``: name a row no expected row paired with ``not reviewed``."""
-    from common.lob import merge_line
-    from evaluation.metrics.common_model import core_for_scoring
-    from evaluation.metrics.field_accuracy import score_fields
+    """``(join key, display name, FieldResult, verdict)`` per value the gate scores (``score_as_gate``: forms
+    written two ways aligned, then ``score_fields`` over ``core_for_scoring`` for a common-model line, plain
+    ``score_fields`` otherwise). ``mark``: name a row no expected row paired with ``not reviewed``."""
+    from common.lob import schema_line
 
-    if _is_common_model(line):
-        expected_aligned, got_aligned = core_for_scoring(expected, got, merge_line(line))
-        names = _row_names(expected_aligned, got_aligned, mark)
-        report = score_fields(expected_aligned, got_aligned, skip_lists=False)
-        all_expected = expected_aligned
-    else:
-        names, report, all_expected = {}, score_fields(expected, got), expected
+    common_model = _is_common_model(line)
+    return scored_fields(expected, got, common_model=common_model, line=schema_line(line) if common_model else None,
+                         mark=mark)
+
+
+def scored_fields(expected: Any, got: Any, *, common_model: bool, line: Any,
+                  mark: bool) -> list[tuple[str, str, Any, str]]:
+    """:func:`_scored` for two scored views (``run_eval._scored_view``) of any document: each value's join key,
+    display name, ``FieldResult`` and verdict, the results exactly the gate's (``score_as_gate``). Before, the
+    edition alignment the gate makes was skipped here, so a form whose label held its edition in the number
+    scored as a missed row and an invented one. Shared with ``testing.comparison``."""
+    from evaluation.metrics.field_accuracy import score_as_gate
+
+    all_expected, got_aligned, report = score_as_gate(expected, got, common_model=common_model, line=line)
+    names = _row_names(all_expected, got_aligned, mark) if common_model else {}
     out = []
     for result in report.results:
         join, display = _translate(result.field_path, names)

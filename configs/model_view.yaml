@@ -44,15 +44,36 @@ descriptions:
   carrier.claims_notice_recipient: Department or person claims are noticed to, as printed.
   document.title: Document title as printed, e.g. 'Policy Declarations'.
   policy.policy_type: Product, program or policy form name as printed.
+  # The money kind's text is shown with every money field, and only Coverage and
+  # Charge entries hold an `included` field: the client's text pointed every
+  # money field (a form's premium, a limit) at a field its entry does not have.
+  MoneyValue: >-
+    An amount of money. `parsed` is a number, or null when the printed wording is
+    not an amount ('Included', 'Not Covered'). Where the entry has an `included`
+    field, whether it applies is recorded there.
   Form.form_number: Form number as printed.
+  # The golds write `parsed` as MM/YY (contracts/label_rules.parse_form_editions,
+  # the schema's fideon:code_parsed); "as printed" taught the model to copy the print.
+  Form.edition_date: >-
+    Edition date of the form. `parsed` is its month and year as MM/YY ('05 11'
+    -> '05/11'), or null when no month and year is printed.
   Form.sequence: Sequence or item number printed after the form number, as printed.
   Deductible.percentage_basis: What the percentage is of, as printed (e.g. a named coverage's limit).
   RatingExposure.exposure_qualifier: Qualifier printed with the rating basis, as printed (whose payroll or which receipts it counts).
   RatingExposure.schedule_number: Schedule number the classification is printed under, as printed.
   Building.cause_of_loss: Causes of loss form or basis for the building, as printed (e.g. 'Special', 'Basic').
+  # Written as the golds write them (label_rules R2, strip_form_ref_editions):
+  # the forms list's own form_number, its edition left out - as the client's
+  # text says. "Exactly as printed" taught the model to keep the edition.
   Coverage.form_refs: >-
-    Form numbers printed with this coverage that grant or modify it. Printed
-    values: each exactly as printed, as a plain string.
+    Form numbers printed with this coverage that grant or modify it, each as a
+    plain string written as the forms list's form_number, without its edition
+    date.
+  # As the golds do (label_rules R3, clear_premiums_without_amount): a word in
+  # place of a coverage's premium is left out, not written with a null amount.
+  Coverage.premium: >-
+    Premium for the coverage. Left out when no amount is printed for it, only a
+    word such as 'Included', 'Incl.', 'N/A' or 'Not Covered'.
   Coverage.coverage_code: >-
     What the coverage covers, as one of the listed codes. Policy comparison
     aligns coverages by it.

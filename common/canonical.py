@@ -602,22 +602,30 @@ def schema_label(
 def _parts_as_line(
     label: dict[str, Any], doc_type: str, acord_form: str | None, lob: str | list[str] | None,
 ) -> dict[str, Any]:
-    """``label`` with each ``lob_parts[].lob`` that ``merge_line`` reads as the
+    """``label`` with each ``lob_parts[].lob`` that ``schema_line`` reads as the
     schema's line written as that line; a copy when one is rewritten. A part
-    of another line is left as it is (training refuses such a label)."""
-    from common.lob import merge_line
+    of another line is left as it is (training refuses such a label).
+
+    On ``_fallback.json`` - the schema of several lines, and of a package's
+    common read - every part is written in the spelling its model view holds
+    it to (``cgl`` is ``gl``, ``cpkge`` is ``commercial_package``): training
+    and scoring both start here, so they spell a part's line alike."""
+    from common.lob import schema_line
     from common.schemas import line_of_key, schema_key
 
     parts = label.get("lob_parts")
     if not isinstance(parts, list):
         return label
     line = line_of_key(schema_key(doc_type, acord_form, lob))
-    if line is None:
-        return label                 # the fallback: no line to own a part
 
     def own(part: Any) -> Any:
         name = part.get("lob") if isinstance(part, dict) else None
-        if not isinstance(name, str) or name == line or merge_line(name.strip().lower()) != line:
+        if not isinstance(name, str):
+            return part
+        spelled = str(schema_line(name.strip().lower()))
+        if line is None:
+            return part if spelled == name else {**part, "lob": spelled}
+        if name == line or spelled != line:
             return part
         return {**part, "lob": line}
 

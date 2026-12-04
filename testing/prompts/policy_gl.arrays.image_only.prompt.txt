@@ -78,6 +78,7 @@ A policy states coverage that is in force. It is a layered document, and the lay
 - Within a coverage row, the amount insured, the amount the insured bears before cover responds, and the amount charged for that coverage are three distinct figures sitting side by side. They are the most commonly transposed values on the document - read each from its own column and use the image to confirm which column it is.
 - A coverage listed with no figures is still a row.
 - Where a coverage is shown separately for each location or vehicle, each is its own coverage entry, applying to that unit.
+- An application attached to the policy is not a source of forms or coverages: never list a form or a coverage that only the application prints.
 - Each coverage is one entry of the coverage list. Its limits, sublimits and its own deductibles sit inside that entry and nowhere else. A limit stated as several figures is several limit entries of one coverage.
 - Give each coverage the code, from the codes listed, whose meaning matches what the coverage covers. Choose by meaning, not by the printed name; the printed name is recorded as printed in its own field. If none of the listed codes matches a coverage, do not choose the nearest one: record the coverage under the additional fields instead.
 - Number the entries that carry an identifier from 1, in document order, in the pattern the field list sets for that identifier.
@@ -107,10 +108,10 @@ Coverage
   included: included - Whether the coverage is included, excluded or not purchased.
   limits: [Limit] - Limits of the coverage.
   deductibles: [Deductible] - Deductibles that apply to this coverage only.
-  premium: money - Premium for the coverage.
+  premium: money - Premium for the coverage. Left out when no amount is printed for it, only a word such as 'Included', 'Incl.', 'N/A' or 'Not Covered'.
   valuation: valuation - Valuation basis.
   coinsurance_percent: percent - Coinsurance percentage that applies to the coverage.
-  form_refs: [string] - Form numbers printed with this coverage that grant or modify it. Printed values: each exactly as printed, as a plain string.
+  form_refs: [string] - Form numbers printed with this coverage that grant or modify it, each as a plain string written as the forms list's form_number, without its edition date.
   covered_auto_symbols: [text] - ISO covered-auto symbols printed against the coverage (1, 2, 7, 8, 9...). Business auto, garage, truckers and package auto parts.
   waiting_period: text - Waiting period or time deductible of the coverage, as printed ('72 hours').
   period_of_restoration: text - Period of restoration or maximum duration of the coverage, as printed ('12 months').
@@ -190,7 +191,7 @@ Address - Postal address.
 Written as `{"r", "v", "p"}`; what `v` holds:
 text: string/number/boolean
 included: one of included|excluded|not_purchased - Whether the coverage applies under this policy. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
-money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'); whether the coverage applies is recorded in `included`.
+money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'). Where the entry has an `included` field, whether it applies is recorded there.
 valuation: one of replacement_cost|actual_cash_value|agreed_value|stated_amount|other - Valuation basis. `r` is the printed wording; `v` is the normalised value, or null when the printed wording maps to none of them.
 percent: number - A percentage. `v` is a number: 5% -> 5.
 date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').

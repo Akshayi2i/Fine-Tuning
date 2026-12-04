@@ -32,6 +32,26 @@ def _value(parsed, page=1) -> dict:
             "confidence": {"score": 0.9, "source": "vlm"}, "page_ref": [page], "flagged": True}
 
 
+def _gate_tally(report: dict, lob) -> list[int]:
+    """The report's correct / wrong / missed / invented over the fields the gate scores as values - what
+    ``compare`` counts for a common-model line since it scores as the gate does (decision 2026-12-04): without the
+    overflow (``additional_fields``, scored on its own) and the links (``applies_to``, ``location_ref`` ...,
+    scored by reference accuracy), which the report still lists and grades."""
+    from common.schema_sections import references
+    from testing.comparison import _is_common_model
+
+    common_model = _is_common_model("policy", lob)
+    links = set(references(lob)) if common_model else set()
+
+    def gate_scores(path: str, entry: dict) -> bool:
+        # A self-contained line's comparison is unchanged: every field the report grades.
+        name = entry.get("field", path)
+        return not common_model or not (name.startswith("additional_fields") or name.rsplit(".", 1)[-1] in links)
+
+    results = [entry.get("result") for path, entry in report["fields"].items() if gate_scores(path, entry)]
+    return [results.count(name) for name in ("correct", "wrong", "missed", "invented")]
+
+
 def _cell(report: dict, field_name: str) -> dict:
     """The first table cell of a schema field."""
     return next(entry for entry in report["fields"].values() if entry.get("field") == field_name)
@@ -116,10 +136,9 @@ def test_the_counts_are_the_comparisons(gold):
     answer["carrier"]["name"] = _value("Other Mutual")
     answer["coverages"] = answer["coverages"][:1]
     served = _served(answer)
-    tally = field_report(served, gold, lob="homeowners")["summary"]["by_result"]
+    report = field_report(served, gold, lob="homeowners")
     adapter = compare(gold, {}, served, lob="homeowners").adapter
-    assert [tally.get(name, 0) for name in ("correct", "wrong", "missed", "invented")] == [
-        adapter.correct, adapter.wrong, adapter.missed, adapter.invented]
+    assert _gate_tally(report, "homeowners") == [adapter.correct, adapter.wrong, adapter.missed, adapter.invented]
 
 
 # --------------------------------------------------------------------------
@@ -183,8 +202,7 @@ def test_every_document_type_lists_every_field_and_grades_a_perfect_answer_corre
     tally = report["summary"]["by_result"]
     assert not any(tally.get(name) for name in ("wrong", "missed", "invented")), tally
     adapter = compare(answer, {}, answer, doc_type=doc_type, acord_form=acord_form, lob=lob).adapter
-    assert [tally.get(name, 0) for name in ("correct", "wrong", "missed", "invented")] == [
-        adapter.correct, adapter.wrong, adapter.missed, adapter.invented]
+    assert _gate_tally(report, lob) == [adapter.correct, adapter.wrong, adapter.missed, adapter.invented]
 
 
 def test_a_field_the_model_is_never_asked_for_is_listed_but_not_graded(gold):

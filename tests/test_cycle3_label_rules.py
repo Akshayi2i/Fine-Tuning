@@ -291,18 +291,18 @@ def test_a_whole_amount_is_written_whole_and_a_decimal_kept():
     assert [kind for kind, _ in notes] == ["whole number written whole"] * 2
 
 
-def test_a_set_value_in_capitals_is_written_in_title_case_and_raw_kept():
+def test_a_value_in_capitals_keeps_its_capitals():
+    """Title case was dropped on 2026-12-04: the model is shown these fields as text and told never to change
+    capitals (tests/test_fix_b4_prompt_gold_alignment.py)."""
     from data_pipeline.ingestion.label_rules import normalise_value_shapes
 
     def insured(value):
         return {"named_insured": {"entity_type": {"raw": value, "parsed": value, "page_ref": [1]}}}
 
-    for printed, expected in [("CORPORATION", "Corporation"), ("LIMITED LIABILITY COMPANY", "Limited Liability Company"),
-                              ("LLC", "LLC"), ("Individual", "Individual"), ("JOINT VENTURE OR PARTNERSHIP",
-                                                                           "Joint Venture or Partnership")]:
+    for printed in ("CORPORATION", "LIMITED LIABILITY COMPANY", "LLC", "Individual", "JOINT VENTURE OR PARTNERSHIP"):
         gold = insured(printed)
-        normalise_value_shapes(gold)
-        assert gold["named_insured"]["entity_type"]["parsed"] == expected, printed
+        assert normalise_value_shapes(gold) == []
+        assert gold["named_insured"]["entity_type"]["parsed"] == printed
         assert gold["named_insured"]["entity_type"]["raw"] == printed
     listed = {"carrier": {"admitted_status": {"raw": "Surplus Lines", "parsed": "surplus_lines", "page_ref": [1]}},
               "named_insured": {"mailing_address": {"state": {"raw": "NY", "parsed": "NY", "page_ref": [1]}}}}

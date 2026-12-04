@@ -101,7 +101,7 @@ def test_a_job_is_read_by_the_serving_pipeline_and_timed(tmp_path, model):
     assert summary["windows_planned"] >= 3 and summary["model_calls"] >= 1
     assert set(summary["timings_s"]) == {"ocr", "model", "generation", "calls", "total", "queued"}
     assert summary["text_coverage"] == 1.0 and summary["extracted"]["text_sections"] >= 1
-    stored = json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    stored = json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
     assert stored["extraction"]["policy"]["policy_number"]["raw"] == "PA-1"
     # The document and its pages are gone; the result stays.
     assert not (tmp_path / job.id / "document.pdf").exists() and not (tmp_path / job.id / "pages").exists()
@@ -154,7 +154,7 @@ def test_a_fields_first_job_serves_its_fields_then_adds_the_full_text(tmp_path, 
     job = service.submit(PDF, name="scan.pdf", lob="personal_auto")
     service.run(job)
     assert job.status == "fields_ready" and job.fields_s is not None, job.error
-    fields = json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    fields = json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
     assert fields["extraction"]["policy"]["policy_number"]["raw"] == "PA-1"
     assert fields["extraction"].get("text_sections") is None and fields["text_coverage"] is None
     assert fields["review_flag_kinds"]["text_sections:no_page_text"] == 1
@@ -165,7 +165,7 @@ def test_a_fields_first_job_serves_its_fields_then_adds_the_full_text(tmp_path, 
     service.add_text(job)                                   # the second worker's turn
     assert job.status == "done" and job.error is None and reader.gated == 1
     assert reader.asked[-1] == [2, 3]                       # the cited page is not read again
-    done = json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    done = json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
     assert done["extraction"]["text_sections"] and done["text_coverage"] == 1.0
     assert "text_sections:no_page_text" not in done["review_flag_kinds"]
     assert {"render", "model", "fields", "ocr", "full_text", "total"} <= set(done["timings_s"])
@@ -188,9 +188,9 @@ def _fields_then_final(tmp_path, model, reader=None):
                              default_mode="fields_first")
     job = service.submit(PDF, name="scan.pdf", lob="personal_auto")
     service.run(job)
-    served = json.loads(service.result_path(job).read_text(encoding="utf-8")) if job.status == "fields_ready" else None
+    served = json.loads(service.full_result_path(job).read_text(encoding="utf-8")) if job.status == "fields_ready" else None
     service.add_text(job)
-    return job, served, json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    return job, served, json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
 
 
 def _flags(result):
@@ -451,7 +451,7 @@ def test_a_fields_first_job_reads_a_line_with_no_schema_against_the_fallback_whe
     job = service.submit(PDF, name="scan.pdf", lob="underwater_basket_weaving", allow_lob_fallback=True)
     service.run(job)
     assert job.status == "fields_ready", job.error
-    fields = json.loads(service.result_path(job).read_text(encoding="utf-8"))
+    fields = json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
     assert fields["review_flag_kinds"].get("route:lob_fallback_used") == 1
     service.add_text(job)
     assert job.status == "done" and job.error is None
@@ -469,3 +469,81 @@ def test_the_lines_read_against_the_fallback_need_no_flag(tmp_path, model, sent,
     assert job.lob == line and not job.allow_lob_fallback
     service.run(job)
     assert job.status == "done", job.error
+
+
+# --------------------------------------------------------------------------
+# The result: the job summary and the extraction only (user, 2026-12-04)
+# --------------------------------------------------------------------------
+
+
+def test_the_result_holds_the_job_summary_and_the_extraction_only(server, tmp_path):
+    from testing.extract_server import RESULT_KEYS
+
+    base, service = server
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(PDF)
+    posted = extract_client.submit(base, "secret-token", pdf, "personal_auto", "ocr_plus_image")
+    extract_client.wait(base, "secret-token", [posted["job"]], poll_s=0.05)
+    result = extract_client.call(f"{base}/jobs/{posted['job']}/result", "secret-token")
+    # The extraction, then every review flag at the bottom (user, 2026-12-04).
+    assert list(result)[-2:] == ["extraction", "review_flags"]
+    assert result["extraction"]["policy"]["policy_number"]["raw"] == "PA-1"
+    assert set(result) - {"extraction", "review_flags"} <= set(RESULT_KEYS) | {"read_as", "lob_detection",
+                                                                               "needs_review"}
+    for diagnostic in ("windows", "window_stats", "review_flags_all", "review_flag_kinds",
+                       "schema_valid", "text_coverage", "overall_confidence", "extracted"):
+        assert diagnostic not in result
+    assert result["job"] == posted["job"] and result["lob"] == "personal_auto" and "timings_s" in result
+    # The diagnostics are kept: asked for, and on the pod's disk beside the result.
+    full = extract_client.call(f"{base}/jobs/{posted['job']}/result?view=full", "secret-token")
+    assert {"window_stats", "review_flags_all", "windows", "extraction"} <= set(full)
+    job = service.job(posted["job"])
+    assert json.loads(service.full_result_path(job).read_text(encoding="utf-8"))["window_stats"] == full["window_stats"]
+    assert result["review_flags"] == full["review_flags_all"] and isinstance(result["review_flags"], list)
+    assert json.loads(service.result_path(job).read_text(encoding="utf-8")) == result
+
+
+def test_a_detected_or_held_job_keeps_its_review_marks_in_the_slim_result():
+    from testing.extract_server import slim_result
+
+    full = {"job": "j1", "lob": None, "read_as": "gl", "needs_review": True, "lob_detection": {"source": "text"},
+            "windows": {}, "window_stats": [], "review_flags_all": ["x"], "extraction": {"policy": {}}}
+    slim = slim_result(full)
+    assert slim["needs_review"] is True and slim["read_as"] == "gl" and slim["lob_detection"] == {"source": "text"}
+    assert "windows" not in slim and "window_stats" not in slim and "review_flags_all" not in slim
+    assert slim["review_flags"] == ["x"] and list(slim)[-1] == "review_flags"
+    package = slim_result({"job": "j2", "package_read": True, "package": {"unmerged_parts": [1]},
+                           "review_flags": ["y"], "extraction": {}})
+    assert package["package"] == {"unmerged_parts": [1]} and package["review_flags"] == ["y"]
+    assert slim_result({"job": "j3", "extraction": {}})["review_flags"] == []    # none recorded: an empty list
+
+
+def test_a_result_written_before_the_slim_form_is_cut_on_the_way_out(server, tmp_path):
+    base, service = server
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(PDF)
+    posted = extract_client.submit(base, "secret-token", pdf, "personal_auto", "ocr_plus_image")
+    extract_client.wait(base, "secret-token", [posted["job"]], poll_s=0.05)
+    job = service.job(posted["job"])
+    # An old job: only result.json, holding the full form.
+    full = json.loads(service.full_result_path(job).read_text(encoding="utf-8"))
+    service.result_path(job).write_text(json.dumps(full), encoding="utf-8")
+    service.full_result_path(job).unlink()
+    result = extract_client.call(f"{base}/jobs/{posted['job']}/result", "secret-token")
+    assert "window_stats" not in result and list(result)[-2:] == ["extraction", "review_flags"]
+
+
+def test_a_served_model_is_filed_under_the_name_vllm_serves_it_as(monkeypatch):
+    """A server pointed at --served-model policy-v4 reports "policy-v4", never "base" (2026-12-04)."""
+    import inference_core.openai_backend as ob
+    from inference_core.model_runner import EchoBackend
+    from testing.extract_server import served_model
+
+    class _Served(EchoBackend):
+        def __init__(self, url, token, *, model=None, **_kwargs):
+            super().__init__(ANSWER)
+            self.model = model
+
+    monkeypatch.setattr(ob, "OpenAIChatBackend", _Served)
+    assert served_model("http://localhost:8000", "t", served="policy-v4").tag == "policy-v4"
+    assert served_model("http://localhost:8000", "t", served="base").tag == "base"

@@ -60,6 +60,18 @@ class LobError(ValueError):
 #: rather than being refused or read against the fallback.
 MERGED_LINES: dict[str, str] = {"classic_auto": "personal_auto", "watercraft": "ocean_marine"}
 
+#: Line names a delivery spells its own way, read as the line the dataset build
+#: reads them as (``prepare_bundles.DELIVERY_SPELLINGS``; ``dfire`` and ``autob``
+#: are the delivery folders lob_schema_map.yaml files dwelling fire and commercial
+#: auto under). Here so a request sent with the delivery's spelling is read as the
+#: line its documents were trained as, not refused. ``bop`` is left out on
+#: purpose: a request naming the whole business-owners policy is told to send
+#: ``boppr`` or ``bopgl`` (``serving.release_router.BUSINESS_OWNERS_NAMES``).
+DELIVERY_LINE_SPELLINGS: dict[str, str] = {
+    "dfire": "dwelling_fire", "autob": "auto", "motorcyle": "motorcycle",
+    "mhome": "mobile_homeowners", "cpkge": "commercial_package",
+}
+
 
 @lru_cache(maxsize=1)
 def _fallback_config() -> tuple[frozenset[str], dict[str, str]]:
@@ -106,12 +118,15 @@ def reads_fallback_schema(lob: object) -> bool:
 def merge_line(lob: object) -> object:
     """``lob`` with every merged line replaced by the line it is read as, in the
     shape it came (a string, a list - de-duplicated, order kept - or None): a
-    :data:`MERGED_LINES` name, or another spelling of a line read against
-    ``_fallback.json`` (``cpl`` is ``comprehensive_personal_liability``)."""
+    :data:`MERGED_LINES` name, a delivery's spelling (:data:`DELIVERY_LINE_SPELLINGS`),
+    or another spelling of a line read against ``_fallback.json`` (``cpl`` is
+    ``comprehensive_personal_liability``). The enum's own names are kept
+    (``workers_comp``); :func:`schema_line` reads them as the schema's."""
     if isinstance(lob, str):
         key = lob.strip().lower()
         lines, spellings = _fallback_config()
-        return MERGED_LINES.get(key) or spellings.get(key) or (key if key in lines else lob)
+        return (MERGED_LINES.get(key) or DELIVERY_LINE_SPELLINGS.get(key) or spellings.get(key)
+                or (key if key in lines else lob))
     if isinstance(lob, (list, tuple)):
         out: list[object] = []
         for value in lob:
@@ -120,6 +135,30 @@ def merge_line(lob: object) -> object:
                 out.append(merged)
         return out
     return lob
+
+
+def schema_line(lob: object) -> object:
+    """``lob`` read as the line name its schema is filed under, in the shape it came:
+    :func:`merge_line`, then the enum's or L1's spelling as the schema's
+    (``cgl`` and ``general_liability`` are ``gl``, ``statutory_disability`` is
+    ``health``, ``common.schemas.LOB_SCHEMA_ALIASES``).
+
+    The one spelling for every place a line is taught, scored or matched: a part
+    written ``cgl`` was taught as ``gl`` (``policy_windows.with_own_part``) and
+    scored as ``cgl`` where only :func:`merge_line` was applied."""
+    from common.schemas import LOB_SCHEMA_ALIASES
+
+    merged = merge_line(lob)
+    if isinstance(merged, str):
+        return LOB_SCHEMA_ALIASES.get(merged.strip().lower(), merged)
+    if isinstance(merged, list):
+        out: list[object] = []
+        for value in merged:
+            line = schema_line(value)
+            if line not in out:
+                out.append(line)
+        return out
+    return merged
 
 
 @lru_cache(maxsize=1)
@@ -284,16 +323,14 @@ def lob_lines(lob: object) -> frozenset[str]:
     is (``classic_auto`` is ``personal_auto``, :data:`MERGED_LINES`), so a corpus
     row or a request written before the merge still reads.
     """
-    from common.schemas import LOB_SCHEMA_ALIASES
-
     if lob is None:
         return frozenset()
     values = [lob] if isinstance(lob, str) else list(lob) if isinstance(lob, (list, tuple)) else []
     out = set()
     for value in values:
-        line = str(merge_line(str(value).strip().lower()))
+        line = str(schema_line(str(value).strip().lower()))
         if line:
-            out.add(LOB_SCHEMA_ALIASES.get(line, line))
+            out.add(line)
     return frozenset(out)
 
 

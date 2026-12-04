@@ -25,7 +25,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from common.lob import adapter_lines, merge_line
+from common.lob import adapter_lines, merge_line, schema_line
 from serving.lob_detection.types import Evidence
 from serving.package.types import FLAG_LINE_ADDED, FLAG_LINE_DROPPED, FLAG_PAGE_SHARED, PackageMap, PageSource
 
@@ -414,7 +414,9 @@ def _canonical_hint(lines_hint: Sequence[str], allowed: frozenset[str], notes: l
         lines_hint = [lines_hint]
     hint: list[str] = []
     for value in lines_hint:
-        line = merge_line(value.strip().lower() if isinstance(value, str) else value)
+        # As training and scoring spell a line (common.lob.schema_line): a hint
+        # naming cgl or workers_comp is the gl or wc part, not a refusal.
+        line = schema_line(value.strip().lower() if isinstance(value, str) else value)
         if line == PACKAGE_LINE:
             notes.append("hint commercial_package names the package, not a part: its parts come from the pages")
             continue

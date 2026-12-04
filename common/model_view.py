@@ -178,7 +178,7 @@ def model_view(bundle: dict[str, Any]) -> dict[str, Any]:
         defs[COVERAGE_CODE_DEF] = _coverage_code_def(names, config.get("coverage_code_style", "oneof"))
         _point_code_fields(defs)
     if lob and "LobPart" in defs and "lob" in defs["LobPart"].get("properties", {}):
-        defs["LobPart"]["properties"]["lob"] = {"const": lob, "description": "Line of business of the part."}
+        defs["LobPart"]["properties"]["lob"] = _part_line(lob)
     _apply_descriptions(defs, _with_copies(config.get("descriptions") or {}, copies))
     if lob:
         _apply_id_patterns(schema, defs, lob)
@@ -203,6 +203,24 @@ def model_view(bundle: dict[str, Any]) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 # Steps
 # --------------------------------------------------------------------------
+
+
+def _part_line(lob: str) -> dict[str, Any]:
+    """What a part's ``lob`` may be. A line's own schema holds its one part to
+    the line itself. ``_fallback.json`` is the schema of several lines (the
+    lines of configs/shared/fallback_lines.yaml, and a package's common read),
+    so held to its own name ``_fallback`` it could write no real line: every
+    gold of those lines was refused at training, and a package's common read
+    named no part the merge could find. It is held to the real line names
+    instead, each as training and scoring spell it (``common.lob.schema_line``)."""
+    from common.schemas import CANONICAL_FALLBACK
+
+    if lob != CANONICAL_FALLBACK:
+        return {"const": lob, "description": "Line of business of the part."}
+    from common.lob import adapter_lines
+
+    return {"type": "string", "enum": sorted(adapter_lines()),
+            "description": "Line of business of the part."}
 
 
 def _drop_top_level(schema: dict[str, Any]) -> None:
