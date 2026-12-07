@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from common.normalize import normalize_identifier, values_match
+from common.normalize import normalize_identifier, normalize_state, values_match
 from evaluation.metrics.field_accuracy import score_fields, scoring_kind, values_agree
 
 
@@ -86,6 +86,33 @@ def test_a_street_address_matches_across_usps_abbreviations():
                             field_path="locations[0].address.street")
     assert not values_match("123 Main St", "123 Main Ave",
                             field_path="locations[0].address.street")
+
+
+def test_a_state_matches_its_full_name_and_its_code():
+    # "California" and "CA" are one value; a correct reading was marked wrong when
+    # the gold held the name and the model the code (or the reverse).
+    assert values_match("California", "CA", field_path="named_insured.mailing_address.state")
+    assert values_match("CA", "california", field_path="locations[0].address.state")
+    assert values_match("new york", "NY", field_path="garaging_address.state")
+    # Different states still differ, whether named or coded.
+    assert not values_match("California", "Colorado", field_path="x.state")
+    assert not values_match("CA", "CO", field_path="home_state")
+    # normalize_state reads a name or a code and nothing else (a non-state value
+    # returns None, so the scorer falls back to text rather than forcing a match).
+    assert normalize_state("California") == "CA" and normalize_state("ca") == "CA"
+    assert normalize_state("Nowhere City") is None
+
+
+def test_a_percentage_matches_the_same_number_however_it_is_written():
+    # "80%", "80" and 80.0 are one value; the % sign and the string/float form had
+    # marked a right answer wrong.
+    assert values_match("80%", 80.0, field_path="coverages[0].coinsurance_percentage")
+    assert values_match("80%", "80.0", field_path="x.rate_percentage")
+    assert values_match("80%", 80, field_path="x.participation_pct")
+    # A proportion is NOT assumed equal to a percent (that could hide a real
+    # error), and different percentages still differ.
+    assert not values_match("80%", 0.8, field_path="x.coinsurance_percentage")
+    assert not values_match("80%", "70%", field_path="x.rate_percentage")
 
 
 def test_an_identifier_read_as_a_decimal_is_the_whole_number():

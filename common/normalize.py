@@ -32,6 +32,7 @@ __all__ = [
     "normalize_identifier",
     "normalize_entity_name",
     "normalize_street",
+    "normalize_state",
     "normalize_value",
     "values_match",
     "month_year",
@@ -222,6 +223,41 @@ def normalize_identifier(value: Any) -> str | None:
     return cleaned or None
 
 
+#: US state and territory names to their postal code. One definition (serving's
+#: raw/parsed check imports it), so a state read as its full name and held as its
+#: code - "California" vs "CA" - is not scored as a miss.
+STATES: dict[str, str] = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
+    "colorado": "CO", "connecticut": "CT", "delaware": "DE", "district of columbia": "DC",
+    "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL", "indiana": "IN",
+    "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD",
+    "massachusetts": "MA", "michigan": "MI", "minnesota": "MN", "mississippi": "MS", "missouri": "MO",
+    "montana": "MT", "nebraska": "NE", "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ",
+    "new mexico": "NM", "new york": "NY", "north carolina": "NC", "north dakota": "ND", "ohio": "OH",
+    "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA", "rhode island": "RI",
+    "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT",
+    "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV", "wisconsin": "WI",
+    "wyoming": "WY", "puerto rico": "PR", "guam": "GU", "american samoa": "AS",
+    "u s virgin islands": "VI", "us virgin islands": "VI", "virgin islands": "VI",
+    "northern mariana islands": "MP",
+}
+_STATE_CODES = frozenset(STATES.values())
+
+
+def normalize_state(value: Any) -> str | None:
+    """A US state or territory as its two-letter postal code, or ``None`` when the
+    value is not a state the map knows (the caller then falls back to text, so a
+    non-state value is never forced to match). ``"California"``, ``"california"``
+    and ``"CA"`` all read as ``"CA"``; ``"Colorado"`` stays ``"CO"``."""
+    if not isinstance(value, str):
+        return None
+    letters = " ".join(re.sub(r"[^a-z ]+", " ", value.casefold()).split())
+    compact = letters.replace(" ", "")
+    if len(compact) == 2 and compact.upper() in _STATE_CODES:
+        return compact.upper()
+    return STATES.get(letters)
+
+
 def normalize_entity_name(value: Any) -> str | None:
     """Normalise an organisation or person name for comparison.
 
@@ -382,6 +418,9 @@ _FIELD_KIND_SUFFIXES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("_number", "_no", "_num", "number"), "identifier"),
     (("premium", "limit", "deductible", "paid", "reserved", "incurred",
       "amount", "revenue", "footage"), "currency"),
+    # A percentage is a number however it is written: "80%", "80" and 80.0 are
+    # one value, while "80%" stays apart from "0.8" (a proportion is not assumed).
+    (("percent", "percentage", "pct"), "number"),
     (("_name", "name", "carrier", "producer", "insured", "holder"), "entity"),
     # A street line (Address.street / street_2): read with the USPS normalizer so
     # "St"/"Street", "Ste"/"Suite", "Ave"/"Avenue" are not scored as misses. City,
@@ -412,6 +451,12 @@ def infer_field_kind(field_path: str) -> str:
     # so `update_reason` or `candidate` is not a date.
     if _DATE_WORDS & set(leaf.split("_")):
         return "date"
+    # A state field by name: the address `state`, or a `*_state` (home_state,
+    # issuing_state). Conservative so an identifier like `state_fund_policy_number`
+    # is left to the suffix rules below; a non-state value normalize_state cannot
+    # read falls back to text, so this only ever adds name-vs-code matches.
+    if leaf == "state" or leaf.endswith("_state"):
+        return "state"
     for suffixes, kind in _FIELD_KIND_SUFFIXES:
         if any(leaf.endswith(s) or leaf == s for s in suffixes):
             return kind
@@ -431,6 +476,8 @@ def normalize_value(value: Any, field_path: str | None = None, kind: str | None 
         return normalize_entity_name(value)
     if resolved == "address":
         return normalize_street(value)
+    if resolved == "state":
+        return normalize_state(value)
     return normalize_text(value)
 
 

@@ -34,6 +34,8 @@ import re
 from functools import cache
 from typing import Any
 
+from common.normalize import STATES
+
 #: The typed values compared, by the common model's definition names.
 TYPED = frozenset({"DateValue", "MoneyValue", "NumberValue", "YearValue", "PercentValue",
                    "StateValue", "PostalCodeValue"})
@@ -46,21 +48,8 @@ _PERCENT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*%?\s*$")
 _ZIP = re.compile(r"^\s*(\d{5})(?:\s*-?\s*(\d{4}))?\s*$")
 _INDEX = re.compile(r"\[\d*\]")
 
-STATES: dict[str, str] = {
-    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA",
-    "colorado": "CO", "connecticut": "CT", "delaware": "DE", "district of columbia": "DC",
-    "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL", "indiana": "IN",
-    "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD",
-    "massachusetts": "MA", "michigan": "MI", "minnesota": "MN", "mississippi": "MS", "missouri": "MO",
-    "montana": "MT", "nebraska": "NE", "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ",
-    "new mexico": "NM", "new york": "NY", "north carolina": "NC", "north dakota": "ND", "ohio": "OH",
-    "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA", "rhode island": "RI",
-    "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT",
-    "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV", "wisconsin": "WI",
-    "wyoming": "WY", "puerto rico": "PR", "guam": "GU", "american samoa": "AS",
-    "u s virgin islands": "VI", "us virgin islands": "VI", "virgin islands": "VI",
-    "northern mariana islands": "MP",
-}
+#: State name -> postal code lives in common.normalize now (one definition, the
+#: scorer's too). ``_state`` below keeps serving's own reading of raw vs parsed.
 _CODES = frozenset(STATES.values())
 
 
