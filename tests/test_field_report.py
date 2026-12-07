@@ -38,14 +38,20 @@ def _gate_tally(report: dict, lob) -> list[int]:
     overflow (``additional_fields``, scored on its own) and the links (``applies_to``, ``location_ref`` ...,
     scored by reference accuracy), which the report still lists and grades."""
     from common.schema_sections import references
+    from evaluation.metrics.field_accuracy import is_soft_field
     from testing.comparison import _is_common_model
 
     common_model = _is_common_model("policy", lob)
     links = set(references(lob)) if common_model else set()
 
     def gate_scores(path: str, entry: dict) -> bool:
-        # A self-contained line's comparison is unchanged: every field the report grades.
         name = entry.get("field", path)
+        # Coverage names and form titles are soft everywhere (B4, 2026-12-07): the
+        # report lists and grades them, but the gate scores them apart, not as
+        # values - like the links and the overflow below.
+        if is_soft_field(name):
+            return False
+        # A self-contained line's comparison is otherwise unchanged: every field the report grades.
         return not common_model or not (name.startswith("additional_fields") or name.rsplit(".", 1)[-1] in links)
 
     results = [entry.get("result") for path, entry in report["fields"].items() if gate_scores(path, entry)]

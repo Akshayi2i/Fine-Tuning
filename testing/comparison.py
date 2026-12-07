@@ -258,10 +258,16 @@ def compare(gold_label: dict[str, Any] | None, base: dict[str, Any], adapter: di
     # path reads) is no model's to get right or wrong.
     unasked = _field_sets(doc_type, acord_form, lob)[1]
 
+    from evaluation.metrics.field_accuracy import is_soft_field
+
     rows: list[FieldRow] = []
     scores = (ModelScore(), ModelScore())
     for path in dict.fromkeys([*flat_gold, *flat_adapter, *flat_base]):
-        if _within(field_of[path], unasked):
+        # Coverage names and form titles are soft (B4): scored apart, not in the
+        # headline tally - as score_fields drops them on the common-model side and
+        # as run_eval scores every line. Kept consistent so the workbook and the
+        # gate still agree (decision 2026-12-04).
+        if _within(field_of[path], unasked) or is_soft_field(path):
             continue
         gold_value = _value(flat_gold.get(path))
         base_value, adapter_value = _value(flat_base.get(path)), _value(flat_adapter.get(path))

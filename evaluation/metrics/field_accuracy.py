@@ -73,9 +73,18 @@ class FieldResult:
 
 @dataclass
 class AccuracyReport:
-    """Scalar-field accuracy across a document or a corpus."""
+    """Scalar-field accuracy across a document or a corpus.
+
+    ``soft`` holds the fields scored by meaning but kept OUT of the headline
+    match and reported apart (:func:`_is_soft`): a coverage name or a form title
+    is written many valid ways, and the same coverage or form is identified by
+    its code or number and its figures, not the exact wording. Counting them
+    hard marked a right answer wrong for a phrasing difference. ``results`` is
+    the headline; ``soft`` rides alongside it, never in ``total``.
+    """
 
     results: list[FieldResult] = field(default_factory=list)
+    soft: list[FieldResult] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -98,6 +107,28 @@ class AccuracyReport:
         for result in self.results:
             buckets.setdefault(result.field_path, []).append(result.correct)
         return {path: sum(v) / len(v) for path, v in sorted(buckets.items())}
+
+    @property
+    def soft_match(self) -> float:
+        """The share of the soft fields (coverage names, form titles) that match
+        by meaning — reported, never part of the headline ``normalized_match``."""
+        return sum(r.correct for r in self.soft) / len(self.soft) if self.soft else 0.0
+
+
+#: The two descriptive labels kept out of the headline field match and reported
+#: apart (:attr:`AccuracyReport.soft`): a coverage's name and a form's title. A
+#: coverage is identified by its code and figures, a form by its number, so the
+#: exact wording of the name is scored by meaning but must not mark a right
+#: answer wrong. Just these two fields (user decision 2026-12-07); any other
+#: name-type field is still scored in the headline.
+_SOFT_FIELDS: frozenset[str] = frozenset({"coverage_name", "form_title"})
+
+
+def is_soft_field(field_path: str) -> bool:
+    """A field whose leaf name is a soft, reported-apart label (:data:`_SOFT_FIELDS`):
+    scored by meaning and kept out of the headline match, everywhere it is scored
+    (score_fields here, compare/field_report, run_eval's soft tally)."""
+    return field_path.rsplit(".", 1)[-1] in _SOFT_FIELDS
 
 
 def score_fields(
@@ -127,22 +158,20 @@ def score_fields(
             continue
         got_value = got_flat.get(path) if path in got_flat else _rows_at(got_flat, path)
         correct = values_agree(expected_value, got_value, path)
-        report.results.append(
-            FieldResult(
-                field_path=path,
-                expected=expected_value,
-                got=got_value,
-                correct=correct,
-                # Never above the normalised match: 957 == 957.0 in Python.
-                exact=correct and expected_value == got_value,
-            )
+        result = FieldResult(
+            field_path=path,
+            expected=expected_value,
+            got=got_value,
+            correct=correct,
+            # Never above the normalised match: 957 == 957.0 in Python.
+            exact=correct and expected_value == got_value,
         )
+        (report.soft if is_soft_field(path) else report.results).append(result)
     for path, got_value in sorted(got_flat.items()):
         if path in expected_flat or (skip_lists and "[" in path) or _is_empty(got_value):
             continue
-        report.results.append(
-            FieldResult(field_path=path, expected=None, got=got_value, correct=False, exact=False)
-        )
+        result = FieldResult(field_path=path, expected=None, got=got_value, correct=False, exact=False)
+        (report.soft if is_soft_field(path) else report.results).append(result)
     return report
 
 

@@ -856,6 +856,9 @@ def score_subset(
     written = expected_filled = right_and_written = 0
     by_lob: dict[str, list[int]] = {}
     by_field: dict[str, list[int]] = {}
+    # Coverage names and form titles: scored by meaning, reported apart, never in
+    # the headline field match (field_accuracy._SOFT_FIELDS). [matched, scored].
+    soft_tally = [0, 0]
     # Both of these are GATING_METRICS with require_all_measured=True, and
     # neither was ever computed here — so the gate blocked every candidate that
     # ever reached it, permanently, with no override. `score_misattribution` had
@@ -914,6 +917,8 @@ def score_subset(
         tally[0] += sum(r.correct for r in accuracy.results)
         tally[1] += sum(r.exact for r in accuracy.results)
         tally[2] += accuracy.total
+        soft_tally[0] += sum(r.correct for r in accuracy.soft)
+        soft_tally[1] += len(accuracy.soft)
         codes = model_assigned_paths(expected, got)
         read = [r for r in accuracy.results if _field_pattern(r.field_path) not in codes]
         without_codes = pooled_without_codes.setdefault(key, [0, 0])
@@ -1167,6 +1172,14 @@ def score_subset(
         "field_normalized_match_without_codes": (
             sum(accuracies_without_codes) / len(accuracies_without_codes)
             if accuracies_without_codes else None),
+        # Coverage names and form titles: scored by meaning but kept OUT of the
+        # headline field match and reported here on their own (field_accuracy
+        # ._SOFT_FIELDS). The same coverage or form is identified by its code or
+        # number and its figures, not the exact wording, so a phrasing
+        # difference must not mark a right answer wrong (decision 2026-12-07).
+        # Reported, never gated.
+        "soft_field_match": soft_tally[0] / soft_tally[1] if soft_tally[1] else None,
+        "soft_field_match_scored": soft_tally[1] or None,
         # Absent, not 0.0, when no document in the set carries a line to score.
         "lob_detection_accuracy": lob.overall if lob.scored else None,
         "lob_accuracy_by_value": lob.accuracy_by_value(),

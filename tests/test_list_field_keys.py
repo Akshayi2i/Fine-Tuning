@@ -28,8 +28,10 @@ def test_forms_match_on_form_number_even_with_a_wrong_title():
     got = [dict(FORMS[0], form_title="Homeowners Special"), dict(FORMS[1])]
     report = score_list_field(FORMS, got, "forms_and_endorsements")
     assert _infer_key_fields(FORMS) == ["form_number"]
-    assert report.recall == 1.0                     # both forms found
-    assert report.row_field_accuracy < 1.0          # the wrong title still costs
+    assert report.recall == 1.0                     # both forms found, keyed on form_number
+    # The form title is soft (B4, 2026-12-07): scored by meaning and reported
+    # apart, never in the headline row accuracy, so a reworded title costs nothing.
+    assert report.row_field_accuracy == 1.0
 
 
 def test_form_numbers_match_across_spacing_and_separators():
@@ -87,7 +89,9 @@ def test_canonical_envelopes_are_matched_on_their_values():
     got = {"forms_and_endorsements": [
         {"form_number": _env("HO 00 03", 7), "form_title": _env("Homeowners", 7)}]}
     report = score_all_list_fields(expected, got)["forms_and_endorsements"]
-    assert report.recall == 1.0 and report.row_field_accuracy < 1.0
+    # Paired on form_number across different page_refs (values, not page_ref); the
+    # form title is soft (B4), so the shortened title does not cut the row accuracy.
+    assert report.recall == 1.0 and report.row_field_accuracy == 1.0
 
 
 def test_an_identifier_missing_from_the_first_row_is_still_found():

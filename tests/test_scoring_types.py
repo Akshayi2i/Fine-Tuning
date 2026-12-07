@@ -41,6 +41,35 @@ def test_a_quantity_as_string_matches_the_same_number_under_a_text_field():
     assert not values_match("957", 958.0, field_path="buildings[0].stories_count")
 
 
+def test_coverage_name_and_form_title_are_reported_apart_not_in_the_headline():
+    # A coverage is identified by its code and figures, a form by its number;
+    # their name/title are scored by MEANING but kept out of the headline field
+    # match, so a phrasing difference does not mark a right answer wrong
+    # (B4, user decision 2026-12-07). Just these two fields.
+    expected = {
+        "policy": {"policy_number": "WC-1"},
+        "coverages": [{"coverage_name": "Bodily Injury Liability", "coverage_code": "BI"}],
+        "forms": [{"form_title": "Commercial General Liability Coverage Form", "form_number": "CG0001"}],
+    }
+    got = {
+        "policy": {"policy_number": "WC-1"},
+        "coverages": [{"coverage_name": "Liability, Bodily Injury", "coverage_code": "BI"}],
+        "forms": [{"form_title": "CGL Form", "form_number": "CG0001"}],
+    }
+    report = score_fields(expected, got, skip_lists=False)
+    headline = {r.field_path for r in report.results}
+    assert not any(p.endswith(("coverage_name", "form_title")) for p in headline)
+    # The three real fields (policy number, coverage code, form number) all match,
+    # so the headline is a clean 1.0 - the name and title no longer drag it.
+    assert report.total == 3
+    assert report.normalized_match == 1.0
+    # They ride alongside in `soft`, scored by meaning: the reordered coverage
+    # name matches; the genuinely shortened form title does not.
+    soft = {r.field_path.rsplit(".", 1)[-1]: r.correct for r in report.soft}
+    assert soft == {"coverage_name": True, "form_title": False}
+    assert report.soft_match == 0.5
+
+
 def test_a_street_address_matches_across_usps_abbreviations():
     assert values_match("123 Main St", "123 Main Street",
                         field_path="named_insured.mailing_address.street")
