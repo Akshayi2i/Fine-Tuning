@@ -207,6 +207,34 @@ def test_a_value_on_another_page_and_a_value_nowhere_are_reported(tmp_path):
     assert results["named_insured.primary_name"] == "not_found"
 
 
+def test_a_package_part_value_printed_nowhere_is_reported(tmp_path):
+    # A commercial_package keeps its per-line values in golden.part.<line>.json,
+    # which golden.json does not hold; the audit grounds those too and reports a
+    # part value printed on no page (it would drop the window that trains it).
+    folder = _document(tmp_path, "pkg")
+    part = copy.deepcopy(GOLDEN)
+    part["named_insured"]["primary_name"]["raw"] = "Nonexistent Holdings LLC"   # printed nowhere
+    (folder / "golden.part.general_liability.json").write_text(json.dumps(part), encoding="utf-8")
+    report = audit_folder(tmp_path)
+    warned = [f for f in report.findings if f.folder == "pkg" and f.check == "package_part_value"]
+    assert warned, [(f.check, f.detail) for f in report.findings if f.folder == "pkg"]
+    assert "general_liability:named_insured.primary_name" in warned[0].detail
+
+
+def test_a_package_part_value_printed_or_listed_unprinted_is_not_reported(tmp_path):
+    # A part value its pages print, or one the package lists as unprinted under its
+    # own key, is not warned about.
+    folder = _document(tmp_path, "pkg2",
+                       meta=dict(META, package_unprinted_values={
+                           "general_liability": ["premium.total_policy_premium"]}))
+    part = copy.deepcopy(GOLDEN)
+    part["premium"]["total_policy_premium"]["raw"] = "$99,999.00"   # printed nowhere, but listed
+    (folder / "golden.part.general_liability.json").write_text(json.dumps(part), encoding="utf-8")
+    report = audit_folder(tmp_path)
+    warned = [f for f in report.findings if f.folder == "pkg2" and f.check == "package_part_value"]
+    assert not warned, warned[0].detail if warned else ""
+
+
 def test_a_scanned_page_is_left_for_the_check_after_ocr(tmp_path):
     _document(tmp_path, "scan", pages=[[], []])        # no text layer
     report = audit_folder(tmp_path)

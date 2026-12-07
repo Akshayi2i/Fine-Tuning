@@ -470,6 +470,47 @@ def audit_document(folder: Path, report: AuditReport, checksums: dict[str, str])
         audit.values.append(record)
     _unpaged_findings(audit, metadata, report)
 
+    # ---- 3b. package part golds. A commercial_package keeps its per-line values
+    # in golden.part.<line>.json, not in golden.json, so the grounding above never
+    # sees them. Ground each part value too (its page_ref is the document's own, so
+    # the same pages apply) and report any printed on no page: an invented or
+    # mistyped package value drops the window that would train it. Report-only - a
+    # package's legitimately unprinted values are listed under its own key and
+    # excluded here; a hard block waits until that is proven on real package data.
+    if audit.pages:
+        part_files = sorted(folder.glob("golden.part.*.json"))
+        if part_files:
+            excluded = set(metadata.get("unprinted_values") or [])
+            for paths in (metadata.get("package_unprinted_values") or {}).values():
+                excluded.update(paths or [])
+            nowhere: list[str] = []
+            for part_file in part_files:
+                try:
+                    part_label = json.loads(part_file.read_text(encoding="utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    continue        # a broken part gold is import_prepared's blocker, not ours
+                if not isinstance(part_label, dict):
+                    continue
+                line = part_file.name[len("golden.part."):-len(".json")]
+                for path, envelope in iter_envelopes(part_label):
+                    raw = envelope.get("raw")
+                    if raw in (None, "") or isinstance(raw, (dict, list)):
+                        continue
+                    raw = str(raw)
+                    if len(normalise(raw)) < MIN_CHECKABLE_CHARS or path in excluded:
+                        continue
+                    # The strict matcher (_appears), as for a cited value: the
+                    # tolerant placer would accept an invented value, so it cannot
+                    # tell a real omission from a hallucinated one.
+                    if not any(has_text[i] and _appears(raw, page) for i, page in enumerate(pages)):
+                        nowhere.append(f"{line}:{path}")
+            if nowhere:
+                report.findings.append(Finding(
+                    audit.folder, "warning", "package_part_value",
+                    f"{len(nowhere)} package part value(s) are printed on no page "
+                    f"({', '.join(nowhere[:5])}): check the part gold; each drops the window "
+                    "that would train it"))
+
     # ---- 4. formats
     _check_formats(name, envelopes, report)
     # ---- 5. label consistency: compared across the folder (label_consistency)
