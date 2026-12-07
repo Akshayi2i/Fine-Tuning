@@ -799,6 +799,84 @@ def _join_partial_addresses(table: str, merged: list[dict[str, Any]], join: Call
     return merged
 
 
+#: Tables :func:`join_owned_pieces` leaves alone: forms have their own join
+#: (:func:`join_form_fragments`), and unit tables theirs (:func:`_merge_units`).
+_OWNED_PIECES_SKIP = frozenset({FORMS_SECTION, "lob_parts", "locations", "buildings", "vehicles", "drivers",
+                                "watercraft", "scheduled_items"})
+
+
+def _shares_value(piece: dict[str, Any], row: dict[str, Any]) -> bool:
+    """Whether ``piece`` states a printed value ``row`` states too, the same."""
+    for key, value in piece.items():
+        if key.endswith("_id"):
+            continue
+        other = row.get(key)
+        if _stated(value) and _stated(other) and normalize_text(str(values_view(value))) == normalize_text(
+                str(values_view(other))):
+            return True
+    return False
+
+
+def _owned_pieces(rows: list[Any], path: str, report: MergedPolicy, lob: str | list[str] | None) -> list[Any]:
+    """``rows`` with each piece that lacks the table's identifier joined to the
+    one identified row that owns it; see :func:`join_owned_pieces`."""
+    from common.schema_sections import array_key
+    from contracts.rows import _infer_key_fields
+
+    if not (rows and all(isinstance(r, dict) and not is_field_value(r) for r in rows)):
+        return rows
+    keys: tuple[str, ...] = tuple(array_key(path, lob) or ()) if "." not in path else ()
+    keys = keys or _identifiers(rows) or tuple(_infer_key_fields(values_view(rows)))
+    keys = tuple(k for k in keys if any(_stated(r.get(k)) for r in rows))
+    if not keys:
+        return rows
+
+    def identified(row: dict[str, Any]) -> bool:
+        return any(_stated(row.get(k)) for k in keys)
+
+    owners_of = [row for row in rows if identified(row)]
+    if len(owners_of) < 2:
+        return rows
+    joined: set[int] = set()
+    for row in rows:
+        if identified(row):
+            continue
+        owners = [o for o in owners_of if not _rows_conflict(o, row, path) and _shares_value(row, o)]
+        if len(owners) == 1:
+            _merge_into(owners[0], row, path, report, top=False, lob=lob)
+            report.joined_unidentified.append(path)
+            joined.add(id(row))
+    return [row for row in rows if id(row) not in joined]
+
+
+def join_owned_pieces(node: Any, report: MergedPolicy, lob: str | list[str] | None, path: str = "") -> None:
+    """Row pieces that lack their table's identifier joined to their one owner, IN PLACE.
+
+    A window that shows a row's figures but not its name teaches a piece with
+    no identifier: a health plan's contribution on page 19 and its rate on page
+    20, the plan named on page 4. The joins above match rows on an identifier,
+    so the piece stayed a row of its own (health, 33 of 44 cycle 3 policies
+    below 0.95 on the perfect-answer test). It joins the identified row that
+    states one of its values the same and nothing different - a code or type
+    included - when exactly one row does; otherwise it stays as it is. Only in
+    a table with two or more identified rows: a lone one is placed by the joins
+    above. The identifier is the table's declared key (top level), else the
+    merge's (:data:`JOIN_IDENTIFIERS`), else the one scoring pairs rows on.
+    Forms and unit tables are left to their own joins.
+    """
+    if not isinstance(node, dict) or is_field_value(node):
+        return
+    for key in list(node):
+        value = node[key]
+        where = f"{path}.{key}" if path else str(key)
+        if isinstance(value, list) and key not in _OWNED_PIECES_SKIP:
+            for item in value:
+                join_owned_pieces(item, report, lob, where)
+            node[key] = _owned_pieces(value, where, report, lob)
+        elif isinstance(value, dict):
+            join_owned_pieces(value, report, lob, where)
+
+
 def _name_unjoined(report: MergedPolicy) -> None:
     """Each unjoined fragment named by its place in the finished document."""
     extraction = report.extraction
@@ -874,6 +952,9 @@ JOIN_IDENTIFIERS: frozenset[str] = frozenset({
     "structure_number", "residence_number", "object_number", "agreement_number",
     "coverage_code", "coverage_name", "endorsement_name", "discount_name", "name",
     "individual_name", "entity_name",
+    # A benefit plan's printed name (health: "Statutory Benefits", "Paid Family
+    # Leave Rider"): left out, a plan read by three windows stayed three rows.
+    "plan_name",
 })
 
 
@@ -1225,6 +1306,7 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
     join_split_limits(report.extraction)
     join_limit_fragments(report.extraction, report)
     report.duplicates_collapsed += join_repeated_rating_rows(report.extraction)
+    join_owned_pieces(report.extraction, report, lob)
     _name_unjoined(report)
 
     _collect_spans(report.extraction, "", by_id, report.spans)
