@@ -340,6 +340,20 @@ def import_document(
         "twin_index": twin_index(doc.metadata),
         "render_mode": doc.metadata.get("render_mode"),
         "synthetic": bool(doc.metadata.get("synthetic", False)),
+        # Carried through exactly as import_labeled_pdfs writes them. Without these
+        # three the corpus loader reads None/False/[] for every prepared document:
+        # the delivered split is lost, so plan_corpus re-DRAWS the split (dropping
+        # data/split_overrides.csv and skipping assert_no_insured_across_splits),
+        # held-out carriers are not reported apart, and label values no page prints
+        # are no longer left out of their windows.
+        # Label values no page prints (prepare_bundles' label rules).
+        "unprinted_values": list(doc.metadata.get("unprinted_values") or []),
+        # A test document whose carrier no training document has: the frozen set
+        # reports it apart (pipeline_dag.delivered_held_out_ids).
+        "held_out_carrier": bool(doc.metadata.get("held_out_carrier", False)),
+        # The delivery's own split (train/val/test): the corpus build then uses it
+        # as given (split_groups.assign_delivered_splits) instead of re-drawing.
+        "split": str(doc.metadata["split"]).lower() if doc.metadata.get("split") else None,
         # The review record, and for a twin the seed it was inherited from.
         **review_record(doc.metadata),
         "labeled_at": datetime.now(UTC).isoformat(),

@@ -158,6 +158,39 @@ def test_an_imported_document_lands_where_the_pipeline_already_reads(tmp_path, c
     assert label_meta["lob"] == [LINE]
 
 
+def test_the_delivered_split_held_out_and_unprinted_values_round_trip(tmp_path, client):
+    """import_labeled_pdfs writes these three; import_prepared must too. Without
+    the split the corpus re-draws the split (losing data/split_overrides.csv and
+    the insured-across-splits check); without held_out_carrier the frozen set
+    cannot report unseen carriers apart; without unprinted_values a value no page
+    prints is no longer left out of its window."""
+    doc = read_prepared(prepared(tmp_path, metadata={
+        "lob": [LINE],
+        "split": "Test",
+        "held_out_carrier": True,
+        "unprinted_values": ["named_insured.primary_name"],
+        **REVIEWED,
+    }))
+    source_id = import_document(doc, "policy", client, mineru_version="2.0.0")
+
+    meta = client.read_json(paths.label_metadata("policy", source_id))
+    assert meta["split"] == "test"  # lower-cased, exactly as import_labeled_pdfs writes it
+    assert meta["held_out_carrier"] is True
+    assert meta["unprinted_values"] == ["named_insured.primary_name"]
+
+
+def test_an_import_with_no_delivered_split_writes_definite_defaults(tmp_path, client):
+    """A delivery carrying none of the three still writes the keys, so the corpus
+    loader reads a definite None/False/[] rather than a missing key."""
+    doc = read_prepared(prepared(tmp_path))
+    source_id = import_document(doc, "policy", client, mineru_version="2.0.0")
+
+    meta = client.read_json(paths.label_metadata("policy", source_id))
+    assert meta["split"] is None
+    assert meta["held_out_carrier"] is False
+    assert meta["unprinted_values"] == []
+
+
 def test_a_prepared_document_imported_again_keeps_every_folder_it_came_from(tmp_path, client):
     """The purge plan looks up each folder; rewritten, the first was lost."""
     first = import_document(read_prepared(prepared(tmp_path, "a")), "policy", client,
