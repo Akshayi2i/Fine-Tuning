@@ -56,6 +56,7 @@ rule). Neither changes the plan: :func:`window_plan_id` is the planner's.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
@@ -387,6 +388,55 @@ def window_halves(plan: PolicyWindowPlan, declarations_page: int | None) -> list
             for piece in _halves(_Planned(plan.group, list(plan.pages), plan.leads), declarations_page)]
 
 
+def with_premium_vehicle_numbers(
+    label: dict[str, Any], lob: Any, printed_pages: Callable[[Any], set[int]] | None = None,
+) -> dict[str, Any]:
+    """``label`` with each premium line the gold links to one vehicle given that vehicle's number as printed
+    (``vehicle_number``, a field the model alone writes: ``common.model_view.MODEL_ONLY_FIELDS``).
+
+    The declarations group reads the premium and not the vehicles, so a premium line's link to its vehicle is left
+    out of its target (``common.schemas.cross_group_references``); with nothing naming the vehicle, the lines of two
+    vehicles were one row to the merge (decision 2026-12-07). The number cites the line's own pages - only those
+    whose text prints it, given ``printed_pages``: a number the page does not print is not taught. A line linked to
+    no vehicle, to several, or to one with no number printed is left as it is. A copy when anything is added."""
+    from common.canonical import is_field_value, values_view
+    from common.model_view import model_only_fields
+
+    if "vehicle_number" not in model_only_fields("PremiumItem", lob):
+        return label
+    items = (label.get("premium") or {}).get("items") if isinstance(label.get("premium"), dict) else None
+    if not isinstance(items, list):
+        return label
+    numbers = {vehicle.get("unit_id"): vehicle.get("vehicle_number")
+               for vehicle in label.get("vehicles") or [] if isinstance(vehicle, dict)}
+
+    def pages_of(node: Any) -> set[int]:
+        if is_field_value(node):
+            return {int(p) for p in node.get("page_ref") or [] if str(p).lstrip("-").isdigit()}
+        if isinstance(node, dict):
+            return set().union(*(pages_of(value) for value in node.values())) if node else set()
+        return set()
+
+    out: dict[str, Any] | None = None
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or "vehicle_number" in item:
+            continue
+        links = item.get("applies_to") or []
+        number = numbers.get(links[0]) if len(links) == 1 else None
+        if not is_field_value(number) or values_view(number) in (None, ""):
+            continue
+        raw = number.get("raw") if number.get("raw") not in (None, "") else number.get("parsed")
+        pages = pages_of(item)
+        if printed_pages is not None:
+            pages &= printed_pages(raw)
+        if not pages:
+            continue
+        out = out if out is not None else copy.deepcopy(label)
+        out["premium"]["items"][index]["vehicle_number"] = {
+            "raw": raw, "parsed": number.get("parsed", raw), "page_ref": sorted(pages)}
+    return out if out is not None else label
+
+
 def window_target(
     label: dict[str, Any],
     lob: str | list[str] | None,
@@ -427,6 +477,8 @@ def window_target(
     label = schema_label(label, "policy", None, lob)
     if common_model:
         label = _without_single_part(with_own_part(label, lob))
+        # Before the slice drops a premium line's link to its vehicle: the line keeps the vehicle's printed number.
+        label = with_premium_vehicle_numbers(label, lob, printed_pages)
     pages = set(plan.pages)
     sliced = {
         name: (_additional_within if name == ADDITIONAL_FIELDS else _within)(

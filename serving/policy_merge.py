@@ -331,7 +331,11 @@ def _dedupe(
         if key_fields:
             identity = _row_key(row, key_fields, path)
         elif inferred:
-            identity = _row_key(row, inferred, path)
+            # A row the inferred identifier is not filled in is identified as rows with no identifier are: only an
+            # identical row is the same row. Appended unjoined, the policy's terrorism line read through a page two
+            # windows share stayed two rows once the premium lines of vehicles carried a vehicle number
+            # (decision 2026-12-07).
+            identity = _row_key(row, inferred, path) or ("exact", repr(values_view(row)))
         else:
             # Nothing identifies these rows: only an identical row is the same row.
             identity = ("exact", repr(values_view(row)))
@@ -435,6 +439,48 @@ def join_repeated_rating_rows(extraction: dict[str, Any]) -> int:
     gone = len(rows) - len(out)
     extraction["rating_exposures"] = out
     return gone
+
+
+def _vehicle_number_key(value: Any) -> str:
+    """A vehicle number compared as printed, letters and digits only, a number without its leading zeros: "003",
+    "3" and 3 are one vehicle."""
+    text = re.sub(r"[^0-9a-z]", "", str(values_view(value) if is_field_value(value) else value or "").casefold())
+    return text.lstrip("0") or text if text.isdigit() else text
+
+
+def link_premium_vehicles(extraction: dict[str, Any]) -> list[str]:
+    """Each premium line's ``vehicle_number`` (a field the model alone writes: ``common.model_view.
+    MODEL_ONLY_FIELDS``) turned into its link to the one vehicle of that number, and removed, IN PLACE; the lines
+    whose number names no vehicle, or several, as ``<path>=<number>`` (reported as dangling references, linked to
+    nothing).
+
+    The declarations group reads a premium line without the vehicles, so it writes the vehicle's number and not its
+    id; kept on the line through the merge, the number holds the lines of two vehicles apart ("PIP $8.00" for
+    vehicle 3 and for vehicle 9), and here becomes the ``applies_to`` the client's schema holds (decision
+    2026-12-07). A link the line already has is kept."""
+    items = (extraction.get("premium") or {}).get("items") if isinstance(extraction.get("premium"), dict) else None
+    if not isinstance(items, list):
+        return []
+    by_number: dict[str, list[str]] = {}
+    for vehicle in extraction.get("vehicles") or []:
+        if isinstance(vehicle, dict) and isinstance(vehicle.get("unit_id"), str):
+            key = _vehicle_number_key(vehicle.get("vehicle_number"))
+            if key:
+                by_number.setdefault(key, []).append(vehicle["unit_id"])
+    unlinked: list[str] = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or "vehicle_number" not in item:
+            continue
+        number = item.pop("vehicle_number")
+        key = _vehicle_number_key(number)
+        if not key or item.get("applies_to"):
+            continue
+        owners = by_number.get(key, [])
+        if len(owners) == 1:
+            item["applies_to"] = [owners[0]]
+        else:
+            unlinked.append(f"premium.items[{index}].vehicle_number={values_view(number) if is_field_value(number) else number}")
+    return unlinked
 
 
 def join_split_limits(extraction: dict[str, Any]) -> int:
@@ -1138,6 +1184,7 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
     _merged, numbered = renumber_structural_ids(
         report.extraction, lob, assign=("coverage_id",), in_place=True)
     report.dangling_references.extend(numbered.dangling)
+    report.dangling_references.extend(link_premium_vehicles(report.extraction))
     join_split_limits(report.extraction)
     join_limit_fragments(report.extraction, report)
     report.duplicates_collapsed += join_repeated_rating_rows(report.extraction)

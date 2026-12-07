@@ -780,12 +780,17 @@ def python_prompt_text() -> dict[str, Any]:
     block's separator only in the fast profile's, so - like its templates - they
     stay out of the standard hash."""
     from common.config import fast_profile
+    from common.model_view import MODEL_ONLY_FIELDS
     from contracts.page_text import EMPTY_PAGE_TEXT, PAGE_MARKER
 
     text: dict[str, Any] = {
         "PAGE_MARKER": PAGE_MARKER,
         "EMPTY_PAGE_TEXT": EMPTY_PAGE_TEXT,
         "HINT_HEADER": HINT_HEADER,
+        # The fields the model view adds to the client's schema (a premium line's vehicle number, 2026-12-07):
+        # shown in the prompt, held by the decoder, and written in Python.
+        "MODEL_ONLY_FIELDS": {definition: {field: [table, spec] for field, (table, spec) in fields.items()}
+                              for definition, fields in MODEL_ONLY_FIELDS.items()},
     }
     if fast_profile():
         text.update({

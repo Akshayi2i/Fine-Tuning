@@ -89,6 +89,24 @@ OWN_COPIES: dict[tuple[str, str], tuple[str, str]] = {
     ("UnderlyingPolicy", "limits"): ("Limit", "UnderlyingLimit"),
 }
 
+#: Fields the MODEL writes that the client's schema does not hold, per definition, on a line whose schema has the
+#: table named (decision 2026-12-07, the perfect-answer ceiling). A premium line charged for one vehicle is read in
+#: the declarations group, which does not read the vehicles, so it may not link one (``applies_to``:
+#: ``common.schemas.cross_group_references``); taught with nothing naming its vehicle, "PIP $8.00" for vehicle 3
+#: and for vehicle 9 were one row to the merge, and one 34-page auto policy's 221 premium lines served as 56. The
+#: model writes the vehicle's number as printed; the merge keeps the lines of two vehicles apart by it, turns it
+#: into ``applies_to`` and removes it (``serving.policy_merge.link_premium_vehicles``), so the served answer is in
+#: the client's schema. Training teaches it from the gold's link (``policy_windows.with_premium_vehicle_numbers``).
+MODEL_ONLY_FIELDS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
+    "PremiumItem": {
+        "vehicle_number": ("vehicles", {
+            "$ref": "#/$defs/FieldValue",
+            "description": "Number of the vehicle the premium line is charged for, as printed on the vehicle "
+                           "schedule. Omitted for a line charged for the whole policy.",
+        }),
+    },
+}
+
 COVERAGE_CODE_DEF = "CoverageCode"
 
 #: Keywords the decoder cannot use: xgrammar refuses the first four outright
@@ -170,6 +188,7 @@ def model_view(bundle: dict[str, Any]) -> dict[str, Any]:
     _drop_top_level(schema)
     for name, fields in PIPELINE_FILLED.items():
         _drop_fields(defs.get(name), fields)
+    _add_model_only_fields(defs, lob)
     for name, defn in list(defs.items()):
         if _is_value_type(defn):
             defs[name] = _narrowed_value(defn)
@@ -221,6 +240,38 @@ def _part_line(lob: str) -> dict[str, Any]:
 
     return {"type": "string", "enum": sorted(adapter_lines()),
             "description": "Line of business of the part."}
+
+
+def line_tables(lob: Any) -> frozenset[str]:
+    """The top-level tables of ``lob``'s whole schema - a group's slice holds only its own sections."""
+    if not isinstance(lob, str):
+        return frozenset()
+    return _line_tables(lob)
+
+
+@cache
+def _line_tables(lob: str) -> frozenset[str]:
+    from common.schemas import _schema_for_key, schema_key
+
+    try:
+        whole = _schema_for_key(schema_key("policy", None, lob))
+    except Exception:  # noqa: BLE001 - a line with no schema of its own gets no model-only field
+        return frozenset()
+    return frozenset(whole.get("properties") or {})
+
+
+def model_only_fields(definition: str, lob: Any) -> dict[str, dict[str, Any]]:
+    """The :data:`MODEL_ONLY_FIELDS` of ``definition`` on ``lob``: those whose table the line's schema has."""
+    tables = line_tables(lob)
+    return {field: spec for field, (table, spec) in MODEL_ONLY_FIELDS.get(definition, {}).items() if table in tables}
+
+
+def _add_model_only_fields(defs: dict[str, Any], lob: Any) -> None:
+    for definition in MODEL_ONLY_FIELDS:
+        properties = (defs.get(definition) or {}).get("properties")
+        if isinstance(properties, dict):
+            for field, spec in model_only_fields(definition, lob).items():
+                properties.setdefault(field, copy.deepcopy(spec))
 
 
 def _drop_top_level(schema: dict[str, Any]) -> None:

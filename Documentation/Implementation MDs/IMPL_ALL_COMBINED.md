@@ -2799,6 +2799,11 @@ On a **common-model** line, additionally:
 - a reference to a table another group reads is left out (`common.schemas.cross_group_references`), the
   window's ids are renumbered from 1 (`common.structural_ids.renumber_structural_ids`), and references to
   rows the window does not hold are counted as `dangling`;
+- a premium line the gold links to one vehicle is first given that vehicle's printed number
+  (`with_premium_vehicle_numbers`; `vehicle_number`, a field only the model view holds:
+  `common.model_view.MODEL_ONLY_FIELDS`), on the line's own pages that print it. Its link is then left out as
+  above, but the number keeps the lines of two vehicles apart at the merge, which turns it back into the link
+  and removes it (`serving.policy_merge.link_premium_vehicles`; decision 2026-12-07);
 - **orphan rule:** only a printed value identifies a row (`_printed_identifiers`). A fragment that kept none
   of its row's identifiers is left out (`orphaned`) unless it holds identified nested rows or a value no page
   outside the window cites (`_cited_only_here`): a coverage split at a window boundary is taught, a premium

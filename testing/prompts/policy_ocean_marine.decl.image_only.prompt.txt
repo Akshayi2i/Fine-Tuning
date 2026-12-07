@@ -242,6 +242,7 @@ PremiumItem - A premium line: per coverage, per unit or per part.
   rate: number - Rate applied to the basis.
   rate_basis: text - Unit of the rate (per $100 of payroll, per 1,000 of sales...).
   code: text - Code printed with the premium line (class or charge code).
+  vehicle_number: text - Number of the vehicle the premium line is charged for, as printed on the vehicle schedule. Omitted for a line charged for the whole policy.
 Charge - A tax, fee, surcharge or discount.
   description: text - Name of the tax, fee, surcharge or discount as printed.
   amount: money - Amount of the tax, fee, surcharge or discount.
