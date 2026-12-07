@@ -181,3 +181,7 @@ if ! "$PY" -m orchestration.run package --version "$version" --keep-staging ${te
   exit 1
 fi
 say "done: $version is packaged and gated, not promoted (shadow, then promote, decide that)"
+if [ "$STOP_POD" != "never" ]; then
+  say "note: this pod stops on success (FULL_CYCLE_STOP_POD=$STOP_POD), so shadow/promote will need it back." \
+      "Keep it up with FULL_CYCLE_STOP_POD=never, or restart it before you shadow."
+fi

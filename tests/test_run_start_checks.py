@@ -196,7 +196,8 @@ def pod(monkeypatch):
     """Every pod check passes; a test makes one fail."""
     from orchestration import preflight
 
-    for name in ("check_disk", "check_gpu", "check_packages", "check_base_model", "check_config"):
+    for name in ("check_disk", "check_gpu", "check_gpu_health", "check_packages", "check_base_model",
+                 "check_config"):
         monkeypatch.setattr(preflight, name, _pass(name))
     monkeypatch.setattr(preflight, "check_clean_tree", lambda results, allow=False: _pass("tree")(results))
     return preflight
@@ -215,6 +216,21 @@ def test_a_stage_that_needs_no_gpu_is_not_held_up_by_one(client, controller, pod
     from orchestration.pipeline_dag import assert_environment_ready
 
     monkeypatch.setattr(pod, "check_gpu", _fail("gpu", "no CUDA"))
+    assert_environment_ready(make_context(client, controller, dry_run=False, preflight=True), ["dataset_build"])
+
+
+def test_a_gpu_throttling_on_heat_stops_a_training_run_before_any_work(client, controller, pod, monkeypatch):
+    """The health check (temperature / thermal throttle) now runs on the automated path, not only in the
+    standalone preflight CLI that full_cycle never calls - the cycle-2 hot-card run must not start."""
+    from orchestration.pipeline_dag import assert_environment_ready
+
+    monkeypatch.setattr(pod, "check_gpu_health",
+                        _fail("gpu health", "GPU [0] throttling on heat - 0: 88C 615/1980MHz",
+                              "let the card cool or leave it out"))
+    ctx = make_context(client, controller, dry_run=False, preflight=True)
+    with pytest.raises(PipelineError, match="pod is not ready.*throttling on heat.*Nothing was run"):
+        assert_environment_ready(ctx, ["training", "checkpoint_eval"])
+    # a hot card does not hold up a stage that needs no GPU.
     assert_environment_ready(make_context(client, controller, dry_run=False, preflight=True), ["dataset_build"])
 
 

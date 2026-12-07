@@ -3902,9 +3902,14 @@ GPU_STAGES = frozenset({"training", "checkpoint_eval", "calibrate", "evaluation_
 def environment_problems(ctx: StageContext, stages: Sequence[str]) -> list[str]:
     """What is wrong with the pod for the stages named, as one line each; empty when it is ready.
 
-    Reuses the checks of ``orchestration.preflight``: a busy GPU, a missing package, an unverified base model,
-    a config that breaks an invariant, a full disk and (for training) a dirty code tree each took a run down
-    after it had started.
+    Reuses the checks of ``orchestration.preflight``: a busy or overheating GPU, a missing package, an
+    unverified base model, a config that breaks an invariant, a full disk and (for training) a dirty code
+    tree each took a run down after it had started.
+
+    check_gpu_health is here, not only in the standalone `python -m orchestration.preflight` CLI, because the
+    automated path (scripts/full_cycle.sh -> orchestration.run finetune) never calls that CLI: a card
+    throttling on heat (cycle 2: GPU 0 at 88 C / 615 MHz) would otherwise start the run and drag it at half
+    speed with the other GPUs idle. Off the pod it WARNs (no nvidia-smi), so it never blocks a laptop.
     """
     from orchestration import preflight
 
@@ -3912,7 +3917,8 @@ def environment_problems(ctx: StageContext, stages: Sequence[str]) -> list[str]:
     gpu = bool(GPU_STAGES.intersection(stages))
     checks = [("disk", preflight.check_disk)]
     if gpu:
-        checks += [("gpu", preflight.check_gpu), ("packages", preflight.check_packages),
+        checks += [("gpu", preflight.check_gpu), ("gpu health", preflight.check_gpu_health),
+                   ("packages", preflight.check_packages),
                    ("base model", preflight.check_base_model), ("config", preflight.check_config)]
     if "training" in stages:
         checks.append(("code tree", lambda r: preflight.check_clean_tree(r, ctx.allow_dirty)))
