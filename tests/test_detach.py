@@ -136,6 +136,9 @@ QUICK = {
     # Reads one stored eval report and the frozen set's template ids and prints a per-template accuracy
     # table: seconds, no model, no GPU.
     "scripts/accuracy_by_template.py",
+    # Reads prepared bundles' golds and page text and lists printed amounts absent from the gold:
+    # seconds, no model, no GPU, local files.
+    "scripts/check_gold_omissions.py",
     # Reads stored page texts and prints a word-count table of the pages holding a picture: read-only, no model,
     # no GPU, watched while it runs; the picture rule's limit is set from what it prints.
     "scripts/picture_page_words.py",
