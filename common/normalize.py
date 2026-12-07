@@ -31,6 +31,7 @@ __all__ = [
     "normalize_currency",
     "normalize_identifier",
     "normalize_entity_name",
+    "normalize_street",
     "normalize_value",
     "values_match",
     "month_year",
@@ -323,6 +324,57 @@ def normalize_carrier(value: Any) -> str | None:
     return " ".join(tokens) or None
 
 
+#: USPS street-type suffixes, each abbreviation mapped to one canonical word so
+#: "123 Main St" matches "123 Main Street".
+_STREET_SUFFIXES = {
+    "st": "street", "str": "street",
+    "ave": "avenue", "av": "avenue",
+    "rd": "road",
+    "blvd": "boulevard",
+    "dr": "drive",
+    "ln": "lane",
+    "ct": "court",
+    "pl": "place",
+    "ter": "terrace", "terr": "terrace",
+    "cir": "circle",
+    "hwy": "highway",
+    "pkwy": "parkway", "pky": "parkway",
+    "sq": "square",
+    "trl": "trail",
+    "plz": "plaza",
+}
+
+#: Unit designators ("Ste"->"Suite") and compass directions ("N"->"North"),
+#: rewritten in any position (they are not confusable with a street name).
+_STREET_WORDS = {
+    **_STREET_SUFFIXES,
+    "ste": "suite", "bldg": "building", "apt": "apartment",
+    "fl": "floor", "rm": "room", "dept": "department",
+    "n": "north", "s": "south", "e": "east", "w": "west",
+    "ne": "northeast", "nw": "northwest", "se": "southeast", "sw": "southwest",
+}
+
+
+def normalize_street(value: Any) -> str | None:
+    """Normalise a street-address line for comparison.
+
+    Casefolds, drops punctuation, and rewrites common USPS abbreviations to one
+    canonical word ("St"->"Street", "Ste"->"Suite", "Ave"->"Avenue",
+    "N"->"North"), so a correct reading written in the other style is not scored
+    wrong. Only unambiguous rewrites, so two different addresses are never
+    collapsed. A street-type suffix that LEADS the line is left alone: there it
+    names the street ("St Louis Ave", "Ave Maria Dr") rather than ending it.
+    """
+    if value is None:
+        return None
+    tokens = _PUNCT.sub(" ", _base(value)).split()
+    out = [
+        t if i == 0 and t in _STREET_SUFFIXES else _STREET_WORDS.get(t, t)
+        for i, t in enumerate(tokens)
+    ]
+    return " ".join(out) or None
+
+
 #: Field-name suffixes mapped to the normalizer they should use.
 _FIELD_KIND_SUFFIXES: tuple[tuple[tuple[str, ...], str], ...] = (
     # Dates are matched by word in infer_field_kind: a suffix "date" also
@@ -331,6 +383,11 @@ _FIELD_KIND_SUFFIXES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("premium", "limit", "deductible", "paid", "reserved", "incurred",
       "amount", "revenue", "footage"), "currency"),
     (("_name", "name", "carrier", "producer", "insured", "holder"), "entity"),
+    # A street line (Address.street / street_2): read with the USPS normalizer so
+    # "St"/"Street", "Ste"/"Suite", "Ave"/"Avenue" are not scored as misses. City,
+    # county are plain text; state (StateValue) and postal (PostalCodeValue) are
+    # typed, so only street* reaches this rule.
+    (("street", "street_2"), "address"),
 )
 
 
@@ -372,11 +429,34 @@ def normalize_value(value: Any, field_path: str | None = None, kind: str | None 
         return normalize_identifier(value)
     if resolved == "entity":
         return normalize_entity_name(value)
+    if resolved == "address":
+        return normalize_street(value)
     return normalize_text(value)
 
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _plain_number(value: Any) -> float | None:
+    """A value's number when it is plainly one, else ``None``.
+
+    A leading-zero string (``007``) is a code, not a quantity, so it stays text
+    and never numerically equals ``7``. Thousands separators are allowed
+    (``1,250`` -> 1250.0).
+    """
+    if _is_number(value):
+        return float(value)
+    if value is None:
+        return None
+    text = str(value).strip()
+    digits = text.lstrip("+-")
+    if len(digits) > 1 and digits[0] == "0" and not digits.startswith("0."):
+        return None
+    try:
+        return float(text.replace(",", ""))
+    except ValueError:
+        return None
 
 
 # --------------------------------------------------------------------------
@@ -533,7 +613,29 @@ def values_match(
         return abs(float(expected) - float(actual)) < 0.005
     resolved = kind or (infer_field_kind(field_path) if field_path else "text")
     if resolved == "text":
-        return compare_text(expected) == compare_text(actual)
+        if compare_text(expected) == compare_text(actual):
+            return True
+        # A quantity under a plainly-named field (a count, "stories_count",
+        # "units") can arrive as the number 957.0 on one side and the string
+        # "957" - or "1,250" vs 1250 - on the other; compare_text splits the
+        # decimal point and thousands commas and misses it. Compare as numbers
+        # when BOTH sides are plainly numeric (a leading-zero code stays text).
+        en, an = _plain_number(expected), _plain_number(actual)
+        return en is not None and an is not None and abs(en - an) < 0.005
+    if resolved == "entity":
+        a = normalize_entity_name(expected)
+        b = normalize_entity_name(actual)
+        if a is None or b is None:
+            return compare_text(expected) == compare_text(actual)
+        # Order-insensitive for a name: a person written "Last, First" and the
+        # same name "First Last" normalise to the same tokens in a different
+        # order (the comma is already dropped), and scoring the order as wrong
+        # penalised a correct reading on every personal line. The token MULTISET
+        # is compared, so a reordering is forgiven but a dropped or added word is
+        # not — "Rivera Fabrication" still differs from "Rivera Fabrication
+        # Holdings". normalize_entity_name itself is left unchanged, so carrier
+        # grouping (normalize_carrier) and alias derivation keep their order.
+        return sorted(a.split()) == sorted(b.split())
     if resolved in ("currency", "number"):
         differ = _two_amounts_differ(expected, actual)
         if differ is not None:

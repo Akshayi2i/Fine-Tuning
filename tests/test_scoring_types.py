@@ -16,6 +16,49 @@ def test_two_numbers_are_compared_as_numbers_whatever_the_field_is_called():
     assert not values_match(True, 1, field_path="flags.ok")       # a flag is not a number
 
 
+def test_a_person_name_matches_whatever_the_token_order():
+    # "Last, First" vs "First Last": normalize_entity_name drops the comma but kept
+    # token order, so a correct reading scored wrong on every personal line.
+    assert values_match("Smith, John", "John Smith", field_path="named_insured.primary_name")
+    assert values_match("John Smith", "Smith John", field_path="additional_named_insureds[0].name")
+    # A dropped or added word is still a miss (a multiset, not a set): two genuinely
+    # different entities that share words are not collapsed.
+    assert not values_match("Rivera Fabrication", "Rivera Fabrication Holdings",
+                            field_path="named_insured.primary_name")
+    # An organisation still matches with legal suffixes stripped and abbreviations expanded.
+    assert values_match("Acme Mfg LLC", "ACME MANUFACTURING", field_path="carrier.name")
+
+
+def test_a_quantity_as_string_matches_the_same_number_under_a_text_field():
+    # stories_count is read as text by its name; "957" vs 957.0 and "1,250" vs 1250
+    # were scored wrong though they are the same quantity.
+    assert values_match("957", 957.0, field_path="buildings[0].stories_count")
+    assert values_match("1,250", 1250, field_path="buildings[0].square_footage_text")
+    assert values_match(5, "5.0", field_path="buildings[0].units")
+    # A leading-zero code is NOT a quantity: "007" must stay distinct from "7".
+    assert not values_match("007", "7", field_path="buildings[0].zone_code")
+    # Genuinely different numbers still differ.
+    assert not values_match("957", 958.0, field_path="buildings[0].stories_count")
+
+
+def test_a_street_address_matches_across_usps_abbreviations():
+    assert values_match("123 Main St", "123 Main Street",
+                        field_path="named_insured.mailing_address.street")
+    assert values_match("500 Oak Ave Ste 200", "500 Oak Avenue Suite 200",
+                        field_path="locations[0].address.street")
+    assert values_match("10 N Elm Blvd", "10 North Elm Boulevard",
+                        field_path="locations[0].address.street")
+    # A leading street-type word names the street, so it is not rewritten:
+    # "St Louis Ave" stays "st louis avenue", never "street louis avenue".
+    assert values_match("St Louis Ave", "St Louis Avenue",
+                        field_path="locations[0].address.street")
+    # Genuinely different addresses still differ.
+    assert not values_match("123 Main St", "125 Main St",
+                            field_path="locations[0].address.street")
+    assert not values_match("123 Main St", "123 Main Ave",
+                            field_path="locations[0].address.street")
+
+
 def test_an_identifier_read_as_a_decimal_is_the_whole_number():
     assert normalize_identifier(1.0) == "1"
     assert values_match(1, 1.0, field_path="locations[0].location_number")
