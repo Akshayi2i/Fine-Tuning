@@ -806,13 +806,18 @@ _OWNED_PIECES_SKIP = frozenset({FORMS_SECTION, "lob_parts", "locations", "buildi
 
 
 def _shares_value(piece: dict[str, Any], row: dict[str, Any]) -> bool:
-    """Whether ``piece`` states a printed value ``row`` states too, the same."""
+    """Whether ``piece`` states a printed value ``row`` states too, the same - in
+    a nested block too: a party's rank and address read away from its name
+    shares the address (gl, Utica First, 2026-12-07)."""
     for key, value in piece.items():
         if key.endswith("_id"):
             continue
         other = row.get(key)
         if _stated(value) and _stated(other) and normalize_text(str(values_view(value))) == normalize_text(
                 str(values_view(other))):
+            return True
+        if (isinstance(value, dict) and isinstance(other, dict) and not is_field_value(value)
+                and not is_field_value(other) and _shares_value(value, other)):
             return True
     return False
 
@@ -859,8 +864,8 @@ def join_owned_pieces(node: Any, report: MergedPolicy, lob: str | list[str] | No
     below 0.95 on the perfect-answer test). It joins the identified row that
     states one of its values the same and nothing different - a code or type
     included - when exactly one row does; otherwise it stays as it is. Only in
-    a table with two or more identified rows: a lone one is placed by the joins
-    above. The identifier is the table's declared key (top level), else the
+    a table with two or more identified rows; a table with one is left as it
+    is (not measured). The identifier is the table's declared key (top level), else the
     merge's (:data:`JOIN_IDENTIFIERS`), else the one scoring pairs rows on.
     Forms and unit tables are left to their own joins.
     """
@@ -875,6 +880,48 @@ def join_owned_pieces(node: Any, report: MergedPolicy, lob: str | list[str] | No
             node[key] = _owned_pieces(value, where, report, lob)
         elif isinstance(value, dict):
             join_owned_pieces(value, report, lob, where)
+
+
+def _same_coverage(kept: Any, row: dict[str, Any]) -> bool:
+    """Whether ``row`` is the coverage ``kept`` read again: see :func:`join_overlapping_coverages`."""
+    code, links = row.get("coverage_code"), set(row.get("applies_to") or [])
+    return (isinstance(kept, dict) and bool(code) and kept.get("coverage_code") == code and bool(links)
+            and bool(links & set(kept.get("applies_to") or []))
+            and not _disagree(kept, row, "coverages")
+            and (values_view(kept.get("limits") or []) == values_view(row.get("limits") or [])
+                 or not kept.get("limits") or not row.get("limits")))
+
+
+def join_overlapping_coverages(extraction: dict[str, Any], report: MergedPolicy,
+                               lob: str | list[str] | None) -> None:
+    """One coverage read by two windows that each saw some of its units, joined IN PLACE.
+
+    A coverage is keyed on its code and the units it applies to. Printed for ten
+    vehicles across two pages, it was read by two windows that each linked the
+    vehicles they saw - both seeing vehicles 6 and 7 on the shared page - and
+    the two link lists made two keys: one coverage served as two rows (auto,
+    Main Street America, 2026-12-07). Two rows of one code join when their
+    links overlap, no value both state differs, and their limits are the same
+    or one has none; the links are united. Rows whose links do not overlap stay
+    apart: one coverage on two vehicles printed apart may differ by vehicle.
+    """
+    rows = extraction.get("coverages")
+    if not isinstance(rows, list):
+        return
+    out: list[Any] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            out.append(row)
+            continue
+        mate = next((kept for kept in out if _same_coverage(kept, row)), None)
+        if mate is None:
+            out.append(row)
+            continue
+        united = list(dict.fromkeys([*(mate.get("applies_to") or []), *(row.get("applies_to") or [])]))
+        _merge_into(mate, row, "coverages", report, top=False, lob=lob)
+        mate["applies_to"] = united
+        report.duplicates_collapsed += 1
+    extraction["coverages"] = out
 
 
 def _name_unjoined(report: MergedPolicy) -> None:
@@ -1017,13 +1064,19 @@ def _identifiers(rows: list[Any]) -> tuple[str, ...]:
 
 
 def _disagree(a: dict[str, Any], b: dict[str, Any], path: str) -> bool:
-    """Whether two rows state a different value for any field both carry."""
+    """Whether two rows state a different value for any field both carry, in a
+    nested block too (an address). Compared on the row's own values alone, two
+    lenders of one name - "M&T Bank" at a Buffalo PO box and at a Baltimore one -
+    were one party, and the second address was lost (auto, 2026-12-07)."""
     for key, value in a.items():
         other = b.get(key)
         if is_field_value(value) and is_field_value(other):
             stated = (values_view(value), values_view(other))
             if None not in stated and not _same_value(value, other, f"{path}[].{key}"):
                 return True
+        elif (isinstance(value, dict) and isinstance(other, dict) and not is_field_value(value)
+              and not is_field_value(other) and _disagree(value, other, f"{path}.{key}")):
+            return True
     return False
 
 
@@ -1307,6 +1360,7 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
     join_limit_fragments(report.extraction, report)
     report.duplicates_collapsed += join_repeated_rating_rows(report.extraction)
     join_owned_pieces(report.extraction, report, lob)
+    join_overlapping_coverages(report.extraction, report, lob)
     _name_unjoined(report)
 
     _collect_spans(report.extraction, "", by_id, report.spans)

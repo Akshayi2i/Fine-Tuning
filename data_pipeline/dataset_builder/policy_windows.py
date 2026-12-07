@@ -946,6 +946,10 @@ def _printed_identifiers(rows: list[dict[str, Any]], declared: list[str]) -> lis
 #: prints too, so they do not say the row is on a page (:func:`_within`).
 HOME_FIELDS: dict[str, frozenset[str]] = {
     "coverages": frozenset({"coverage_name", "amount", "percentage", "premium", "coinsurance_percent"}),
+    # A rating row's state is printed on the declarations, its class on the
+    # rating schedule: taught on the declarations' window, every row became a
+    # row holding only "NY" there (gl, Liberty Mutual, 2026-12-07).
+    "rating_exposures": frozenset({"class_code", "class_description", "exposure_amount", "rate", "premium"}),
 }
 
 

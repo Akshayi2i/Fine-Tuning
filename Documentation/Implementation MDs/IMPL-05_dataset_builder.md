@@ -235,7 +235,10 @@ On a **common-model** line, additionally:
   deductible's `amount` or `percentage`, its `premium` or `coinsurance_percent` (nested rows included). A row
   with a home is left out of every other window (`TargetReport.away`, "away from home" in the build notes); a
   row with none stays wherever its values are cited. Windows of policy wording that print only a caption
-  ("Each Occurrence Limit") or "Included" are not taught coverage rows;
+  ("Each Occurrence Limit") or "Included" are not taught coverage rows. A `rating_exposures` row's home is
+  where its `class_code`, `class_description`, `exposure_amount`, `rate` or `premium` is printed: the
+  declarations page that prints only its state no longer teaches a row of only "NY" (decision 2026-12-07,
+  auto and gl rows);
 - the finished target is written in model form (`to_model_target`), narrowed to the window's slice
   (`within_schema`), put in the grammar's key order, and validated against the window's slice of the model
   view (`_check_writable`): a target the decoder could not write raises `CanonicalLabelError`.

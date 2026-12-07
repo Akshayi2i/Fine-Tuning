@@ -60,6 +60,7 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-12-07 | [Premium lines keep their vehicle](2026-12-07-premium-lines-keep-their-vehicle.md) |
 | 2026-12-07 | [Forms keep their building; rating rows with different descriptions stay apart](2026-12-07-forms-keep-their-building.md) |
 | 2026-12-07 | [A health plan read by several windows is one plan](2026-12-07-health-plan-pieces-join.md) |
+| 2026-12-07 | [Auto and gl rows kept whole through the merge](2026-12-07-auto-gl-rows-kept-whole.md) |
 
 ## Template
 
