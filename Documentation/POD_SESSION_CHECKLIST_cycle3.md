@@ -1,10 +1,50 @@
-# Pod session checklist — before cycle 3
+# Cycle 3 checklist — laptop side and pod side
 
-What to do on the next pod before running cycle 3. Written 2026-11-27.
+What to do before running cycle 3, split by **laptop side** (no GPU needed) and **pod side** (needs the GPUs /
+PyMuPDF / real hardware). Written 2026-11-27, **updated 2026-12-07**. Times are in IST; the pod clock is UTC.
 
-Nearly all the code is already built and pushed. This session is mostly about
-**proving it works on real hardware** and making **one split decision**. Times
-are in IST; the pod clock is UTC, so convert.
+Nearly all the code is built and pushed. This session is mostly about **proving it works on real hardware** and
+making **one split decision**.
+
+**Landed since the first draft — also prove on the pod (never run through a full cycle yet):** LOB detection is
+now ON (the line is detected when none is sent); the **fallback lines** (commercial_package + mobile_homeowners
+/ cpl / life / other) train, score and serve against `_fallback.json`; **common model 1.7.0**; the suite now
+runs in parallel by default (`pytest` = `-n 4`; use `-n0` for a single file).
+
+---
+
+# LAPTOP SIDE (no GPU)
+
+## L0. Code and config readiness — DONE and verified 2026-12-07 (HEAD 5069556)
+
+- [x] **Full suite green** — 6723 passed (the one failure was the load-flaky signal test, green in isolation;
+      de-flaked 2026-12-07).
+- [x] **Prompt 8.1.0** (`common/prompts.py`); **OCR pin 4.2.3 / standard** (`configs/shared/ocr.yaml`, with the
+      v4 serve-time exception); **fallback lines** present (`configs/shared/fallback_lines.yaml`);
+      **fresh-from-base** (the run uses `--fresh`); **common model 1.7.0** (`_fallback.json`, bopgl, boppr).
+      `auto.json` sits at 1.6.0 on purpose — `test_schema_contract` passes.
+- Re-run `pytest` after any pull, since the tree changes often (other sessions).
+
+## L1. When the cycle-3 data arrives (golds only — these run fine on the laptop)
+
+- [ ] **Split-leak check:** `python -m scripts.split_leaks --input <cycle3-data-dir>` → must print
+      "No insured has real documents in more than one split." If it lists leaks, `--write data/split_overrides.csv`
+      and keep only the approved moves.
+- [ ] **Import:** `python -m data_pipeline.ingestion.import_prepared --input <dir> --doc-type policy --mineru-version 4.2.3`
+      (OCR is delivered with the data; parity is enforced).
+- [ ] **`check_golds`** → the reviewer checklist for any gold fixes.
+- [ ] Carry the gitignored `data/split_overrides.csv` to the pod (a `git pull` does NOT bring it).
+
+## L2. Decisions to lock (yours — none block the run)
+
+- [ ] Schema 1.7.0: the 858 gold values moved into real fields in `additional_fields` — confirm intended.
+- [ ] FT-03 (hallucination ceiling, run-to-run floor) and FT-02 (real-policy floor) numbers — leave off, or set
+      after a measured run.
+- [ ] Known open issues: auto's invented-value ceiling at 0.77; the 33 gl duplicate forms.
+
+---
+
+# POD SIDE (needs GPUs / PyMuPDF / real hardware)
 
 **Every session starts the same way:**
 
@@ -97,6 +137,21 @@ before trusting it in a `$21/h` cycle.
 - [ ] **Status screen** (`d08afe8`) — `scripts/cycle_status.sh` reads the worker
       logs and shows a "still waiting" line; confirm it no longer falsely says
       "may be stuck".
+
+---
+
+## 2a. Prove the new code (landed after the first draft — never run through a cycle)
+
+LOB detection, the fallback lines and common model 1.7.0 all shipped since 2026-11-27 and pass the test suite,
+but have **never run end-to-end through a training cycle on real hardware.** Watch for:
+
+- [ ] **LOB detection (now ON)** — a policy sent with no line is routed to the detected line; confirm the
+      gate's per-line scores are sane (no line silently empty because detection mis-routed documents).
+- [ ] **Fallback lines** — commercial_package + mobile_homeowners / cpl / life / other each train, get their
+      **own** per-line gate score, and are served by the adapter (read against `_fallback.json`). Confirm each
+      shows as its own line in the gate report.
+- [ ] **Common model 1.7.0** — the corpus builds and the gate scores against 1.7.0 with no schema mismatch;
+      the 858 gold values now in real fields are scored as those fields, not as `additional_fields`.
 
 ---
 

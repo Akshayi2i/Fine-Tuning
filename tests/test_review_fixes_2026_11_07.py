@@ -111,13 +111,17 @@ set -m
 bash "$S/logs/sig.run.sh" </dev/null >"$S/pane.out" 2>&1 &
 sleep 2
 kill -s TERM $!
-for i in $(seq 1 30); do [ -f "$S/logs/sig.exit" ] && break; sleep 0.2; done
+for i in $(seq 1 60); do [ -f "$S/logs/sig.exit" ] && break; sleep 0.2; done
+echo "$i" > "$S/polls"
 """)
-    started = time.monotonic()
     subprocess.run([_git_bash(), "drive.sh"], cwd=tmp_path, check=True, timeout=60)
-    took = time.monotonic() - started
     assert (tmp_path / "logs" / "sig.exit").read_text().strip() == "signal TERM"
-    assert took < 5.5, f"the runner waited for the job ({took:.1f}s)"
+    # Promptness is measured INSIDE drive.sh - 0.2 s polls from the TERM until sig.exit appears - so a
+    # slow subprocess/git-bash start-up under load is not counted (the old wall-clock `took < 5.5` was,
+    # and flaked on a busy machine). <= 15 polls (~3 s) is "stopped at the signal"; a runner that waited
+    # for the 6 s job writes sig.exit ~4 s (~20 polls) after the TERM.
+    polls = int((tmp_path / "polls").read_text().strip())
+    assert polls <= 15, f"the runner waited for the job (~{polls * 0.2:.1f}s to stop after the signal)"
     assert "stopped by signal TERM" in (tmp_path / "logs" / "sig.log").read_text()
     time.sleep(6)
     assert not (tmp_path / "late").exists(), "the job kept running after the runner stopped"
@@ -136,13 +140,16 @@ def test_ctrl_c_in_the_session_does_not_stop_the_run(tmp_path):
     (tmp_path / "drive.sh").write_bytes(b"""#!/usr/bin/env bash
 S="$(pwd)"; export PATH="$S/bin:$PATH" FIDEON_LOG_DIR="$S/logs"
 chmod +x "$S/bin/tmux"
-bash "$S/repo/scripts/pod_run.sh" start keys -- bash -c "sleep 3; touch $S/done" >/dev/null || exit 9
+bash "$S/repo/scripts/pod_run.sh" start keys -- bash -c "touch $S/started; sleep 3; touch $S/done" >/dev/null || exit 9
 set -m
 bash "$S/logs/keys.run.sh" </dev/null >"$S/pane.out" 2>&1 &
 runner=$!
-sleep 1
+# Send the keys only once the run is actually executing the job (its first command touches "started"),
+# not after a fixed `sleep 1`: under CPU load 1 s was too short, the INT landed during the runner's set-up
+# and cut the run short. Readiness, not a guessed delay.
+for i in $(seq 1 100); do [ -f "$S/started" ] && break; sleep 0.1; done
 kill -s INT -- -$runner; kill -s QUIT -- -$runner
-for i in $(seq 1 50); do [ -f "$S/logs/keys.exit" ] && break; sleep 0.2; done
+for i in $(seq 1 150); do [ -f "$S/logs/keys.exit" ] && break; sleep 0.2; done
 kill -s HUP $runner 2>/dev/null
 exit 0
 """)
