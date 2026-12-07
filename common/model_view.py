@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import copy
 from functools import cache
-from typing import Any
+from typing import Any, NamedTuple
 
 from common.config import CONFIG_DIR, load_yaml
 
@@ -95,8 +95,12 @@ OWN_COPIES: dict[tuple[str, str], tuple[str, str]] = {
 #: ``common.schemas.cross_group_references``); taught with nothing naming its vehicle, "PIP $8.00" for vehicle 3
 #: and for vehicle 9 were one row to the merge, and one 34-page auto policy's 221 premium lines served as 56. The
 #: model writes the vehicle's number as printed; the merge keeps the lines of two vehicles apart by it, turns it
-#: into ``applies_to`` and removes it (``serving.policy_merge.link_premium_vehicles``), so the served answer is in
-#: the client's schema. Training teaches it from the gold's link (``policy_windows.with_premium_vehicle_numbers``).
+#: into ``applies_to`` and removes it (``serving.policy_merge.link_unit_numbers``), so the served answer is in
+#: the client's schema. Training teaches it from the gold's link (``policy_windows.with_unit_numbers``).
+#:
+#: A form listed for one building is the same: the forms group reads the forms and not the buildings, so a forms
+#: schedule listing "SF-27A Replacement Cost Provision" for buildings 1, 2 and 3 came back as one row, and the rows
+#: of one boppr policy went from 34 to 27 (2026-12-07). The model writes the building's number on the form.
 MODEL_ONLY_FIELDS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
     "PremiumItem": {
         "vehicle_number": ("vehicles", {
@@ -105,7 +109,43 @@ MODEL_ONLY_FIELDS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
                            "schedule. Omitted for a line charged for the whole policy.",
         }),
     },
+    "Form": {
+        "building_number": ("buildings", {
+            "$ref": "#/$defs/FieldValue",
+            "description": "Number of the building the form is listed for, as printed beside it. Omitted for a "
+                           "form that applies to the whole policy.",
+        }),
+    },
 }
+
+
+class UnitNumberLink(NamedTuple):
+    """A row the model writes a unit's number on, in place of its link (:data:`MODEL_ONLY_FIELDS`)."""
+
+    #: The path to the list of rows: ("premium", "items").
+    rows: tuple[str, ...]
+    #: The definition of a row, as :data:`MODEL_ONLY_FIELDS` names it.
+    definition: str
+    #: The field the model writes on the row, and the field of the unit that holds the same number.
+    field: str
+    #: The unit table the row links to (``applies_to``).
+    units: str
+
+
+#: Every row that carries a unit's number through the merge: taught from the gold's link
+#: (``policy_windows.with_unit_numbers``), turned back into ``applies_to`` (``serving.policy_merge.link_unit_numbers``).
+UNIT_NUMBER_LINKS: tuple[UnitNumberLink, ...] = (
+    UnitNumberLink(("premium", "items"), "PremiumItem", "vehicle_number", "vehicles"),
+    UnitNumberLink(("forms_and_endorsements",), "Form", "building_number", "buildings"),
+)
+
+
+def rows_at(document: Any, path: tuple[str, ...]) -> list[Any] | None:
+    """The list of rows at ``path`` in ``document``, or ``None``."""
+    node = document
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+    return node if isinstance(node, list) else None
 
 COVERAGE_CODE_DEF = "CoverageCode"
 

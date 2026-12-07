@@ -58,6 +58,7 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-11-25 | [Workers per GPU (review S2)](2026-11-25-workers-per-gpu-review-s2.md) |
 | 2026-11-30 | [Cycle 3 trains fresh from the base](2026-11-30-cycle-3-fresh-from-base.md) |
 | 2026-12-07 | [Premium lines keep their vehicle](2026-12-07-premium-lines-keep-their-vehicle.md) |
+| 2026-12-07 | [Forms keep their building; rating rows with different descriptions stay apart](2026-12-07-forms-keep-their-building.md) |
 
 ## Template
 

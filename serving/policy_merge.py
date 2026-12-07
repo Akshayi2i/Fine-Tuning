@@ -317,7 +317,8 @@ def _dedupe(
             # on the first base-model baseline). One form when the number
             # agrees and the editions do not contradict each other.
             candidates = positions.setdefault(("form", form[0]), [])
-            position = next((i for i in candidates if not _editions_conflict(form, _form_identity(out[i]))), None)
+            position = next((i for i in candidates if not _editions_conflict(form, _form_identity(out[i]))
+                             and not _unit_numbers_differ(out[i], row)), None)
             if position is None:
                 candidates.append(len(out))
                 out.append(row)
@@ -352,7 +353,8 @@ def _dedupe(
         # rows join, their links united, unless a value both state differs.
         weak = common_model and (any(part is None for part in identity) or section in _UNIT_SPANNING)
         position = next(
-            (i for i in candidates if not ((inferred or weak) and _disagree(out[i], row, path))), None
+            (i for i in candidates if not ((inferred or weak) and _disagree(out[i], row, path))
+             and not (section == RATING_SECTION and _descriptions_differ(out[i], row))), None
         )
         if position is None:
             candidates.append(len(out))
@@ -368,6 +370,22 @@ def _dedupe(
 
 #: The forms table: its rows are joined on the form, not on its key as written.
 FORMS_SECTION = "forms_and_endorsements"
+
+#: The rating table: keyed on class code, location and rating column, and kept apart by its description
+#: (:func:`_descriptions_differ`).
+RATING_SECTION = "rating_exposures"
+
+
+def _descriptions_differ(a: Any, b: Any) -> bool:
+    """Whether two rating rows state two class descriptions, neither the start of the other.
+
+    One class code rates two classes ("49950 Additional Insured - Designated Person" and "49950 Primary and
+    Non-Contributory wording for Scheduled Entities", one location, one rating column): keyed on the code, the
+    second was joined into the first and lost (boppr, 2026-12-07). A row that states no description, or one cut
+    short at a page's edge, is the same class read again."""
+    first = normalize_text(values_view(a.get("class_description"))) if isinstance(a, dict) else None
+    second = normalize_text(values_view(b.get("class_description"))) if isinstance(b, dict) else None
+    return bool(first and second) and not (first.startswith(second) or second.startswith(first))
 
 #: A workers' compensation form number (NCCI: "WC 00 04 14 A", "WC 31 03 08") cut after its third group, and the
 #: rest the model wrote as the edition. A WC form's edition is printed apart ("(Ed. 1-15)"), never as its last group.
@@ -441,45 +459,64 @@ def join_repeated_rating_rows(extraction: dict[str, Any]) -> int:
     return gone
 
 
-def _vehicle_number_key(value: Any) -> str:
-    """A vehicle number compared as printed, letters and digits only, a number without its leading zeros: "003",
-    "3" and 3 are one vehicle."""
+def _unit_number_key(value: Any) -> str:
+    """A unit's number compared as printed, letters and digits only, a number without its leading zeros: "003",
+    "3" and 3 are one vehicle or building."""
     text = re.sub(r"[^0-9a-z]", "", str(values_view(value) if is_field_value(value) else value or "").casefold())
     return text.lstrip("0") or text if text.isdigit() else text
 
 
-def link_premium_vehicles(extraction: dict[str, Any]) -> list[str]:
-    """Each premium line's ``vehicle_number`` (a field the model alone writes: ``common.model_view.
-    MODEL_ONLY_FIELDS``) turned into its link to the one vehicle of that number, and removed, IN PLACE; the lines
-    whose number names no vehicle, or several, as ``<path>=<number>`` (reported as dangling references, linked to
-    nothing).
+def _unit_numbers_differ(a: Any, b: Any) -> bool:
+    """Whether two rows state the numbers of two different units (``vehicle_number``, ``building_number``: a field
+    the model alone writes, :data:`common.model_view.UNIT_NUMBER_LINKS`). A row that states none differs from no
+    row: the same form read on its own page, with no building beside it, joins a row that names one."""
+    from common.model_view import UNIT_NUMBER_LINKS
 
-    The declarations group reads a premium line without the vehicles, so it writes the vehicle's number and not its
-    id; kept on the line through the merge, the number holds the lines of two vehicles apart ("PIP $8.00" for
-    vehicle 3 and for vehicle 9), and here becomes the ``applies_to`` the client's schema holds (decision
-    2026-12-07). A link the line already has is kept."""
-    items = (extraction.get("premium") or {}).get("items") if isinstance(extraction.get("premium"), dict) else None
-    if not isinstance(items, list):
-        return []
-    by_number: dict[str, list[str]] = {}
-    for vehicle in extraction.get("vehicles") or []:
-        if isinstance(vehicle, dict) and isinstance(vehicle.get("unit_id"), str):
-            key = _vehicle_number_key(vehicle.get("vehicle_number"))
-            if key:
-                by_number.setdefault(key, []).append(vehicle["unit_id"])
+    if not (isinstance(a, dict) and isinstance(b, dict)):
+        return False
+    for name in {link.field for link in UNIT_NUMBER_LINKS}:
+        first, second = _unit_number_key(a.get(name)), _unit_number_key(b.get(name))
+        if first and second and first != second:
+            return True
+    return False
+
+
+def link_unit_numbers(extraction: dict[str, Any]) -> list[str]:
+    """Each row's unit number (``vehicle_number`` on a premium line, ``building_number`` on a form: fields the model
+    alone writes, ``common.model_view.UNIT_NUMBER_LINKS``) turned into its link to the one unit of that number, and
+    removed, IN PLACE; the rows whose number names no unit, or several, as ``<path>=<number>`` (reported as dangling
+    references, linked to nothing).
+
+    The declarations group reads a premium line without the vehicles, the forms group a form without the buildings,
+    so each writes the unit's number and not its id; kept on the row through the merge, the number holds the rows of
+    two units apart ("PIP $8.00" for vehicle 3 and for vehicle 9; "SF-27A" for buildings 1, 2 and 3), and here
+    becomes the ``applies_to`` the client's schema holds (decision 2026-12-07). A link the row already has is kept."""
+    from common.model_view import UNIT_NUMBER_LINKS, rows_at
+
     unlinked: list[str] = []
-    for index, item in enumerate(items):
-        if not isinstance(item, dict) or "vehicle_number" not in item:
+    for link in UNIT_NUMBER_LINKS:
+        rows = rows_at(extraction, link.rows)
+        if rows is None:
             continue
-        number = item.pop("vehicle_number")
-        key = _vehicle_number_key(number)
-        if not key or item.get("applies_to"):
-            continue
-        owners = by_number.get(key, [])
-        if len(owners) == 1:
-            item["applies_to"] = [owners[0]]
-        else:
-            unlinked.append(f"premium.items[{index}].vehicle_number={values_view(number) if is_field_value(number) else number}")
+        by_number: dict[str, list[str]] = {}
+        for unit in extraction.get(link.units) or []:
+            if isinstance(unit, dict) and isinstance(unit.get("unit_id"), str):
+                key = _unit_number_key(unit.get(link.field))
+                if key:
+                    by_number.setdefault(key, []).append(unit["unit_id"])
+        for index, row in enumerate(rows):
+            if not isinstance(row, dict) or link.field not in row:
+                continue
+            number = row.pop(link.field)
+            key = _unit_number_key(number)
+            if not key or row.get("applies_to"):
+                continue
+            owners = by_number.get(key, [])
+            if len(owners) == 1:
+                row["applies_to"] = [owners[0]]
+            else:
+                shown = values_view(number) if is_field_value(number) else number
+                unlinked.append(f"{'.'.join(link.rows)}[{index}].{link.field}={shown}")
     return unlinked
 
 
@@ -1184,7 +1221,7 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
     _merged, numbered = renumber_structural_ids(
         report.extraction, lob, assign=("coverage_id",), in_place=True)
     report.dangling_references.extend(numbered.dangling)
-    report.dangling_references.extend(link_premium_vehicles(report.extraction))
+    report.dangling_references.extend(link_unit_numbers(report.extraction))
     join_split_limits(report.extraction)
     join_limit_fragments(report.extraction, report)
     report.duplicates_collapsed += join_repeated_rating_rows(report.extraction)

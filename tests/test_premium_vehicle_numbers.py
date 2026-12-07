@@ -9,8 +9,8 @@ holds), and the merge keeps the lines apart by it, links them, and removes it.
 from __future__ import annotations
 
 from common.schemas import resolved_schema
-from data_pipeline.dataset_builder.policy_windows import with_premium_vehicle_numbers
-from serving.policy_merge import PolicyWindow, link_premium_vehicles, merge_policy_windows
+from data_pipeline.dataset_builder.policy_windows import with_unit_numbers
+from serving.policy_merge import PolicyWindow, link_unit_numbers, merge_policy_windows
 
 
 def _v(raw, page, parsed=None):
@@ -67,7 +67,7 @@ def _gold():
 
 
 def test_a_premium_line_of_one_vehicle_is_taught_its_number_on_its_own_page():
-    items = with_premium_vehicle_numbers(_gold(), "auto")["premium"]["items"]
+    items = with_unit_numbers(_gold(), "auto")["premium"]["items"]
     assert "vehicle_number" not in items[0]                                   # the whole policy's
     assert items[1]["vehicle_number"] == {"raw": "001", "parsed": 1, "page_ref": [9]}
     assert items[2]["vehicle_number"]["raw"] == "002"
@@ -76,16 +76,16 @@ def test_a_premium_line_of_one_vehicle_is_taught_its_number_on_its_own_page():
 
 
 def test_a_number_its_page_does_not_print_is_not_taught():
-    items = with_premium_vehicle_numbers(_gold(), "auto", printed_pages=lambda value: {13})["premium"]["items"]
+    items = with_unit_numbers(_gold(), "auto", printed_pages=lambda value: {13})["premium"]["items"]
     assert "vehicle_number" not in items[1]
     assert items[2]["vehicle_number"]["page_ref"] == [13]
 
 
 def test_the_gold_is_not_changed_and_other_lines_are_left_alone():
     gold = _gold()
-    with_premium_vehicle_numbers(gold, "auto")
+    with_unit_numbers(gold, "auto")
     assert "vehicle_number" not in gold["premium"]["items"][1]
-    assert with_premium_vehicle_numbers(gold, "gl") is gold
+    assert with_unit_numbers(gold, "gl") is gold
 
 
 # --------------------------------------------------------------------------
@@ -135,7 +135,7 @@ def test_a_line_read_twice_through_a_shared_page_is_one_row():
 def test_a_number_no_vehicle_has_links_nothing_and_is_reported():
     extraction = {"vehicles": [{"unit_id": "veh_1", "vehicle_number": _v("001", 6)}],
                   "premium": {"items": [_line("Personal Injury Protection", "$8.00", 9, "007")]}}
-    assert link_premium_vehicles(extraction) == ["premium.items[0].vehicle_number=007"]
+    assert link_unit_numbers(extraction) == ["premium.items[0].vehicle_number=007"]
     assert "applies_to" not in extraction["premium"]["items"][0]
     assert "vehicle_number" not in extraction["premium"]["items"][0]
 
@@ -143,7 +143,7 @@ def test_a_number_no_vehicle_has_links_nothing_and_is_reported():
 def test_a_link_the_line_already_has_is_kept():
     item = {**_line("Personal Injury Protection", "$8.00", 9, "001"), "applies_to": ["veh_2"]}
     extraction = {"vehicles": _vehicles("001", "002", page=6), "premium": {"items": [item]}}
-    assert link_premium_vehicles(extraction) == []
+    assert link_unit_numbers(extraction) == []
     assert extraction["premium"]["items"][0]["applies_to"] == ["veh_2"]
 
 

@@ -6,7 +6,9 @@
 - **Where it is written:** `common/model_view.py` (`MODEL_ONLY_FIELDS`), `data_pipeline/dataset_builder/policy_windows.py`
   (`with_premium_vehicle_numbers`), `serving/policy_merge.py` (`link_premium_vehicles`, and rows missing an inferred
   identifier joined only to an identical row), `common/prompts.py` (the field is folded into the prompt hash),
-  IMPL-05, `tests/test_premium_vehicle_numbers.py`
+  IMPL-05, `tests/test_premium_vehicle_numbers.py`. The same day the two functions became `with_unit_numbers` and
+  `link_unit_numbers`, shared with forms
+  ([Forms keep their building](2026-12-07-forms-keep-their-building.md)).
 
 ## The decision
 
