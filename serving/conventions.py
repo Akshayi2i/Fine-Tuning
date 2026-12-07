@@ -258,17 +258,18 @@ def _first_value(kind: str, text: str) -> str | None:
     return stripped or None
 
 
-def _same_value(kind: str, printed: str, served: Mapping[str, Any]) -> bool | None:
+def _same_value(kind: str, printed: str, served: Mapping[str, Any], path: str | None = None) -> bool | None:
     """Whether ``printed`` (what a label is followed by) is the value ``served``
     holds; None when it cannot be told - a reading neither side gives, a text
     value with no digit (a name continues on the next line as often as not)."""
     from common import grounding
-    from common.normalize import normalize_currency, normalize_date
+    from common.normalize import is_birth_date, normalize_currency, normalize_date
 
     raw, parsed = served.get("raw"), served.get("parsed")
     if kind == "DateValue":
-        on_page = normalize_date(printed)
-        held = normalize_date(parsed) or normalize_date(raw)
+        past = is_birth_date(path)
+        on_page = normalize_date(printed, past=past)
+        held = normalize_date(parsed, past=past) or normalize_date(raw, past=past)
         return None if on_page is None or held is None else on_page == held
     if kind in _FIGURES:
         on_page = normalize_currency(printed)
@@ -321,7 +322,7 @@ def role_mismatches(extraction: Mapping[str, Any], page_texts: Mapping[int, str]
             continue
         text = rest if rest.strip(" :.-\t|") else (lines[number + 1] if number + 1 < len(lines) else "")
         printed = _first_value(kind, text) if _stated(kind, text) else None
-        verdict = _same_value(kind, printed, value) if printed else None
+        verdict = _same_value(kind, printed, value, path) if printed else None
         if verdict is not None:
             verdicts.setdefault(path, []).append(verdict)
     return [f"{path}:{ROLE_MISMATCH_FLAG}" for path, seen in verdicts.items() if seen and not any(seen)]

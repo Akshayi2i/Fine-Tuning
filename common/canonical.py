@@ -31,7 +31,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from common.normalize import format_output_date, infer_field_kind
+from common.normalize import format_output_date, infer_field_kind, is_birth_date
 
 
 def page_numbers(refs: Any) -> list[int]:
@@ -88,7 +88,7 @@ def _output_value(path: str, value: Any) -> Any:
     """
     if value is None or not _is_date(path):
         return value
-    return format_output_date(value) or value
+    return format_output_date(value, past=is_birth_date(path)) or value
 
 
 def _join(prefix: str, key: str) -> str:
@@ -337,7 +337,7 @@ def _slim_against(node: Any, schema: dict[str, Any]) -> Any:
                 return None
             parsed = value.get("parsed")
             if name == "DateValue" and parsed is not None:
-                parsed = format_output_date(parsed) or parsed
+                parsed = format_output_date(parsed, past=is_birth_date(path)) or parsed
             return {"raw": value.get("raw"), "parsed": parsed,
                     "page_ref": page_numbers(value.get("page_ref"))}
         if isinstance(value, dict):

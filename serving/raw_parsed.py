@@ -145,18 +145,22 @@ def _state(value: Any) -> str | None:
     return STATES.get(letters)
 
 
-def contradicts(kind: str | None, raw: Any, parsed: Any) -> bool:
+def contradicts(kind: str | None, raw: Any, parsed: Any, path: str | None = None) -> bool:
     """Whether ``raw``, read as ``kind`` reads, is clearly another value than
     ``parsed``. False whenever either does not read cleanly: nothing is
-    settled then."""
-    from common.normalize import normalize_date
+    settled then. ``path`` says whether a date is a date of birth
+    (:func:`common.normalize.is_birth_date`): "07/04/36" printed and 07/04/1936
+    held then agree."""
+    from common.normalize import is_birth_date, normalize_date
 
     if kind is None or parsed is None or raw is None or isinstance(parsed, bool) or isinstance(raw, bool):
         return False
     if isinstance(raw, str) and not raw.strip():
         return False
     if kind == "DateValue":
-        printed, held = normalize_date(raw) if isinstance(raw, str) else None, normalize_date(parsed)
+        past = is_birth_date(path)
+        printed = normalize_date(raw, past=past) if isinstance(raw, str) else None
+        held = normalize_date(parsed, past=past)
         return printed is not None and held is not None and printed != held
     if kind in _FIGURE_TYPES:
         printed, held = _figure(raw), _figure(parsed)
@@ -185,4 +189,4 @@ def contradicts(kind: str | None, raw: Any, parsed: Any) -> bool:
 def parsed_mismatch(path: str, envelope: dict[str, Any]) -> bool:
     """Whether the envelope at ``path`` holds a ``parsed`` its ``raw`` clearly
     does not read as (:func:`contradicts`, by :func:`kind_of`)."""
-    return contradicts(kind_of(path), envelope.get("raw"), envelope.get("parsed"))
+    return contradicts(kind_of(path), envelope.get("raw"), envelope.get("parsed"), path)

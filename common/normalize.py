@@ -111,11 +111,15 @@ def compare_text(value: Any) -> str | None:
     return _WS.sub(" ", _PUNCT.sub(" ", base).replace("_", " ")).strip() or None
 
 
-def normalize_date(value: Any) -> str | None:
+def normalize_date(value: Any, *, past: bool = False) -> str | None:
     """Parse a date in any common layout to ``YYYY-MM-DD``.
 
     Returns ``None`` when the value is not a recognisable date — callers must
     treat that as "not comparable as a date", not as a match.
+
+    ``past``: a two-digit year is never later than this year - a date of birth
+    (:func:`is_birth_date`). "07/04/36" is then 1936, where the shared reading
+    (ten years ahead allowed, for policy terms) makes it 2036.
     """
     if value is None:
         return None
@@ -135,7 +139,7 @@ def normalize_date(value: Any) -> str | None:
             # Not Python's own pivot (69 -> 1969, 68 -> 2068): this century
             # unless that is beyond the horizon, then the last one.
             year = 2000 + parsed.year % 100
-            if year > date.today().year + _TWO_DIGIT_YEAR_HORIZON:
+            if year > date.today().year + (0 if past else _TWO_DIGIT_YEAR_HORIZON):
                 year -= 100
             try:
                 parsed = parsed.replace(year=year)
@@ -153,7 +157,7 @@ OUTPUT_DATE_LABEL = "MM/DD/YYYY"
 OUTPUT_DATE_FORMAT = "%m/%d/%Y"
 
 
-def format_output_date(value: Any) -> str | None:
+def format_output_date(value: Any, *, past: bool = False) -> str | None:
     """Render a date in the output format, ``MM/DD/YYYY``.
 
     Accepts anything :func:`normalize_date` can parse. Returns ``None`` when the
@@ -163,8 +167,9 @@ def format_output_date(value: Any) -> str | None:
     Comparison is unaffected: :func:`normalize_date` still reduces both sides to
     ISO before they are compared or ordered, and it reads ``MM/DD/YYYY`` back.
     Output format and comparison format are deliberately separate things.
+    ``past`` as :func:`normalize_date`.
     """
-    iso = normalize_date(value)
+    iso = normalize_date(value, past=past)
     if iso is None:
         return None
     return datetime.strptime(iso, "%Y-%m-%d").strftime(OUTPUT_DATE_FORMAT)
@@ -420,6 +425,14 @@ _EXTRA_DATE_FORMATS = ("%B %d %Y", "%b %d %Y")
 #: A month and a year, as a form's edition prints them: "04/13", "4/2013", "01_24", "0413", "042013".
 _MONTH_YEAR = re.compile(r"^(\d{1,2})\s*[/\-._ ]?\s*(\d{4}|\d{2})$")
 _BIRTH_WORDS = frozenset({"birth", "dob"})
+
+
+def is_birth_date(field_path: str | None) -> bool:
+    """Whether the field at ``field_path`` is a date of birth ("date_of_birth",
+    "dob", "drivers[0].birth_date"): a date never later than today, so its
+    two-digit year is read into the past (:func:`normalize_date` ``past``)."""
+    leaf = _INDEX.sub("", (field_path or "").rsplit(".", 1)[-1]).casefold()
+    return bool(_BIRTH_WORDS & set(leaf.split("_")))
 
 
 def _full_year(two_digits: int) -> int:

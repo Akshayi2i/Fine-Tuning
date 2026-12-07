@@ -42,7 +42,7 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-11-18 | [95% target](2026-11-18-95-target.md) |
 | 2026-11-19, 2026-11-20 | [Cycle 3 labelling rules](2026-11-19-cycle-3-labelling-rules.md) |
 | 2026-11-20 | [One insured, one split](2026-11-20-one-insured-one-split.md) |
-| 2026-11-23 | [Cycle 3 label rule](2026-11-23-cycle-3-label-rule.md) |
+| 2026-11-23 | [Cycle 3 label rule](2026-11-23-cycle-3-label-rule.md) (title case withdrawn 2026-12-04) |
 | 2026-11-24 | [Code layers](2026-11-24-code-layers.md) |
 | 2026-11-24 | [HTTPS](2026-11-24-https.md) |
 | 2026-11-24, 2026-11-25 | [Prompt version 8 for cycle 3](2026-11-24-prompt-version-8-for-cycle-3.md) |

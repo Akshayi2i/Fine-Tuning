@@ -78,6 +78,22 @@ _LEADING_ZERO = re.compile(r"\s*0\d+\s*")
 _WHOLE_AMOUNT = re.compile(r"\s*\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)\s*")
 #: A bare whole number as a page prints it, one figure on its own, not led by a 0: "0500" is a code, not 500.
 _WHOLE_NUMBER = re.compile(r"[1-9]\d*")
+#: A word that names a code, not an amount: a bare figure right after it is that code ("Class Code 7781",
+#: "Form No. 5250", "ZIP 10001"), never the amount "$7,781" (review 2026-12-04, built 2026-12-07). Only the word
+#: right before the figure counts: "Total 7781" and a premium column's "5403 7781" stay amounts.
+_CODE_LABEL = re.compile(r"(?i)(?:\b(?:code|class|form|naics|sic|zip|no|number)\b\.?|#)\s*[:.]?\s*$")
+
+
+def _bare_wholes(text: str) -> set[float]:
+    """The bare whole numbers ``text`` prints, each a whole figure of its own, not led by a 0 and not right after a
+    word naming a code (:data:`_CODE_LABEL`): what an amount written with only a "$" or thousands separators may be
+    printed as (:func:`_figure_on`)."""
+    found: set[float] = set()
+    for match in _FIGURE.finditer(text):
+        figure = match.group()
+        if _WHOLE_NUMBER.fullmatch(figure) and not _CODE_LABEL.search(text[max(0, match.start() - 24):match.start()]):
+            found.add(float(figure))
+    return found
 
 
 def _figures(text: str) -> tuple[set[float], set[float]]:
@@ -106,9 +122,9 @@ class PageText:
         #: are one amount; "Year 2019" and "Code 7781" are whole numbers, not
         #: amounts (:func:`on_page`).
         self.amounts, self.integers = _figures(text or "")
-        #: The bare whole numbers the page prints, each a whole figure of its own and not led by a 0: what an amount
-        #: written with only a "$" or thousands separators may be printed as (:func:`_figure_on`).
-        self.whole = {float(figure) for figure in _FIGURE.findall(text or "") if _WHOLE_NUMBER.fullmatch(figure)}
+        #: The bare whole numbers the page prints that may be an amount written with only a "$" or thousands
+        #: separators (:func:`_bare_wholes`, :func:`_figure_on`).
+        self.whole = _bare_wholes(text or "")
 
     @property
     def has_text(self) -> bool:
@@ -466,13 +482,12 @@ class TolerantPage:
         #: "Form 5250" is not "$250".
         self.amounts: set[float] = set(self.exact.amounts)
         self.integers: set[float] = set(self.exact.integers)
-        self.whole: set[float] = set(self.exact.whole)
-        for figure in _FIGURE.findall(_ocr_figures(text)):
+        ocr = _ocr_figures(text)
+        self.whole: set[float] = self.exact.whole | _bare_wholes(ocr)
+        for figure in _FIGURE.findall(ocr):
             body = figure.lstrip("$").strip()
             if not _MARKED.search(figure):
                 self.integers.add(float(re.sub(r"\D", "", body)))
-                if _WHOLE_NUMBER.fullmatch(body):
-                    self.whole.add(float(body))
                 continue
             self.amounts |= _readings(body)
             if not figure.startswith("$") and body.startswith("5") and body[1:2].isdigit():

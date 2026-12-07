@@ -57,7 +57,13 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from common import grounding
-from common.normalize import format_output_date, infer_field_kind, normalize_currency, normalize_date
+from common.normalize import (
+    format_output_date,
+    infer_field_kind,
+    is_birth_date,
+    normalize_currency,
+    normalize_date,
+)
 from data_pipeline.ocr.run_mineru import TEXT_LAYER_MIN_CHARS as MIN_TEXT_CHARS
 
 log = logging.getLogger(__name__)
@@ -536,17 +542,17 @@ _FIGURES = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
 @lru_cache(maxsize=1 << 16)
-def _date_of(text: str) -> str | None:
+def _date_of(text: str, past: bool = False) -> str | None:
     """:func:`common.normalize.normalize_date`, remembered: a folder repeats its
     dates (a source and its twins), and each layout it tries and fails is a
     raised error."""
-    return normalize_date(text)
+    return normalize_date(text, past=past)
 
 
 @lru_cache(maxsize=1 << 16)
-def _output_date(text: str) -> str | None:
+def _output_date(text: str, past: bool = False) -> str | None:
     """:func:`common.normalize.format_output_date`, remembered (:func:`_date_of`)."""
-    return format_output_date(text)
+    return format_output_date(text, past=past)
 
 
 def _unreadable_date(text: str) -> bool:
@@ -788,7 +794,7 @@ def _written_as(field_path: str, kind: _Kind, raw: Any, parsed: Any, common_mode
     if kind.kind == "date" and (kind.declared == "DateValue" if common_model else kind.by_name == "date"):
         # The corpus build writes these in MM/DD/YYYY wherever it can read them
         # (common.canonical.to_model_target): the form the model is taught.
-        parsed = _output_date(str(parsed)) or parsed
+        parsed = _output_date(str(parsed), is_birth_date(field_path)) or parsed
     return _shape(parsed)
 
 
@@ -797,7 +803,8 @@ def _contradiction(field_path: str, kind: _Kind, raw: Any, parsed: Any) -> str |
     scoring reads values, contradicts its ``parsed``; ``None`` when it does not
     or cannot be read."""
     if kind.kind == "date":
-        printed, recorded = (None if value is None else _date_of(str(value)) for value in (raw, parsed))
+        past = is_birth_date(field_path)
+        printed, recorded = (None if value is None else _date_of(str(value), past) for value in (raw, parsed))
         if printed and recorded and printed != recorded:
             return f"raw {raw!r} reads {printed}, parsed {parsed!r} reads {recorded}"
     # A field named like an amount is compared by _check_formats (formats.csv).
