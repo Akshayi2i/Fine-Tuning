@@ -186,6 +186,19 @@ def test_the_frozen_metadata_carries_the_review_record_the_gate_checks(client):
     assert [d.source_id for d in load_golden_set(client, tenant_id="t")] == ["policy_0001", "policy_0002"]
 
 
+def test_the_frozen_metadata_carries_the_template_id_for_per_template_accuracy(client):
+    """Per-template accuracy needs each frozen document to say which template it
+    is; the freeze dropped template_id, so no report could be split by template."""
+    _seed_test_split(client, "t", "v1", {"policy_0001": {}, "policy_0002": {}},
+                     metadata={"policy_0001": {"template_id": "homeowners_tmpl_7"}})
+    freeze_eval_set(client, "v1", tenant_id="t", allow_small=True)
+    root = paths.golden_eval_set_dir("t")
+    tagged, untagged = (client.read_json(f"{root}/{sid}/metadata.json")
+                        for sid in ("policy_0001", "policy_0002"))
+    assert tagged["template_id"] == "homeowners_tmpl_7"
+    assert untagged["template_id"] is None  # a definite key even when the delivery named none
+
+
 def test_the_manifest_counts_real_documents_and_real_policies_per_line(client):
     """Decision 2026-10-22: the gate's 150-per-type minimum counts real documents
     only, and per line real policies only. A synthetic twin counted, and so did

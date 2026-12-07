@@ -337,6 +337,12 @@ def freeze_eval_set(
             # SPEC_09 amendment item 4): held out by the split, or marked so by the
             # delivery. Evaluation reports these apart.
             "held_out_carrier": held_out_carrier(source_id, metadata, held_out_ids),
+            # The source document a real policy was filed under / a synthetic twin
+            # came from: carried through so served accuracy can be read per
+            # template, not only per line. freeze_eval_set is NOT in
+            # run_eval.SCORING_CODE, so writing this does not move the yardstick's
+            # scoring_fingerprint.
+            "template_id": metadata.get("template_id"),
             # Whether the model trained on its template: scores are reported apart by it (user, 2026-11-04).
             **template_seen(page_texts, train_keys),
             # Who reviewed the gold and when, what drafted it, and a twin's seed:
