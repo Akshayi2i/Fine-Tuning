@@ -418,25 +418,45 @@ def with_unit_numbers(
         rows = rows_at(label, link.rows)
         if rows is None:
             continue
-        numbers = {unit.get("unit_id"): unit.get(link.field)
-                   for unit in label.get(link.units) or [] if isinstance(unit, dict)}
+        units = {unit.get("unit_id"): unit for unit in label.get(link.units) or [] if isinstance(unit, dict)}
+        parent_field = link.parent[0] if link.parent and link.parent[0] in model_only_fields(link.definition, lob) \
+            else None
+        parents = ({parent.get("unit_id"): parent.get(parent_field)
+                    for parent in label.get(link.parent[1]) or [] if isinstance(parent, dict)}
+                   if parent_field else {})
         for index, row in enumerate(rows):
             if not isinstance(row, dict) or link.field in row:
                 continue
             links = row.get("applies_to") or []
-            number = numbers.get(links[0]) if len(links) == 1 else None
-            if not is_field_value(number) or values_view(number) in (None, ""):
-                continue
-            raw = number.get("raw") if number.get("raw") not in (None, "") else number.get("parsed")
-            pages = pages_of(row)
-            if printed_pages is not None:
-                pages &= printed_pages(raw)
-            if not pages:
+            unit = units.get(links[0]) if len(links) == 1 else None
+            shown = _printed_number(unit.get(link.field) if unit else None, pages_of(row), printed_pages)
+            if shown is None:
                 continue
             out = out if out is not None else copy.deepcopy(label)
-            rows_at(out, link.rows)[index][link.field] = {
-                "raw": raw, "parsed": number.get("parsed", raw), "page_ref": sorted(pages)}
+            target = rows_at(out, link.rows)[index]
+            target[link.field] = shown
+            # Its parent's number too, where it is printed with it: buildings are numbered within a location.
+            parent = parents.get(values_view(unit.get(link.parent[2]))) if parent_field else None
+            if (parent_shown := _printed_number(parent, pages_of(row), printed_pages)) is not None:
+                target[parent_field] = parent_shown
     return out if out is not None else label
+
+
+def _printed_number(
+    number: Any, pages: set[int], printed_pages: Callable[[Any], set[int]] | None,
+) -> dict[str, Any] | None:
+    """A unit's number as a value citing ``pages`` - those whose text prints it, given ``printed_pages`` - or
+    ``None`` when it is empty or no page prints it (:func:`with_unit_numbers`)."""
+    from common.canonical import is_field_value, values_view
+
+    if not is_field_value(number) or values_view(number) in (None, ""):
+        return None
+    raw = number.get("raw") if number.get("raw") not in (None, "") else number.get("parsed")
+    if printed_pages is not None:
+        pages = pages & printed_pages(raw)
+    if not pages:
+        return None
+    return {"raw": raw, "parsed": number.get("parsed", raw), "page_ref": sorted(pages)}
 
 
 def window_target(

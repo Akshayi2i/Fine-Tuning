@@ -267,6 +267,15 @@ def _leaf_values(node: Any) -> list[Any]:
     return [node]
 
 
+#: Tables whose rows are identified by their printed name when nothing stronger is filled in. A premium line read
+#: by two windows - its name and amount on the schedule, its name, exposure and rate on the next page - stayed two
+#: half-lines: with no identifier, only identical rows joined (wc, Hartford, 2026-12-08). Joined on the name only
+#: when no value both state differs and the two cite no page in common, so two lines of one name and different
+#: amounts, or two different lines of one name printed on one page (a class rated at two locations), stay apart
+#: (the same line read by two windows sharing the page is identical, and joins as before). Not every table:
+#: two buildings' surcharges of one name ("Unoccupied/Seasonal Surcharge", "Included") are two rows.
+_NAMED_ROWS: dict[str, tuple[str, ...]] = {"premium.items": ("description",)}
+
 #: Common-model tables whose one row can stand on several units: a lienholder on
 #: two vehicles, a multi-car discount. Their key leaves the units out.
 _UNIT_SPANNING = ("interested_parties", "rating_modifiers")
@@ -299,7 +308,10 @@ def _dedupe(
     # coverage name. Matching only identical rows left a vehicle read across two
     # windows as two half-rows. Rows sharing an identifier join only when no
     # field they both state disagrees; otherwise they are different rows.
-    inferred = () if key_fields else _identifiers(rows)
+    strong = () if key_fields else _identifiers(rows)
+    inferred = strong or (() if key_fields else _NAMED_ROWS.get(path, ()))
+    # Joined on a printed name alone: two lines of one name on one page are two lines (_NAMED_ROWS).
+    by_name = bool(inferred) and not strong
     common_model = bool(key_fields) and is_common_model("policy", None, lob)
     out: list[Any] = []
     # Every row an identity names, not only the first: two real rows can share
@@ -309,25 +321,30 @@ def _dedupe(
     positions: dict[Any, list[int]] = {}
     forms = section == FORMS_SECTION and bool(key_fields)
     for row in rows:
-        if forms and (form := _form_identity(row)) is not None:
+        if forms and (readings := _form_identities(row)):
             # A form read twice - its schedule line and its own page - comes
             # back as one number written two ways ("SP 30 23 10 18" with
             # edition "10/18", "SP 30 23" with "2018"): keyed on number and
             # edition as written, it stayed two rows (542 of 1,939 form rows
             # on the first base-model baseline). One form when the number
-            # agrees and the editions do not contradict each other.
-            candidates = positions.setdefault(("form", form[0]), [])
-            position = next((i for i in candidates if not _editions_conflict(form, _form_identity(out[i]))
+            # agrees and the editions do not contradict each other. A row is
+            # filed under every reading of its number (_form_identities).
+            position = next((i for form in readings for i in positions.get(("form", form[0]), [])
+                             if not _editions_conflict(form, _reading(out[i], form[0]))
                              and not _unit_numbers_differ(out[i], row)), None)
             if position is None:
-                candidates.append(len(out))
+                position = len(out)
                 out.append(row)
-                continue
-            kept, other = out[position], row
-            if _filled(other) > _filled(kept):
-                kept, other = other, kept
-            out[position] = _merge_into(kept, other, f"{path}[{position}]", report, top=False, lob=lob)
-            report.duplicates_collapsed += 1
+            else:
+                kept, other = out[position], row
+                if _filled(other) > _filled(kept):
+                    kept, other = other, kept
+                out[position] = _merge_into(kept, other, f"{path}[{position}]", report, top=False, lob=lob)
+                report.duplicates_collapsed += 1
+            for form in _form_identities(out[position]) + readings:
+                filed = positions.setdefault(("form", form[0]), [])
+                if position not in filed:
+                    filed.append(position)
             continue
         if key_fields:
             identity = _row_key(row, key_fields, path)
@@ -354,7 +371,9 @@ def _dedupe(
         weak = common_model and (any(part is None for part in identity) or section in _UNIT_SPANNING)
         position = next(
             (i for i in candidates if not ((inferred or weak) and _disagree(out[i], row, path))
-             and not (section == RATING_SECTION and _descriptions_differ(out[i], row))), None
+             and not (section == RATING_SECTION and _descriptions_differ(out[i], row))
+             and not (by_name and _row_pages(out[i]) & _row_pages(row)
+                      and values_view(out[i]) != values_view(row))), None
         )
         if position is None:
             candidates.append(len(out))
@@ -474,7 +493,8 @@ def _unit_numbers_differ(a: Any, b: Any) -> bool:
 
     if not (isinstance(a, dict) and isinstance(b, dict)):
         return False
-    for name in {link.field for link in UNIT_NUMBER_LINKS}:
+    names = {link.field for link in UNIT_NUMBER_LINKS} | {link.parent[0] for link in UNIT_NUMBER_LINKS if link.parent}
+    for name in names:
         first, second = _unit_number_key(a.get(name)), _unit_number_key(b.get(name))
         if first and second and first != second:
             return True
@@ -490,7 +510,9 @@ def link_unit_numbers(extraction: dict[str, Any]) -> list[str]:
     The declarations group reads a premium line without the vehicles, the forms group a form without the buildings,
     so each writes the unit's number and not its id; kept on the row through the merge, the number holds the rows of
     two units apart ("PIP $8.00" for vehicle 3 and for vehicle 9; "SF-27A" for buildings 1, 2 and 3), and here
-    becomes the ``applies_to`` the client's schema holds (decision 2026-12-07). A link the row already has is kept."""
+    becomes the ``applies_to`` the client's schema holds (decision 2026-12-07). A link the row already has is kept.
+    A form's ``location_number`` narrows its building to the one of that number at that location ("Loc 2/Bldg 1"),
+    and is removed too."""
     from common.model_view import UNIT_NUMBER_LINKS, rows_at
 
     unlinked: list[str] = []
@@ -498,20 +520,29 @@ def link_unit_numbers(extraction: dict[str, Any]) -> list[str]:
         rows = rows_at(extraction, link.rows)
         if rows is None:
             continue
-        by_number: dict[str, list[str]] = {}
+        parent_field, parent_number = (link.parent[0], {}) if link.parent else (None, {})
+        if link.parent:
+            for parent in extraction.get(link.parent[1]) or []:
+                if isinstance(parent, dict) and isinstance(parent.get("unit_id"), str):
+                    parent_number[parent["unit_id"]] = _unit_number_key(parent.get(parent_field))
+        by_number: dict[str, list[tuple[str, str]]] = {}
         for unit in extraction.get(link.units) or []:
             if isinstance(unit, dict) and isinstance(unit.get("unit_id"), str):
                 key = _unit_number_key(unit.get(link.field))
                 if key:
-                    by_number.setdefault(key, []).append(unit["unit_id"])
+                    parent = parent_number.get(str(values_view(unit.get(link.parent[2])))) if link.parent else None
+                    by_number.setdefault(key, []).append((unit["unit_id"], parent or ""))
         for index, row in enumerate(rows):
-            if not isinstance(row, dict) or link.field not in row:
+            if not isinstance(row, dict):
+                continue
+            within = _unit_number_key(row.pop(parent_field)) if parent_field and parent_field in row else ""
+            if link.field not in row:
                 continue
             number = row.pop(link.field)
             key = _unit_number_key(number)
             if not key or row.get("applies_to"):
                 continue
-            owners = by_number.get(key, [])
+            owners = [unit for unit, parent in by_number.get(key, []) if not within or parent == within]
             if len(owners) == 1:
                 row["applies_to"] = [owners[0]]
             else:
@@ -882,14 +913,27 @@ def join_owned_pieces(node: Any, report: MergedPolicy, lob: str | list[str] | No
             join_owned_pieces(value, report, lob, where)
 
 
-def _same_coverage(kept: Any, row: dict[str, Any]) -> bool:
-    """Whether ``row`` is the coverage ``kept`` read again: see :func:`join_overlapping_coverages`."""
-    code, links = row.get("coverage_code"), set(row.get("applies_to") or [])
-    return (isinstance(kept, dict) and bool(code) and kept.get("coverage_code") == code and bool(links)
-            and bool(links & set(kept.get("applies_to") or []))
-            and not _disagree(kept, row, "coverages")
-            and (values_view(kept.get("limits") or []) == values_view(row.get("limits") or [])
-                 or not kept.get("limits") or not row.get("limits")))
+def _limit_lines_within(smaller: list[Any], larger: list[Any]) -> bool:
+    """Whether every limit line of ``smaller`` is one of ``larger``'s (by its values)."""
+    lines = values_view(larger)
+    return all(line in lines for line in values_view(smaller))
+
+
+def _same_coverage(kept: Any, row: dict[str, Any], places: frozenset[str] = frozenset()) -> bool:
+    """Whether ``row`` is the coverage ``kept`` read again: see :func:`join_overlapping_coverages`.
+    ``places`` are the location ids: two rows that each link a unit other than a location share one of those, or
+    they are the coverages of two units (buildings 1 and 2 at location 1)."""
+    if not isinstance(kept, dict):
+        return False
+    code, links, theirs = row.get("coverage_code"), set(row.get("applies_to") or []), set(kept.get("applies_to") or [])
+    shared = links & theirs
+    if not (code and kept.get("coverage_code") == code and links and shared):
+        return False
+    if links - places and theirs - places and not shared - places:
+        return False
+    mine, other = kept.get("limits") or [], row.get("limits") or []
+    return (not _disagree(kept, row, "coverages")
+            and (not mine or not other or _limit_lines_within(mine, other) or _limit_lines_within(other, mine)))
 
 
 def join_overlapping_coverages(extraction: dict[str, Any], report: MergedPolicy,
@@ -901,25 +945,36 @@ def join_overlapping_coverages(extraction: dict[str, Any], report: MergedPolicy,
     vehicles they saw - both seeing vehicles 6 and 7 on the shared page - and
     the two link lists made two keys: one coverage served as two rows (auto,
     Main Street America, 2026-12-07). Two rows of one code join when their
-    links overlap, no value both state differs, and their limits are the same
-    or one has none; the links are united. Rows whose links do not overlap stay
-    apart: one coverage on two vehicles printed apart may differ by vehicle.
+    links overlap, no value both state differs, and the limit lines of one are
+    all among the other's (or one has none); the links are united and the fuller
+    limits kept. Rows whose links do not overlap stay apart: one coverage on two
+    vehicles printed apart may differ by vehicle. A shared location alone is no
+    overlap when each row links a unit of its own: the coverages of buildings 1
+    and 2, both at location 1, stayed one row (boppr, Leatherstocking, 2026-12-08).
+    A window that saw fewer of a coverage's limit lines (a PIP row read once with
+    its "separately stated" line and once without) is the same coverage (auto,
+    Chenango Brokers, 2026-12-08).
     """
     rows = extraction.get("coverages")
     if not isinstance(rows, list):
         return
+    places = frozenset(str(values_view(place.get("unit_id"))) for place in extraction.get("locations") or []
+                       if isinstance(place, dict) and place.get("unit_id"))
     out: list[Any] = []
     for row in rows:
         if not isinstance(row, dict):
             out.append(row)
             continue
-        mate = next((kept for kept in out if _same_coverage(kept, row)), None)
+        mate = next((kept for kept in out if _same_coverage(kept, row, places)), None)
         if mate is None:
             out.append(row)
             continue
         united = list(dict.fromkeys([*(mate.get("applies_to") or []), *(row.get("applies_to") or [])]))
+        fuller = max((mate.get("limits") or [], row.get("limits") or []), key=len)
         _merge_into(mate, row, "coverages", report, top=False, lob=lob)
         mate["applies_to"] = united
+        if fuller:
+            mate["limits"] = fuller
         report.duplicates_collapsed += 1
     extraction["coverages"] = out
 
@@ -949,6 +1004,12 @@ def _form_identity(row: Any) -> tuple[str, str | None, str | None] | None:
     (label_rules.edition_mm_yy) from the edition field or, failing that, the
     number; and its year alone, from either, for an edition printed as a year
     ("2018"). ``None`` for a row with no form number - joined as before.
+
+    A number is not split when the row states its own edition and the digits the
+    split would take for one name another: those digits are the form's number.
+    Split regardless, "PI PR 01 20" with edition "05 24" was "PI PR" of 05/24, and
+    every "PI PR" form of that edition - "PI PR 01 00", "PI PR 01 20", "PI PR 01 30"
+    - one row (package policies, Lloyd's and Concert Specialty, 2026-12-08).
     """
     from contracts.label_rules import edition_mm_yy, split_form_edition
 
@@ -957,20 +1018,48 @@ def _form_identity(row: Any) -> tuple[str, str | None, str | None] | None:
     number = values_view(row.get("form_number"))
     if not isinstance(number, str) or not number.strip():
         return None
+    edition = values_view(row.get("edition_date"))
+    stated = edition_mm_yy(edition)
+    stated_year = stated[-2:] if stated else None
+    if stated_year is None and edition is not None:
+        found = re.search(r"\b(?:19|20)(\d\d)\b", str(edition))
+        stated_year = found.group(1) if found else None
     split = split_form_edition(number)
+    if split and ((stated and split[2] != stated) or (not stated and stated_year and split[2][-2:] != stated_year)):
+        split = None
     base, from_number = (split[0], split[2]) if split else (number, None)
     # Its letters and digits alone: the forms schedule prints "IL0017" and the form's own page "IL 00 17" - one form,
     # which stayed two rows (v4's gate, Western World: IL0017/IL 00 17, CG2139/CG 21 39, 2026-11-19).
     base = re.sub(r"[^0-9a-z]", "", normalize_text(base) or "")
     if not base:
         return None
-    edition = values_view(row.get("edition_date"))
-    month_year = edition_mm_yy(edition) or from_number
-    year = month_year[-2:] if month_year else None
-    if year is None and edition is not None:
-        found = re.search(r"\b(?:19|20)(\d\d)\b", str(edition))
-        year = found.group(1) if found else None
+    month_year = stated or from_number
+    year = month_year[-2:] if month_year else stated_year
     return base, month_year, year
+
+
+def _form_identities(row: Any) -> list[tuple[str, str | None, str | None]]:
+    """Every reading of a form row's number the merge files it under: :func:`_form_identity`, and - for a row stating
+    no edition of its own, whose number the split cut - the number whole, with no edition. Read with its edition
+    ("DEC MA 0502", 01/11) a number is not cut; read without one, "DEC MA 0502" was "DEC MA" of 05/02, and the two
+    readings of one form were two rows (inland marine, Arch, 2026-12-08)."""
+    from contracts.label_rules import split_form_edition
+
+    form = _form_identity(row)
+    if form is None:
+        return []
+    readings = [form]
+    number = values_view(row.get("form_number"))
+    if values_view(row.get("edition_date")) in (None, "") and split_form_edition(number):
+        whole = re.sub(r"[^0-9a-z]", "", normalize_text(number) or "")
+        if whole and whole != form[0]:
+            readings.append((whole, None, None))
+    return readings
+
+
+def _reading(row: Any, base: str) -> tuple[str, str | None, str | None] | None:
+    """``row``'s reading of its number filed under ``base`` (:func:`_form_identities`)."""
+    return next((form for form in _form_identities(row) if form[0] == base), None)
 
 
 def _editions_conflict(a: tuple[str, str | None, str | None] | None,

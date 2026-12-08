@@ -100,7 +100,9 @@ OWN_COPIES: dict[tuple[str, str], tuple[str, str]] = {
 #:
 #: A form listed for one building is the same: the forms group reads the forms and not the buildings, so a forms
 #: schedule listing "SF-27A Replacement Cost Provision" for buildings 1, 2 and 3 came back as one row, and the rows
-#: of one boppr policy went from 34 to 27 (2026-12-07). The model writes the building's number on the form.
+#: of one boppr policy went from 34 to 27 (2026-12-07). The model writes the building's number on the form, and
+#: its location's: buildings are numbered within a location, so "Loc 1/Bldg 1", "Loc 2/Bldg 1" and "Loc 3/Bldg 1"
+#: are three buildings numbered 1 (North Country, 2026-12-08).
 MODEL_ONLY_FIELDS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
     "PremiumItem": {
         "vehicle_number": ("vehicles", {
@@ -114,6 +116,12 @@ MODEL_ONLY_FIELDS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
             "$ref": "#/$defs/FieldValue",
             "description": "Number of the building the form is listed for, as printed beside it. Omitted for a "
                            "form that applies to the whole policy.",
+        }),
+        # Kept on a line with buildings (the table named here): it says which building, with building_number.
+        "location_number": ("buildings", {
+            "$ref": "#/$defs/FieldValue",
+            "description": "Number of the location of the building the form is listed for, as printed beside it "
+                           "(\"Loc 2/Bldg 1\": 2). Omitted when no location is printed with the building.",
         }),
     },
 }
@@ -130,13 +138,17 @@ class UnitNumberLink(NamedTuple):
     field: str
     #: The unit table the row links to (``applies_to``).
     units: str
+    #: The number of the unit's parent the row carries too, where units are numbered within a parent ("Loc 2/Bldg
+    #: 1"): (the field on the row and on the parent, the parent table, the unit's reference to its parent).
+    parent: tuple[str, str, str] | None = None
 
 
 #: Every row that carries a unit's number through the merge: taught from the gold's link
 #: (``policy_windows.with_unit_numbers``), turned back into ``applies_to`` (``serving.policy_merge.link_unit_numbers``).
 UNIT_NUMBER_LINKS: tuple[UnitNumberLink, ...] = (
     UnitNumberLink(("premium", "items"), "PremiumItem", "vehicle_number", "vehicles"),
-    UnitNumberLink(("forms_and_endorsements",), "Form", "building_number", "buildings"),
+    UnitNumberLink(("forms_and_endorsements",), "Form", "building_number", "buildings",
+                   parent=("location_number", "locations", "location_ref")),
 )
 
 

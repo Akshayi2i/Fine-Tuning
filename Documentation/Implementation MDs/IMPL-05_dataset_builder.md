@@ -222,10 +222,10 @@ On a **common-model** line, additionally:
   rows the window does not hold are counted as `dangling`;
 - a row the gold links to one unit is first given that unit's printed number (`with_unit_numbers`, for each
   `common.model_view.UNIT_NUMBER_LINKS`): a premium line its vehicle's `vehicle_number`, a form its building's
-  `building_number` - fields only the model view holds (`common.model_view.MODEL_ONLY_FIELDS`) - on the row's
+  `building_number` and that building's location's `location_number` ("Loc 2/Bldg 1") - fields only the model view holds (`common.model_view.MODEL_ONLY_FIELDS`) - on the row's
   own pages that print it. Its link is then left out as above, but the number keeps the rows of two units apart
   at the merge, which turns it back into the link and removes it (`serving.policy_merge.link_unit_numbers`;
-  decisions 2026-12-07, premium lines and forms);
+  decisions 2026-12-07, premium lines and forms; 2026-12-08, batch 1 merge fixes);
 - **orphan rule:** only a printed value identifies a row (`_printed_identifiers`). A fragment that kept none
   of its row's identifiers is left out (`orphaned`) unless it holds identified nested rows or a value no page
   outside the window cites (`_cited_only_here`): a coverage split at a window boundary is taught, a premium

@@ -106,6 +106,7 @@ Form - A form or endorsement listed in the forms schedule or attached to the pol
   premium: money - Premium charged for the form or endorsement.
   sequence: text - Sequence or item number printed after the form number, as printed.
   building_number: text - Number of the building the form is listed for, as printed beside it. Omitted for a form that applies to the whole policy.
+  location_number: text - Number of the location of the building the form is listed for, as printed beside it ("Loc 2/Bldg 1": 2). Omitted when no location is printed with the building.
 
 ## Value kinds
 Written as `{"r", "v", "p"}`; what `v` holds:
