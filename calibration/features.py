@@ -17,6 +17,11 @@ Four logprob features, and five that have nothing to do with logprobs:
 * **OCR agreement.** Is the normalized value actually present in the text of the
   page it was attributed to? A model can be confident about something it
   invented; it cannot make the value appear on the page.
+* **OCR page reliability.** How clean the OCR was on the pages the value cites
+  (``common.ocr_quality``). A value OCR agreement could not find on a page whose
+  own OCR came back garbled may be right and read off the image; this lets the
+  calibrator forgive that case instead of scoring it like an absent value on a
+  clean page.
 * **Rule checks.** Effective date before expiration, totals summing to their
   rows, enum validity, identifier shape. These catch the confident-but-inconsistent
   case, which logprobs by construction cannot see.
@@ -102,6 +107,13 @@ class FieldFeatures:
     #: engine reported no runner-up.
     top2_margin: float | None = None
 
+    #: How clean the OCR was on the pages this value cites: 1.0 on clean pages,
+    #: toward 0.0 as the worst cited page looks garbled (``common.ocr_quality``).
+    #: ``None`` with no page text (image-only) or no judgeable cited page. Lets a
+    #: calibrator forgive a value ``ocr_agreement`` could not find on a page whose
+    #: OCR was unreadable, instead of distrusting it as if the page were clean.
+    ocr_page_reliability: float | None = None
+
     #: Set when the span could not be located in the generation. Such a field
     #: gets no confidence at all rather than a default one — a default here is a
     #: number nobody measured, presented as if it were measured.
@@ -154,6 +166,12 @@ class FieldFeatures:
             "near_tie": (math.exp(-max(float(self.top2_margin), 0.0))
                          if self.top2_margin is not None else 0.5),
             "near_tie_present": 1.0 if self.top2_margin is not None else 0.0,
+            # Neutral 0.5 plus a presence flag, like ocr_agreement: "no cited
+            # page text to judge" (image-only) must read apart from "judged and
+            # clean", or the calibrator learns to distrust every image-only field.
+            "ocr_page_reliability": (self.ocr_page_reliability
+                                     if self.ocr_page_reliability is not None else 0.5),
+            "ocr_page_reliability_present": 1.0 if self.ocr_page_reliability is not None else 0.0,
             **LEGACY_FEATURES,
         }
 
@@ -166,6 +184,7 @@ class FieldFeatures:
             "is_null",
             "r_written",
             "near_tie", "near_tie_present",
+            "ocr_page_reliability", "ocr_page_reliability_present",
         ]
 
     @staticmethod
@@ -192,7 +211,10 @@ LEGACY_FEATURES: dict[str, float] = {"cross_mode_agreement": 0.5, "cross_mode_pr
 
 #: The features computed from page text: what changes once the text of a page
 #: read from its image alone arrives (``calibration.post_text``).
-TEXT_FEATURES: tuple[str, ...] = ("ocr_agreement", "ocr_agreement_present")
+TEXT_FEATURES: tuple[str, ...] = (
+    "ocr_agreement", "ocr_agreement_present",
+    "ocr_page_reliability", "ocr_page_reliability_present",
+)
 
 
 @cache
@@ -357,6 +379,38 @@ def page_agreement(value: Any, cited: Any, page_texts: dict[int, str] | None) ->
     return _GROUNDED.get(grounding.ground(value, cited, page_texts).status)
 
 
+def cited_page_reliability(cited: Any, page_texts: dict[int, str] | None) -> float | None:
+    """How clean the OCR was on the pages a value cites: 1.0 when every cited
+    page's OCR reads clean, toward 0.0 as the worst cited page looks garbled
+    (``common.ocr_quality.assess``); the minimum over cited pages, because a value
+    is only as trustworthy as the worst page it leaned on.
+
+    ``None`` - not 0.0 - with no page text (image-only has none), or when no cited
+    page has judgeable text (every cited page too short, or a scan the OCR could
+    not read). As with :func:`ocr_agreement`, absent must read apart from poor, or
+    a calibrator would distrust every image-only field for its input mode rather
+    than its extraction.
+    """
+    from common.ocr_quality import assess
+
+    if not page_texts:
+        return None
+    scores: list[float] = []
+    for ref in cited or []:
+        try:
+            page = int(ref)
+        except (TypeError, ValueError):
+            continue
+        text = page_texts.get(page)
+        if not text:
+            continue
+        quality = assess(text)
+        if not quality.judged:
+            continue
+        scores.append(0.0 if quality.garbled else 1.0 - quality.noise_ratio)
+    return min(scores) if scores else None
+
+
 def rule_checks(field_path: str, value: Any, document: dict[str, Any]) -> bool | None:
     """Consistency checks a confident model can still fail.
 
@@ -462,6 +516,9 @@ def build_features(
         # A null wrote no tokens: nothing was written raw or decided by a tie.
         r_written=None if is_null else r_written,
         top2_margin=None if is_null or top2_margin is None else float(top2_margin),
+        # The cited pages' OCR cleanliness, from the same page text ocr_agreement
+        # is grounded on; a null cites nothing and leans on no page.
+        ocr_page_reliability=None if is_null else cited_page_reliability(page_ref, page_texts),
         printed_value=printed_value,
         page_ref=list(page_ref) if isinstance(page_ref, (list, tuple)) else page_ref,
         modality_mode=modality_mode,
@@ -484,10 +541,12 @@ def refresh_text_features(features: FieldFeatures, page_texts: dict[int, str] | 
     A null has nothing to agree; no text leaves it absent, never 0."""
     if features.is_null:
         features.ocr_agreement = None
+        features.ocr_page_reliability = None
         return features
     printed = features.value if features.printed_value is None else features.printed_value
     texts = {int(page): str(text or "") for page, text in (page_texts or {}).items()}
     features.ocr_agreement = page_agreement(printed, features.page_ref, texts) if texts else None
+    features.ocr_page_reliability = cited_page_reliability(features.page_ref, texts) if texts else None
     return features
 
 
