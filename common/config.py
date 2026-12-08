@@ -237,6 +237,27 @@ def ocr_every_page() -> bool:
     return bool(load_yaml(SHARED_OCR_CONFIG).get("read_every_page_by_ocr", False))
 
 
+def read_garbled_from_image() -> bool:
+    """Whether a page whose OCR came back garbled is shown to the model as the
+    blank-page placeholder (``contracts.page_text.EMPTY_PAGE_TEXT``) instead of the
+    garbled text, so the model reads that page from its image (``common.ocr_quality``).
+
+    ``configs/shared/format.yaml`` ``read_garbled_from_image``; **off when the key
+    is absent**, which is why the key is deliberately NOT written into the shipped
+    ``format.yaml``: under the fast profile that file is itself a prompt-hash input
+    (``common.prompts.prompt_input_files``), so adding even a ``false`` line would
+    change the hash of a model trained without the rule. Read by the dataset build,
+    training AND serving alike, so the model is trained on the same substitution it
+    is served; folded into the prompt hash (``common.prompts.python_prompt_text``)
+    **only when on**, so a model trained without it keeps its hash byte for byte.
+
+    To turn it on for a cycle (cycle 3): add ``read_garbled_from_image: true`` to
+    ``configs/shared/format.yaml`` before building that cycle's corpus, so the
+    corpus, the training and the serving all share the rule and its prompt hash.
+    """
+    return bool(shared_format_config().get("read_garbled_from_image", False))
+
+
 def vision_for_task(task: str) -> dict[str, Any]:
     """The pixel budget for one task (arch v2.1 §7a).
 

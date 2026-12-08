@@ -5,6 +5,8 @@ from __future__ import annotations
 from common.ocr_quality import (
     MIN_TOKENS_TO_JUDGE,
     assess,
+    assess_cached,
+    is_garbled,
 )
 
 # Real, clean insurance text: ~45 whitespace tokens, ordinary word lengths, no noise.
@@ -97,3 +99,41 @@ def test_as_dict_is_rounded_and_complete():
         "short_token_ratio", "judged", "garbled",
     }
     assert d["judged"] is True and d["garbled"] is False
+
+
+# --- cleanliness ------------------------------------------------------------
+
+def test_cleanliness_is_high_on_a_clean_page():
+    assert assess(CLEAN).cleanliness > 0.9
+
+
+def test_cleanliness_is_zero_on_a_garbled_page():
+    assert assess(" ".join(["abcd�"] * 40)).cleanliness == 0.0
+
+
+def test_cleanliness_is_zero_when_too_short_to_judge():
+    assert assess("Named Insured Acme LLC").cleanliness == 0.0
+
+
+def test_cleanliness_reflects_short_tokens_not_noise_alone():
+    # No noise, ordinary mean length, but a high share of lone characters -
+    # still not garbled, yet less clean than prose; the score must drop for it.
+    text = " ".join((["x"] * 10) + (["Policy", "Number", "Premium", "Limit"] * 10))
+    q = assess(text)
+    assert q.garbled is False and q.noise_ratio == 0.0
+    assert q.cleanliness < 1.0
+
+
+# --- is_garbled / assess_cached ---------------------------------------------
+
+def test_is_garbled_matches_assess():
+    assert is_garbled(" ".join(["abcd�"] * 40)) is True
+    assert is_garbled(CLEAN) is False
+    assert is_garbled("Named Insured Acme LLC") is False   # too short to judge
+
+
+def test_assess_cached_memoises_by_text():
+    # Same text -> same cached object; the signal is identical to assess().
+    first = assess_cached(CLEAN)
+    assert assess_cached(CLEAN) is first
+    assert first.garbled == assess(CLEAN).garbled

@@ -43,7 +43,6 @@ from artifact_registry import paths
 from artifact_registry.blob_client import BlobClient, for_ocr
 from common.config import resolution_cap_px
 from common.constants import ACTIVE_DOC_TYPES
-from common.ocr_quality import assess as assess_ocr_quality
 from common.ocr_text import clean_page_text
 from contracts.page_text import (  # noqa: F401 - moved (review A1)
     _count_html_rows,
@@ -188,7 +187,6 @@ class MinerUEngine:
                 ocr_failed=(scanned or not text_layer[index]) and not text.strip(),
                 scanned=not text_layer[index],
                 read_by_ocr=scanned,
-                ocr_quality=assess_ocr_quality(text),
             )
             for index, (text, image) in enumerate(zip(texts, images, strict=True))
         ]

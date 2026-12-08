@@ -338,7 +338,6 @@ class ServedMinerUEngine:
 
         from adapters.ocr_pages import OcrError, PageOutput, text_layer_pages
         from common.config import resolution_cap_px
-        from common.ocr_quality import assess as assess_ocr_quality
         from contracts.page_text import count_table_rows
 
         if max_long_side_px != resolution_cap_px():
@@ -361,7 +360,6 @@ class ServedMinerUEngine:
                 ocr_failed=(scanned or not text_layer[number - 1]) and not text.strip(),
                 scanned=not text_layer[number - 1],
                 read_by_ocr=scanned,
-                ocr_quality=assess_ocr_quality(text),
             )
             for number, (text, image) in enumerate(zip(read["texts"].values(), images, strict=True), start=1)
         ]

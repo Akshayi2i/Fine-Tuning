@@ -1,15 +1,18 @@
-"""The OCR-page-reliability confidence feature (calibration.features).
+"""The OCR-page-reliability signal (calibration.features).
 
-A value OCR-agreement cannot find on a page whose own OCR came back garbled may be
-right and read off the image. This feature lets a calibrator forgive that case
-instead of scoring it like an absent value on a clean page. It is backward
-compatible: a calibrator fitted before the feature existed still loads and reads
-only its own vector.
+Computed and recorded for every field, but HELD OUT of the calibrator's fit
+vector: a value read correctly off a garbled page's image and an invented one
+share the same signature (agreement 0 on a reliability-0 page), so fitting on it
+would let the calibrator auto-accept inventions. These tests pin that it is
+computed, recorded, and still nameable by a stored calibrator - but not in
+``feature_names()``. Backward compatible throughout: a calibrator fitted before
+the signal existed still loads and reads only its own vector.
 """
 
 from __future__ import annotations
 
 from calibration.features import (
+    OBSERVATIONAL_FEATURES,
     FieldFeatures,
     build_features,
     cited_page_reliability,
@@ -68,11 +71,33 @@ def test_non_integer_page_refs_are_skipped():
 
 # --- named_values / feature_names -------------------------------------------
 
-def test_feature_names_include_the_pair_at_the_end():
+def test_the_pair_is_observational_not_in_the_fit_vector():
+    # Held out of the fitted vector: a new calibrator must not learn on it.
     names = FieldFeatures.feature_names()
-    assert names[-2:] == ["ocr_page_reliability", "ocr_page_reliability_present"]
-    # And they are nameable by a stored calibrator.
-    assert "ocr_page_reliability" in FieldFeatures.known_feature_names()
+    assert "ocr_page_reliability" not in names
+    assert "ocr_page_reliability_present" not in names
+    # But recorded and nameable by a stored calibrator, so an experiment that
+    # fitted it still loads and predicts.
+    assert OBSERVATIONAL_FEATURES == ("ocr_page_reliability", "ocr_page_reliability_present")
+    known = FieldFeatures.known_feature_names()
+    assert "ocr_page_reliability" in known and "ocr_page_reliability_present" in known
+    values = FieldFeatures(field_path="x", field_type="money", value="1").named_values()
+    assert "ocr_page_reliability" in values and "ocr_page_reliability_present" in values
+
+
+def test_a_stored_calibrator_that_names_the_held_back_pair_still_predicts():
+    from calibration.feature_calibrator import FieldTypeCalibrator
+
+    # An experiment fitted the signal before it was held back; it must still load
+    # and predict, reading the pair from named_values().
+    cal = FieldTypeCalibrator(
+        field_type="money",
+        feature_names=["min_logprob", "ocr_page_reliability", "ocr_page_reliability_present"],
+        weights=[1.0, 0.5, 0.25], bias=0.0, instances=500,
+    )
+    f = build_features(field_path="premium", value="100", logprobs=[-0.1],
+                       document={}, page_ref=[1], page_texts={1: GARBLED_PAGE})
+    assert 0.0 <= cal.predict(f) <= 1.0
 
 
 def test_absent_reliability_reads_neutral_with_presence_off():

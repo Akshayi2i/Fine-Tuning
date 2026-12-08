@@ -270,6 +270,15 @@ def build_messages(
     # because the page is the primary evidence; the text follows immediately so
     # "which text goes with which image" is answered by position rather than by
     # the model matching content across a 40-page document.
+    # A page whose OCR came back as noise is shown as EMPTY_PAGE_TEXT so the model
+    # reads it from its image instead of from character soup (config flag, off by
+    # default; common.ocr_quality.is_garbled). Decided here — the one builder
+    # training and serving share — so the model is trained on the substitution it
+    # is served, and the flag is folded into the prompt hash when on.
+    from common.config import read_garbled_from_image
+    from common.ocr_quality import is_garbled
+
+    substitute_garbled = ocr_pages is not None and read_garbled_from_image()
     user_content: list[dict[str, Any]] = []
     for index, image in enumerate(image_paths):
         user_content.append(_image_block(image))
@@ -281,7 +290,13 @@ def build_messages(
             # holding pages 9 and 14 of 20 rather than a two-page document.
             user_content.append({"type": "text", "text": marker})
         else:
-            text = ocr_pages[index] if (ocr_pages[index] or "").strip() else EMPTY_PAGE_TEXT
+            page_text = ocr_pages[index] or ""
+            if not page_text.strip():
+                text = EMPTY_PAGE_TEXT
+            elif substitute_garbled and is_garbled(page_text):
+                text = EMPTY_PAGE_TEXT
+            else:
+                text = page_text
             user_content.append({"type": "text", "text": marker + "\n\n" + text})
 
     # The fast layout (configs/shared/format.yaml): the group's own instruction

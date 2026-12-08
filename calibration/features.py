@@ -18,10 +18,12 @@ Four logprob features, and five that have nothing to do with logprobs:
   page it was attributed to? A model can be confident about something it
   invented; it cannot make the value appear on the page.
 * **OCR page reliability.** How clean the OCR was on the pages the value cites
-  (``common.ocr_quality``). A value OCR agreement could not find on a page whose
-  own OCR came back garbled may be right and read off the image; this lets the
-  calibrator forgive that case instead of scoring it like an absent value on a
-  clean page.
+  (``common.ocr_quality``). Computed and recorded but **held out of the fit
+  vector** (:data:`OBSERVATIONAL_FEATURES`): a value read correctly off a garbled
+  page's image and an invented one share the same signature - OCR agreement 0 on a
+  reliability-0 page - so fitting on it would let the calibrator forgive, and
+  auto-accept, inventions. Observational until a cycle's validation data shows it
+  separates the two.
 * **Rule checks.** Effective date before expiration, totals summing to their
   rows, enum validity, identifier shape. These catch the confident-but-inconsistent
   case, which logprobs by construction cannot see.
@@ -109,9 +111,9 @@ class FieldFeatures:
 
     #: How clean the OCR was on the pages this value cites: 1.0 on clean pages,
     #: toward 0.0 as the worst cited page looks garbled (``common.ocr_quality``).
-    #: ``None`` with no page text (image-only) or no judgeable cited page. Lets a
-    #: calibrator forgive a value ``ocr_agreement`` could not find on a page whose
-    #: OCR was unreadable, instead of distrusting it as if the page were clean.
+    #: ``None`` with no page text (image-only) or no judgeable cited page. Computed
+    #: and recorded, but held out of the fit vector (:data:`OBSERVATIONAL_FEATURES`):
+    #: it cannot tell a value read off a garbled page's image from an invented one.
     ocr_page_reliability: float | None = None
 
     #: Set when the span could not be located in the generation. Such a field
@@ -177,6 +179,8 @@ class FieldFeatures:
 
     @staticmethod
     def feature_names() -> list[str]:
+        # ocr_page_reliability / _present are computed and recorded but NOT here:
+        # they are held out of the fit vector (OBSERVATIONAL_FEATURES).
         return [
             "min_logprob", "mean_logprob", "first_token_logprob", "log_token_count",
             "ocr_agreement", "ocr_agreement_present",
@@ -184,15 +188,21 @@ class FieldFeatures:
             "is_null",
             "r_written",
             "near_tie", "near_tie_present",
-            "ocr_page_reliability", "ocr_page_reliability_present",
         ]
 
     @staticmethod
     def known_feature_names() -> list[str]:
-        """The features a stored calibrator may name: today's, then the retired."""
-        return FieldFeatures.feature_names() + list(LEGACY_FEATURES)
+        """The features a stored calibrator may name: today's fitted ones, the
+        observational-but-nameable ones (:data:`OBSERVATIONAL_FEATURES`), then the
+        retired ones (:data:`LEGACY_FEATURES`). All three are readable from
+        :meth:`named_values`, so a stored calibrator that names any of them still
+        predicts."""
+        return (FieldFeatures.feature_names()
+                + list(OBSERVATIONAL_FEATURES)
+                + list(LEGACY_FEATURES))
 
     def as_dict(self) -> dict[str, Any]:
+        values = self.named_values()
         return {
             "field_path": self.field_path,
             "field_type": self.field_type,
@@ -200,6 +210,8 @@ class FieldFeatures:
             "mapped": self.mapped,
             "reason": self.reason,
             **dict(zip(self.feature_names(), self.vector(), strict=True)),
+            # Recorded though held out of the fit vector (OBSERVATIONAL_FEATURES).
+            **{name: values[name] for name in OBSERVATIONAL_FEATURES},
         }
 
 
@@ -208,6 +220,15 @@ class FieldFeatures:
 #: flag 0 on every row; a calibrator fitted before it was retired still names
 #: them, and reads them as they were.
 LEGACY_FEATURES: dict[str, float] = {"cross_mode_agreement": 0.5, "cross_mode_present": 0.0}
+
+#: Computed and recorded on every vector, but NOT fitted: the OCR-page-reliability
+#: signal cannot tell a value read correctly off a garbled page's image from an
+#: invented one (both read agreement 0 on a reliability-0 page), so fitting on it
+#: would let the calibrator auto-accept inventions. Kept nameable so a stored
+#: calibrator that named it (an experiment fitted before it was held back) still
+#: loads and reads it from :meth:`FieldFeatures.named_values`. Re-admit only once a
+#: cycle's validation data shows it separates image-read values from inventions.
+OBSERVATIONAL_FEATURES: tuple[str, ...] = ("ocr_page_reliability", "ocr_page_reliability_present")
 
 #: The features computed from page text: what changes once the text of a page
 #: read from its image alone arrives (``calibration.post_text``).
@@ -382,32 +403,46 @@ def page_agreement(value: Any, cited: Any, page_texts: dict[int, str] | None) ->
 def cited_page_reliability(cited: Any, page_texts: dict[int, str] | None) -> float | None:
     """How clean the OCR was on the pages a value cites: 1.0 when every cited
     page's OCR reads clean, toward 0.0 as the worst cited page looks garbled
-    (``common.ocr_quality.assess``); the minimum over cited pages, because a value
-    is only as trustworthy as the worst page it leaned on.
+    (``common.ocr_quality``); the minimum over cited pages, because a value is only
+    as trustworthy as the worst page it leaned on.
 
-    ``None`` - not 0.0 - with no page text (image-only has none), or when no cited
-    page has judgeable text (every cited page too short, or a scan the OCR could
-    not read). As with :func:`ocr_agreement`, absent must read apart from poor, or
-    a calibrator would distrust every image-only field for its input mode rather
-    than its extraction.
+    Assessed on the raw OCR text the model is shown, markup and all - NOT the
+    markup-stripped text ``common.grounding`` matches values against: the question
+    here is whether the page itself READ cleanly, and MinerU's table tags are part
+    of what it produced. ``None`` - not 0.0 - with no page text (image-only has
+    none), or when no cited page has judgeable text (every cited page too short, or
+    a scan the OCR could not read). As with :func:`ocr_agreement`, absent must read
+    apart from poor, or a calibrator would distrust every image-only field for its
+    input mode rather than its extraction.
+
+    Held out of the calibrator's fit vector (:data:`OBSERVATIONAL_FEATURES`); still
+    computed, for recording.
     """
-    from common.ocr_quality import assess
+    from common.ocr_quality import assess_cached
 
     if not page_texts:
         return None
+    # Page numbers may arrive keyed by str; normalise both sides to int, as
+    # ``common.grounding`` does, so a cited page is found whatever its key type.
+    texts: dict[int, str] = {}
+    for page, text in page_texts.items():
+        try:
+            texts[int(page)] = text
+        except (TypeError, ValueError):
+            continue
     scores: list[float] = []
     for ref in cited or []:
         try:
             page = int(ref)
         except (TypeError, ValueError):
             continue
-        text = page_texts.get(page)
+        text = texts.get(page)
         if not text:
             continue
-        quality = assess(text)
+        quality = assess_cached(text)
         if not quality.judged:
             continue
-        scores.append(0.0 if quality.garbled else 1.0 - quality.noise_ratio)
+        scores.append(quality.cleanliness)
     return min(scores) if scores else None
 
 
@@ -516,8 +551,9 @@ def build_features(
         # A null wrote no tokens: nothing was written raw or decided by a tie.
         r_written=None if is_null else r_written,
         top2_margin=None if is_null or top2_margin is None else float(top2_margin),
-        # The cited pages' OCR cleanliness, from the same page text ocr_agreement
-        # is grounded on; a null cites nothing and leans on no page.
+        # The cited pages' OCR cleanliness (recorded, held out of the fit vector).
+        # Assessed on the raw OCR text, unlike ocr_agreement, which grounds on the
+        # markup-stripped text; a null cites nothing and leans on no page.
         ocr_page_reliability=None if is_null else cited_page_reliability(page_ref, page_texts),
         printed_value=printed_value,
         page_ref=list(page_ref) if isinstance(page_ref, (list, tuple)) else page_ref,

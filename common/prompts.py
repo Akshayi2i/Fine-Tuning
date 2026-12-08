@@ -778,8 +778,14 @@ def python_prompt_text() -> dict[str, Any]:
     The page marker, the blank-page text and the context heading are in every
     profile's requests; the field list's meaning cut, its key renames and the group
     block's separator only in the fast profile's, so - like its templates - they
-    stay out of the standard hash."""
-    from common.config import fast_profile
+    stay out of the standard hash.
+
+    The garbled-page rule (``read_garbled_from_image``) is folded in ONLY when on:
+    which pages it shows the model from their image depends on its thresholds, so
+    they are part of what the model is shown and must bump the hash when they
+    change - but a model trained without the rule keeps its hash byte for byte,
+    because the key is absent when off."""
+    from common.config import fast_profile, read_garbled_from_image
     from common.model_view import MODEL_ONLY_FIELDS
     from contracts.page_text import EMPTY_PAGE_TEXT, PAGE_MARKER
 
@@ -798,6 +804,22 @@ def python_prompt_text() -> dict[str, Any]:
             "SHORT_MEANING_CHARS": SHORT_MEANING_CHARS,
             "_COMPACT_WORDS": [list(pair) for pair in _COMPACT_WORDS],
         })
+    if read_garbled_from_image():
+        from common.ocr_quality import (
+            MAX_NOISE_RATIO,
+            MAX_SHORT_TOKEN_RATIO,
+            MIN_MEAN_TOKEN_LENGTH,
+            MIN_TOKENS_TO_JUDGE,
+        )
+
+        # The thresholds decide which pages are shown from their image in place of
+        # their OCR text, so they shape the prompt. Added only when the rule is on.
+        text["READ_GARBLED_FROM_IMAGE"] = {
+            "max_noise_ratio": MAX_NOISE_RATIO,
+            "min_mean_token_length": MIN_MEAN_TOKEN_LENGTH,
+            "max_short_token_ratio": MAX_SHORT_TOKEN_RATIO,
+            "min_tokens_to_judge": MIN_TOKENS_TO_JUDGE,
+        }
     return text
 
 

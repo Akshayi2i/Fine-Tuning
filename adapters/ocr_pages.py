@@ -7,8 +7,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from common.ocr_quality import OcrQuality
-
 
 class OcrError(RuntimeError):
     """Raised when a document cannot be processed."""
@@ -28,10 +26,6 @@ class PageOutput:
     #: MinerU read the document in OCR mode (a scan, a mixed document, drawn
     #: figures, or the caller's force_ocr), not from its text layer.
     read_by_ocr: bool = False
-    #: A gold-free structural read of whether this page's OCR text looks garbled
-    #: (common.ocr_quality). Observational only: recorded, acted on nowhere yet.
-    #: ``None`` when quality was not assessed for the page.
-    ocr_quality: OcrQuality | None = None
 
 #: Characters of embedded text below which a page counts as having no text layer.
 TEXT_LAYER_MIN_CHARS = 30

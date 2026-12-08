@@ -19,10 +19,25 @@ It judges three things about the text of ONE page:
 
 The thresholds below are **ported from Fideon SLM's measured values**
 (fideon/stage1/ocr_quality.py, calibrated there against 240 gold documents) and
-have **NOT yet been re-measured on our own corpus**. So this ships OBSERVATIONAL:
-``assess`` returns a signal, and callers attach it to the page, but nothing in
-serving or the gate removes a value or changes a score because of it. Re-measure
-on real scans before wiring ``garbled`` to any behaviour.
+have **NOT yet been re-measured on our own corpus**.
+
+Where the signal is acted on:
+
+* **The prompt (serving AND training).** Under ``read_garbled_from_image``
+  (``configs/shared/format.yaml``, off by default), a page :func:`is_garbled`
+  judges garbled is shown to the model as the blank-page placeholder, so it reads
+  that page from its image rather than from character soup. The rule is applied by
+  the one builder training and serving share (``inference_core.input_builder``),
+  so the model is trained on the substitution it is served, and the rule is folded
+  into the prompt hash when on. Built off by default — zero effect on a model
+  trained without it — and turned on for a cycle built, trained and served with it
+  (cycle 3).
+* **Confidence (held back).** The per-cited-page reliability score
+  (``calibration.features.cited_page_reliability``) is still computed and recorded,
+  but is **not** in the calibrator's fit vector: the feature signature of a value
+  read correctly off a garbled page's image is identical to an invented one, so
+  fitting on it would let the calibrator auto-accept inventions. Observational
+  until a cycle's validation data shows it separates the two.
 
 A page with fewer than ``MIN_TOKENS_TO_JUDGE`` tokens is **not judged** - too little
 text to tell noise from a legitimately sparse page (a divider, a stamp). It returns
@@ -33,6 +48,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 
 #: Ported from Fideon SLM (240-doc calibration); not yet re-measured on our corpus.
 MAX_NOISE_RATIO = 0.05
@@ -65,6 +81,19 @@ class OcrQuality:
             "judged": self.judged,
             "garbled": self.garbled,
         }
+
+    @property
+    def cleanliness(self) -> float:
+        """A 0.0-1.0 score of how clean the page read: 0.0 when garbled or unjudged,
+        otherwise ``1 - worst(noise_ratio, short_token_ratio)`` - the worst of the
+        two dimensions that still vary on a page that passed the garble bars, not
+        noise alone. (Mean token length is a pass/fail bar already folded into
+        ``garbled``: a page below it is garbled, so above it there is nothing left
+        to score continuously.) The worst dimension decides, because a page is only
+        as readable as its least readable aspect."""
+        if not self.judged or self.garbled:
+            return 0.0
+        return 1.0 - max(self.noise_ratio, self.short_token_ratio)
 
 
 def _is_noise_char(ch: str) -> bool:
@@ -127,9 +156,33 @@ def assess(
     )
 
 
+@lru_cache(maxsize=1024)
+def assess_cached(text: str) -> OcrQuality:
+    """:func:`assess` at the default thresholds, memoised by exact page text.
+
+    The prompt builder and the confidence features ask about the same page many
+    times - once per window it appears in, once per field that cites it - so the
+    text is the cache key and each distinct page is scored once. Bounded, so a
+    long-running serving process cannot grow the cache without limit.
+    """
+    return assess(text)
+
+
+def is_garbled(text: str) -> bool:
+    """Whether a page's OCR text is garbled at the default thresholds (memoised).
+
+    The one question the ``read_garbled_from_image`` prompt rule asks of a page:
+    when True, that page is shown to the model as the blank-page placeholder, so
+    it reads the page from its image rather than from character soup.
+    """
+    return assess_cached(text).garbled
+
+
 __all__ = [
     "OcrQuality",
     "assess",
+    "assess_cached",
+    "is_garbled",
     "MAX_NOISE_RATIO",
     "MIN_MEAN_TOKEN_LENGTH",
     "MAX_SHORT_TOKEN_RATIO",
