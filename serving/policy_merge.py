@@ -112,6 +112,9 @@ class MergedPolicy:
     #: ``(table, row)`` for each unjoined fragment, named by its place in the
     #: finished document once the merge is done (:func:`_name_unjoined`).
     _unjoined_rows: list[tuple[str, Any]] = field(default_factory=list, repr=False, compare=False)
+    #: The windows each top-level row holds - its own, and those of every row joined into it - by the row's
+    #: ``id()``, while the merge runs (:func:`_held_apart`).
+    _row_windows: dict[int, frozenset[int]] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def review_flags(self) -> list[str]:
@@ -274,7 +277,13 @@ def _leaf_values(node: Any) -> list[Any]:
 #: amounts, or two different lines of one name printed on one page (a class rated at two locations), stay apart
 #: (the same line read by two windows sharing the page is identical, and joins as before). Not every table:
 #: two buildings' surcharges of one name ("Unoccupied/Seasonal Surcharge", "Included") are two rows.
-_NAMED_ROWS: dict[str, tuple[str, ...]] = {"premium.items": ("description",)}
+#: An extended reporting option is named by its premium percentage: the declarations print the options whole, the
+#: policy wording again, and an answer citing the wording for some values only left half-options that stayed rows
+#: of their own (professional E&O, Hartford, 2026-12-08).
+_NAMED_ROWS: dict[str, tuple[str, ...]] = {
+    "premium.items": ("description",),
+    "claims_made_terms.extended_reporting_options": ("premium_percent",),
+}
 
 #: Common-model tables whose one row can stand on several units: a lienholder on
 #: two vehicles, a multi-car discount. Their key leaves the units out.
@@ -369,12 +378,16 @@ def _dedupe(
         # on (a window links only those it sees), so its key is as weak: the
         # rows join, their links united, unless a value both state differs.
         weak = common_model and (any(part is None for part in identity) or section in _UNIT_SPANNING)
-        position = next(
-            (i for i in candidates if not ((inferred or weak) and _disagree(out[i], row, path))
-             and not (section == RATING_SECTION and _descriptions_differ(out[i], row))
-             and not (by_name and _row_pages(out[i]) & _row_pages(row)
-                      and values_view(out[i]) != values_view(row))), None
-        )
+        eligible = [i for i in candidates if not ((inferred or weak) and _disagree(out[i], row, path))
+                    and not (section == RATING_SECTION and _descriptions_differ(out[i], row))
+                    and not (by_name and _row_pages(out[i]) & _row_pages(row)
+                             and values_view(out[i]) != values_view(row))
+                    and not (section in _ONE_WINDOW_APART and _held_apart(out[i], row, path, report))]
+        # Of several rows one key names - kept apart because one window wrote them both - the one this row agrees
+        # with: the second territory's row read again joins the second territory's row, not the first.
+        position = next((i for i in eligible if not (isinstance(out[i], dict) and isinstance(row, dict)
+                                                     and _disagree(out[i], row, path))),
+                        eligible[0] if eligible else None)
         if position is None:
             candidates.append(len(out))
             out.append(row)
@@ -382,9 +395,32 @@ def _dedupe(
         kept, other = out[position], row
         if _filled(other) > _filled(kept):
             kept, other = other, kept
+        windows = report._row_windows
+        held = windows.get(id(kept), frozenset()) | windows.get(id(other), frozenset())
         out[position] = _merge_into(kept, other, f"{path}[{position}]", report, top=False, lob=lob)
+        if held:
+            windows[id(out[position])] = held
         report.duplicates_collapsed += 1
     return out
+
+
+#: Tables whose two rows of one key, written by one window and stating a value differently, are two rows
+#: (:func:`_held_apart`).
+_ONE_WINDOW_APART = frozenset({"rating_exposures"})
+
+
+def _held_apart(kept: Any, row: Any, path: str, report: MergedPolicy) -> bool:
+    """Whether ``row`` and ``kept`` were written apart by one window and state a value differently.
+
+    A rating row is keyed on its class code, location and rating column, and two rows of one key were one row,
+    the second's rate and premium kept out as a conflict. One window writing both is two printed rows: Century
+    Surety rates class 92478 in territory 018 at 25.003 and in territory 023 at 22.913, on one page, and the
+    schema holds no territory (gl, 2026-12-08). The same row read again by another window, a value misread, is
+    still one row and a conflict. A row one window wrote twice alike is still one row."""
+    windows = report._row_windows
+    mine = windows.get(id(row), frozenset())
+    return (bool(mine & windows.get(id(kept), frozenset())) and isinstance(kept, dict) and isinstance(row, dict)
+            and _disagree(kept, row, path))
 
 
 #: The forms table: its rows are joined on the form, not on its key as written.
@@ -1404,6 +1440,11 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
         # Ids are numbered within a window: veh_1 of one window is not veh_1 of
         # the next. Namespaced, they cannot be mistaken for each other.
         _namespace(window.extraction, f"w{index}", ids, refs)
+        for value in window.extraction.values():
+            for row in value if isinstance(value, list) else ():
+                if isinstance(row, dict):
+                    report._row_windows[id(row)] = frozenset({index})
+    referenced = frozenset(_referenced_ids([w.extraction for w in ordered], refs))
 
     # Units first, in the section map's order: a table referred to (lob_parts,
     # locations) is merged before the tables that refer to it.
@@ -1415,7 +1456,10 @@ def _merge_common_model(windows: list[PolicyWindow], lob: str | list[str]) -> Me
             continue
         for row in rows:
             _rewrite_references(row, aliases, refs)
+        _number_twins(table, rows, ids[table]["field"], lob, referenced)
         report.extraction[table] = _merge_units(table, rows, ids[table]["field"], lob, aliases, report)
+        for row in report.extraction[table]:
+            row.pop(_TWIN, None)
 
     for window in ordered:
         _rewrite_references(window.extraction, aliases, refs)
@@ -1609,7 +1653,7 @@ def _one_unit(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[
     difference is a recorded conflict, never a second part."""
     from common.structural_ids import same_unit
 
-    if not same_unit(table, a, b, lob):
+    if not same_unit(table, a, b, lob) or _twins_differ(a, b):
         return False
     return table == "lob_parts" or not _disagree(a, b, table)
 
@@ -1619,7 +1663,66 @@ def _may_be_one(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | lis
     differs, and no value both state differs."""
     from common.structural_ids import same_unit
 
-    return same_unit(table, a, b, lob) is not False and not _disagree(a, b, table)
+    return same_unit(table, a, b, lob) is not False and not _twins_differ(a, b) and not _disagree(a, b, table)
+
+
+#: A unit row's place among the rows one window wrote alike (:func:`_number_twins`); removed when its table is merged.
+_TWIN = "_twin"
+
+
+def _twins_differ(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two unit rows hold different places among rows a window wrote alike: two units."""
+    first, second = a.get(_TWIN), b.get(_TWIN)
+    return first is not None and second is not None and first != second
+
+
+def _referenced_ids(extractions: list[Any], refs: dict[str, tuple[str, ...]]) -> set[str]:
+    """Every id a reference names in these answers (namespaced: ``w0/loc_2``)."""
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                if key in refs:
+                    found.update(v for v in (value if isinstance(value, list) else [value]) if isinstance(v, str))
+                else:
+                    walk(value)
+
+    walk(extractions)
+    return found
+
+
+def _number_twins(table: str, rows: list[dict[str, Any]], id_field: str, lob: str | list[str],
+                  referenced: frozenset[str]) -> None:
+    """Rows one window wrote alike, each named by another row of that window, numbered in order, in place.
+
+    Three facilities at one address, with no location number, each with its own limits, were one location: the
+    unit key, the address, was the same, and every coverage then folded into one row (inland marine, RT
+    Specialty, 2026-12-08). Each row a window wrote, that the window's other rows name apart, is a unit of its
+    own; another window's rows alike pair with them in order, as each window reads one schedule in its order. A
+    row stating the table's first key (a location number, a VIN) is identified by it, and not numbered; nor is a
+    row nothing names - one window's row written twice."""
+    from common.schema_sections import unit_keys
+    from common.structural_ids import unit_key
+
+    keys = unit_keys(lob).get(table, ())
+    if not keys:
+        return
+    first = tuple(keys[0]) if isinstance(keys[0], (list, tuple)) else (keys[0],)
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for row in rows:
+        key = unit_key(table, row, lob)
+        window = _window_of(row, id_field)
+        if key is None or window is None or key[1] == first or row.get(id_field) not in referenced:
+            continue
+        groups.setdefault((window, key), []).append(row)
+    for group in groups.values():
+        if len(group) > 1:
+            for place, row in enumerate(group, 1):
+                row[_TWIN] = place
 
 
 def _match(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[str],

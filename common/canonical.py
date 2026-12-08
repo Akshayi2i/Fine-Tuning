@@ -193,10 +193,19 @@ def _with_common_model_system_fields(
         document["source_file_name"] = source_file_name
     filled["document"] = document
     line = line_of_key(schema_key("policy", None, lob))
+    if line is None:
+        # A line read against _fallback.json (configs/shared/fallback_lines.yaml) is still one line: a life
+        # policy's part is "life". Left out, no one wrote it - its gold part holds only the line, which no page
+        # prints, so no window is taught it (life, Prudential, 2026-12-08).
+        from common.lob import fallback_schema_lines, lob_lines
+
+        found = lob_lines(lob)
+        if len(found) == 1 and next(iter(found)) in fallback_schema_lines():
+            line = next(iter(found))
     if not filled.get("lob_parts") and line is not None:
         # A single-line policy has one part, and the model is never asked for it
         # outside the declarations window. The schema requires at least one. A
-        # policy of no known line (the fallback) has no part to state.
+        # package (several lines) or a policy of no line has no part to state.
         filled["lob_parts"] = [{"part_id": "part_1", "lob": line}]
     filled["policy"] = {**(filled.get("policy") or {}), "is_package": len(filled.get("lob_parts") or []) > 1}
     for name in load_schema("policy", None, lob).get("required") or []:

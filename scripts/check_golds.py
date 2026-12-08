@@ -81,6 +81,19 @@ def _filled(cell: Any) -> bool:
     return values_view(cell) not in (None, "", [], {})
 
 
+def _cited(node: Any) -> set[int]:
+    """Every page a value in ``node`` cites, nested blocks included."""
+    if isinstance(node, dict):
+        found = {int(page) for page in node.get("page_ref") or [] if str(page).isdigit()}
+        for value in node.values():
+            if isinstance(value, (dict, list)):
+                found |= _cited(value)
+        return found
+    if isinstance(node, list):
+        return set().union(*(_cited(value) for value in node)) if node else set()
+    return set()
+
+
 def cycle3_findings(gold: dict[str, Any], pages: dict[int, str], *, lob: Any) -> list[tuple[str, str, str]]:
     """``[(rule, where, detail)]``: each place a cycle 3 rule may be broken or a value it asks for may be missing.
     Hints for a person, never changes: the pages are where the words that announce the value are printed."""
@@ -126,6 +139,18 @@ def cycle3_findings(gold: dict[str, Any], pages: dict[int, str], *, lob: Any) ->
         elif not _filled(row.get("premium")) and len(amounts) > 1:
             out.append(("R3: coverage premium empty, several premium-list amounts match it (check by hand)", where,
                         f"{code} {[a.get('raw') for a in amounts]!r}"))
+    # A location's number cited on no page its address is cited on: a window reading the address page is taught the
+    # address without the number, one reading the number's page the number without the address, and the merge holds
+    # them as two locations (property, Westchester: "Loc. No. 1" printed beside the address on page 4, cited on
+    # page 6 only, 2026-12-08). Cite the number on the page that prints it beside the address.
+    for index, row in enumerate(gold.get("locations") or []):
+        if not isinstance(row, dict) or not _filled(row.get("location_number")):
+            continue
+        number_pages, address_pages = _cited(row.get("location_number")), _cited(row.get("address"))
+        if address_pages and not number_pages & address_pages:
+            out.append(("R12: a location's number is cited on no page its address is cited on",
+                        f"locations[{index}]", f"number pages {sorted(number_pages)}, address pages "
+                        f"{sorted(address_pages)}: cite the number where it is printed beside the address"))
     rows = [row for row in gold.get("rating_exposures") or [] if isinstance(row, dict)]
     for index, row in enumerate(rows):
         if not _filled(row.get("class_code")) and not _filled(row.get("class_description")):
