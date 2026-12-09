@@ -96,7 +96,7 @@ golds that fill the field. Coverage names are aliases of the coverage codes, lis
 | `named_insured.gender` | Gender as printed. | - | not printed on the current seeds | 0 |
 | `named_insured.marital_status` | Marital status as printed. | - | not printed on the current seeds | 0 |
 | `named_insured.occupation` | Occupation as printed. | - | not printed on the current seeds | 0 |
-| `policy.policy_number` | Policy number. | Policy ID; Policy Number; POLICY NUMBER | Leatherstocking Cooperative Insurance Company, Madison Mutual, Reinsure | 5 |
+| `policy.policy_number` | Policy number. | Policy Number; POLICY NUMBER | Leatherstocking Cooperative Insurance Company, Madison Mutual, Reinsure | 5 |
 | `policy.prior_policy_number` | Number of the policy this one renews or replaces. | - | not printed on the current seeds | 0 |
 | `policy.certificate_number` | Certificate number, when the policy is issued as a certificate under a master policy. | - | not printed on the current seeds | 0 |
 | `policy.policy_type` | Product, program or policy form name as printed (e.g. 'Homeowners HO-3', 'Auto Special'). | Policy Type; Policy Form; POLICY TYPE | Leatherstocking Cooperative Insurance Company, Madison Mutual, Reinsure | 4 |

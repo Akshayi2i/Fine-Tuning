@@ -36,7 +36,7 @@ leatherstocking,config/document_registry/policy/leatherstocking/homeowners.yaml,
 leatherstocking,config/document_registry/policy/leatherstocking/homeowners.yaml,homeowners,total_premium,premium.total_policy_premium,declared,
 leatherstocking,config/document_registry/policy/leatherstocking/homeowners.yaml,homeowners,vandalism_option,homeowners.rating_characteristics.vandalism_malicious_mischief_option,declared,
 leatherstocking,config/document_registry/policy/leatherstocking/homeowners.yaml,homeowners,year_built,homeowners.dwelling.year_built,declared,
-leatherstocking,config/document_registry/policy/leatherstocking/homeowners.yaml,homeowners,,,header_fields,Renewal; Policy ID; DECLARATION; Landlords Package; Mail To; Named Insured(s); Agency; Work; Fax; Policy Term Effective Date; Policy Term Expiration Date; THIS POLICY IS ISSUED ON THE CO-OPERATIVE ASSESSMENT PLAN; Property; CHANGE
+leatherstocking,config/document_registry/policy/leatherstocking/homeowners.yaml,homeowners,,,header_fields,Renewal; DECLARATION; Landlords Package; Mail To; Named Insured(s); Agency; Work; Fax; Policy Term Effective Date; Policy Term Expiration Date; THIS POLICY IS ISSUED ON THE CO-OPERATIVE ASSESSMENT PLAN; Property; CHANGE
 liberty_mutual,config/document_registry/policy/liberty_mutual/homeowners.yaml,homeowners,construction,homeowners.dwelling.construction_type,declared,CONSTRUCTION
 liberty_mutual,config/document_registry/policy/liberty_mutual/homeowners.yaml,homeowners,coverages,coverages,declared,
 liberty_mutual,config/document_registry/policy/liberty_mutual/homeowners.yaml,homeowners,effective_date,policy.effective_date,declared,EFFECTIVE DATE
@@ -77,7 +77,7 @@ madison_mutual,config/document_registry/policy/madison_mutual/homeowners.yaml,ho
 madison_mutual,config/document_registry/policy/madison_mutual/homeowners.yaml,homeowners,protection_class,homeowners.dwelling.protection_class,declared,Fire Protection Class:\s*([^ ]+)
 madison_mutual,config/document_registry/policy/madison_mutual/homeowners.yaml,homeowners,total_premium,premium.total_policy_premium,declared,"Total:\s*\$?([\d,]+\.\d{2}); Coverage Premium:\s*\$?([\d,]+\.\d{2})"
 madison_mutual,config/document_registry/policy/madison_mutual/homeowners.yaml,homeowners,year_built,homeowners.dwelling.year_built,declared,Year of Construction:\s*(\d{4})
-madison_mutual,config/document_registry/policy/madison_mutual/homeowners.yaml,homeowners,,,header_fields,Phone; Policy Number; Policy ID; Policyholder Since; Mail To; Agency; Work; Policy Term Effective Date; Policy Term Expiration Date; This policy; Property; Amended Date
+madison_mutual,config/document_registry/policy/madison_mutual/homeowners.yaml,homeowners,,,header_fields,Phone; Policy Number; Policyholder Since; Mail To; Agency; Work; Policy Term Effective Date; Policy Term Expiration Date; This policy; Property; Amended Date
 midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,agency_fax,producer.contact.fax,declared,
 midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,agency_name,producer.agency_name,declared,
 midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,agency_phone,producer.contact.phone,declared,
@@ -108,7 +108,7 @@ midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,pol
 midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,policy_expiration_date,,policy_field_required,Expiration Date; Policy Expiration; To
 midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,total_premium,,policy_field_required,Total Premium; Total Policy Premium; Estimated Total Premium
 midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,carrier,,policy_field_optional,Insurer; Insurance Company; Underwritten by
-midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,,,header_fields,Home Office; Policy ID; POLICY PERIOD From; Named Insured and Address; Phone; Agent Phone; Fax; Policy Number; Effective Date; Expiration Date; Total Premium; Insurance Company; Endorsements; Forms
+midstate,config/document_registry/policy/midstate/homeowners.yaml,homeowners,,,header_fields,Home Office; POLICY PERIOD From; Named Insured and Address; Phone; Agent Phone; Fax; Policy Number; Effective Date; Expiration Date; Total Premium; Insurance Company; Endorsements; Forms
 north_country,config/document_registry/policy/north_country/homeowners.yaml,homeowners,address,additional_fields.address,declared,location_s_of_property_insured
 north_country,config/document_registry/policy/north_country/homeowners.yaml,homeowners,agency_name,producer.agency_name,declared,Agency:
 north_country,config/document_registry/policy/north_country/homeowners.yaml,homeowners,burglar_alarm,homeowners.dwelling.alarm_type,declared,

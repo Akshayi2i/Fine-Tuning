@@ -91,7 +91,7 @@ coverage codes, not of `coverages[].coverage_name`, and are listed in the covera
 | `named_insured.gender` | Gender as printed. | - | NYCM Insurance | 2 |
 | `named_insured.marital_status` | Marital status as printed. | - | NYCM Insurance | 2 |
 | `named_insured.occupation` | Occupation as printed. | - | not printed on the current seeds | 0 |
-| `policy.policy_number` | Policy number. | Policy Number; Policy #; Policy ID | Dryden Mutual, Leatherstocking Cooperative Insurance Company, NYCM Insurance, North Country Insurance Company | 15 |
+| `policy.policy_number` | Policy number. | Policy Number; Policy # | Dryden Mutual, Leatherstocking Cooperative Insurance Company, NYCM Insurance, North Country Insurance Company | 15 |
 | `policy.prior_policy_number` | Number of the policy this one renews or replaces. | - | not printed on the current seeds | 0 |
 | `policy.certificate_number` | Certificate number, when the policy is issued as a certificate under a master policy. | - | not printed on the current seeds | 0 |
 | `policy.policy_type` | Product, program or policy form name as printed (e.g. 'Homeowners HO-3', 'Auto Special'). | - | Dryden Mutual, Leatherstocking Cooperative Insurance Company, NYCM Insurance | 14 |

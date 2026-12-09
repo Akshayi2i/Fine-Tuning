@@ -91,7 +91,7 @@ coverage codes, not of `coverages[].coverage_name`, and are listed in the covera
 | `named_insured.gender` | Gender as printed. | - | NYCM Insurance | 1 |
 | `named_insured.marital_status` | Marital status as printed. | - | NYCM Insurance | 1 |
 | `named_insured.occupation` | Occupation as printed. | - | NYCM Insurance | 1 |
-| `policy.policy_number` | Policy number. | Policy Number; POLICY NUMBER; Policy ID; POLICY #; Policy #; Your Policy Number | Chubb, Dryden Mutual, Leatherstocking Cooperative Insurance Company, Madison Mutual, Mercury Insurance Company, Midstate Mutual Insurance Company, Millennial Specialty Insurance, NYCM Insurance, North Country Insurance Company, Plymouth, Travelers | 35 |
+| `policy.policy_number` | Policy number. | Policy Number; POLICY NUMBER; POLICY #; Policy #; Your Policy Number | Chubb, Dryden Mutual, Leatherstocking Cooperative Insurance Company, Madison Mutual, Mercury Insurance Company, Midstate Mutual Insurance Company, Millennial Specialty Insurance, NYCM Insurance, North Country Insurance Company, Plymouth, Travelers | 35 |
 | `policy.prior_policy_number` | Number of the policy this one renews or replaces. | - | not printed on the current seeds | 0 |
 | `policy.certificate_number` | Certificate number, when the policy is issued as a certificate under a master policy. | - | not printed on the current seeds | 0 |
 | `policy.policy_type` | Product, program or policy form name as printed (e.g. 'Homeowners HO-3', 'Auto Special'). | POLICY TYPE | Chubb, Dryden Mutual, Leatherstocking Cooperative Insurance Company, Madison Mutual, Mercury Insurance Company, Millennial Specialty Insurance, Plymouth, Travelers | 33 |
