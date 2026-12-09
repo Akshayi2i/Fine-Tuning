@@ -50,6 +50,18 @@ def test_each_value_is_judged_against_the_ocr_text_of_its_page():
     assert rows["forms[0].form_number"].result == "wrong_page"          # cites page 1, printed on page 2
 
 
+def test_a_code_is_found_whole_not_by_its_scattered_pieces():
+    """A code-like value is matched as printed, not piece by piece: 'PAP-2025-0042'
+    is not 'found' on a page that prints 'PAP-2099-0042' beside a stray 2025 and
+    0042. check_document passes the raw value to the grounding check, not a
+    normalised copy whose pieces become separate words (regression: that copy
+    turned every such mis-paged code into a false 'ok' on scans)."""
+    label = {"policy": {"policy_number": env("PAP-2025-0042", page=1)}}
+    pages = ["Policy PAP-2099-0042 effective 2025 agency code 0042 here"]
+    rows = {r.path: r for r in check_document("d1", label, pages, kind="real", line="personal_auto")}
+    assert rows["policy.policy_number"].result == "not_found"
+
+
 def test_added_fields_are_kept_apart_from_the_generators_own():
     rows = check_document("d1", LABEL, PAGES, kind="synthetic", line="homeowners")
     origin = {r.path: r.origin for r in rows}

@@ -1031,6 +1031,7 @@ def audit_folder(root: Path, *, lines: frozenset[str] | None = None, seed: int =
     report.findings.extend(delivered_split_findings(report.documents))
     report.findings.extend(output_shape_findings(report.documents))
     report.findings.extend(label_consistency(report.documents))
+    finalize_importable(report)
 
     by_line: dict[str, list[str]] = defaultdict(list)
     for doc in report.documents:
@@ -1084,6 +1085,23 @@ def delivered_split_findings(documents: list[DocumentAudit]) -> list[Finding]:
                                  f"source {d.template_id} is in {sorted(splits)}: a source and its twins "
                                  "must share one split"))
     return found
+
+
+def finalize_importable(report: AuditReport) -> None:
+    """Fold folder-level blockers back into each document's ``importable`` flag.
+
+    ``audit_document`` finalizes ``importable`` from the findings present while it
+    runs - a document's own structure and label. The folder-level checks
+    (:func:`delivered_split_findings`, :func:`output_shape_findings`) are appended
+    afterwards, so a document one of them names (a twin split across train and
+    test, say) would otherwise stay ``importable`` and be counted as a usable -
+    and test-freeze-counting - document. A document any blocker names, whenever it
+    was added, is not importable.
+    """
+    blocked = {f.folder for f in report.findings if f.severity == "blocker"}
+    for doc in report.documents:
+        if doc.folder in blocked:
+            doc.importable = False
 
 
 def summary(report: AuditReport) -> dict[str, Any]:

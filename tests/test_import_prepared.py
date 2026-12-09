@@ -89,6 +89,27 @@ def test_a_page_count_mismatch_is_refused(tmp_path):
         read_prepared(directory)
 
 
+def test_a_page_number_mismatch_is_refused_even_when_counts_match(tmp_path):
+    """Equal counts are not enough: image page 3 and markdown page 4 (3 files each)
+    would pair page 4's text with page 3's image once stored by position."""
+    directory = prepared(tmp_path, pages=3)
+    (directory / "page_3.md").rename(directory / "page_4.md")
+
+    with pytest.raises(ImportError_, match="paired per page"):
+        read_prepared(directory)
+
+
+def test_a_gap_in_page_numbers_is_refused(tmp_path):
+    """Pages 1, 2, 4 (no 3): stored by position, page 4 becomes stored page 3 and
+    a golden page_ref of 4 would then point at the wrong page."""
+    directory = prepared(tmp_path, pages=3)
+    (directory / "page_3.png").rename(directory / "page_4.png")
+    (directory / "page_3.md").rename(directory / "page_4.md")
+
+    with pytest.raises(ImportError_, match="with no gap"):
+        read_prepared(directory)
+
+
 def test_an_unnumbered_page_file_is_refused(tmp_path):
     directory = prepared(tmp_path, pages=1)
     (directory / "cover.png").write_bytes(b"\x89PNG")

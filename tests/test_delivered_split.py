@@ -296,6 +296,37 @@ def test_the_audit_blocks_a_source_split_across_train_and_test():
     assert [f.folder for f in partial] == ["b"]
 
 
+def test_a_split_blocked_twin_is_not_counted_importable():
+    """A folder-level blocker (a source split across train and test) is added
+    after each document's own importable was finalized, so it must be folded back
+    in: the blocked twins are neither importable nor part of the test count that
+    the freeze minimum reads."""
+    from data_pipeline.audit import (
+        AuditReport,
+        DocumentAudit,
+        delivered_split_findings,
+        finalize_importable,
+        summary,
+    )
+
+    report = AuditReport(root=".")
+    report.documents = [
+        DocumentAudit(folder="a", split="train", template_id="s1", line="homeowners",
+                      synthetic=True, importable=True),
+        DocumentAudit(folder="b", split="test", template_id="s1", line="homeowners",
+                      synthetic=True, importable=True),
+        DocumentAudit(folder="c", split="val", template_id="s2", line="homeowners",
+                      synthetic=True, importable=True),
+    ]
+    report.findings.extend(delivered_split_findings(report.documents))
+    finalize_importable(report)
+
+    assert [d.folder for d in report.documents if d.importable] == ["c"]
+    facts = summary(report)
+    assert facts["importable"] == 1
+    assert facts["expected_test_documents"] == 0        # the blocked test twin no longer counts
+
+
 def test_bundles_are_never_committed():
     ignore = (Path(__file__).resolve().parent.parent / ".gitignore").read_text(encoding="utf-8")
     assert "data/bundles/" in ignore

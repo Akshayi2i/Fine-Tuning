@@ -161,7 +161,11 @@ def check_document(source_id: str, label: dict, page_texts: list[str], *, kind: 
         if len(value) < MIN_CHECKABLE_CHARS:
             result = "skipped_short"
         else:
-            found_on = [i + 1 for i, page in enumerate(pages) if has_text[i] and _appears(value, page)]
+            # The raw value, not the normalised copy: normalised, a code's pieces
+            # become separate words and "PAP-2025-0042" would be "found" on a page
+            # that prints "PAP-2099-0042" beside a stray 2025 and 0042 (appears_on,
+            # and the same warning at audit._appears).
+            found_on = [i + 1 for i, page in enumerate(pages) if has_text[i] and _appears(raw, page)]
             if not refs:
                 result = "no_page_ref" if found_on else "not_found"
             elif set(found_on) & set(refs):

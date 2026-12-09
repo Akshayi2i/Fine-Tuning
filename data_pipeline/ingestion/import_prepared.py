@@ -160,12 +160,25 @@ def read_prepared(directory: Path) -> PreparedDocument:
 
     if not doc.images:
         raise ImportError_(f"{directory.name} has no page images")
-    if doc.markdown and len(doc.markdown) != len(doc.images):
+    # Pages are stored by position (import_document enumerates from 1), so the
+    # page numbers must be 1..N with no gap - a gap would file a page under a
+    # stored number that the golden's page_ref (the delivery's own numbering) no
+    # longer points to, the exact mis-read `_page_number` exists to prevent.
+    image_pages = [_page_number(path) for path in doc.images]
+    if image_pages != list(range(1, len(image_pages) + 1)):
         raise ImportError_(
-            f"{directory.name} has {len(doc.images)} image(s) and {len(doc.markdown)} markdown "
-            "file(s). They are paired per page, so a mismatch means some page's text belongs to "
-            "a different page's image."
+            f"{directory.name} has page images numbered {image_pages}, not 1..{len(image_pages)} "
+            "with no gap. Pages are stored by position, so a gap files a page under the wrong "
+            "stored number and a cited page_ref then points to a different page."
         )
+    if doc.markdown:
+        markdown_pages = [_page_number(path) for path in doc.markdown]
+        if markdown_pages != image_pages:
+            raise ImportError_(
+                f"{directory.name} has images for pages {image_pages} and markdown for pages "
+                f"{markdown_pages}. They are paired per page, so a mismatch means some page's "
+                "text belongs to a different page's image."
+            )
     return doc
 
 
