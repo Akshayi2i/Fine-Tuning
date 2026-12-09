@@ -3,8 +3,8 @@
   "$id": "common_model.json",
   "title": "Fideon canonical common model",
   "description": "SPEC_21 §4.2. The shared envelope and building blocks every policy_check LOB schema composes by $ref ('../common/common_model.json#/$defs/<name>'). This file is a $defs library, not a schema a document is validated against directly. Field names here are fixed: a LOB schema never renames or adds to them; a missing concept is a change request to the common-model owner. Every limit lives in coverages[].limits[].",
-  "fideon:common_model_version": "1.7.0",
-  "fideon:status": "field list approved by the project owner, 3 October 2026; 1.1.0 (8 October 2026) adds change requests CR-GL-02, CR-GL-03, CR-GL-12 and CR-GL-17; 1.2.0 (15 October 2026) adds $defs/ValueState and $defs/AbsenceReason, referenced by no LOB property (SPEC amendment of 15 October 2026, items 1 and 5); 1.3.0 (23 October 2026) adds the shared business-liability coverage codes X_BI_PD_LIABILITY, X_PRODUCTS_COMPLETED_OPS, X_DAMAGE_TO_PREMISES_RENTED, X_PERSONAL_ADVERTISING_INJURY and X_LIQUOR_LIABILITY (CR-GL-03 follow-up, CR-BOPGL-01, CR-BOPPR-01; DECISIONS rows 114 and 115); no field, block or definition changes; 1.4.0 (23 October 2026, DECISIONS row 116) adds the optional fields policy.effective_time, policy.expiration_time, carrier.company_type, document.copy_designation, named_insured.naics_code and named_insured.sic_code (printed by two or more of the gl, wc, bopgl, boppr and health lines); 1.5.0 (27 October 2026, commercial-line template audit) adds optional fields on existing blocks (document quote number and endorsement period, producer field office and commission, premium item rating basis and rate, charge applies_to and included, installment plan, interested party description and type, form sequence and limit, building valuation, cause of loss and description, vehicle rating fields, coverage waiting period and qualifier, rating exposure qualifier, schedule number and change kind, and others) and the block participating_insurers; 1.6.0 (29 November 2026) adds optional fields on existing blocks and the item definitions InsurerOfficer and DriverIncident, from the audit of the source data Final and UAT I&K Final documents (owner's instruction of 29 November 2026); additions only, nothing renamed, removed, retyped or made required; 1.7.0 (29 November 2026, second pass of the corpus audit: UAT I&K, 24K GOLD and Source_Data Sorted) adds the package part fields lob_parts carrier_name, policy_number and minimum_premium, participating insurer part, claims-made extended reporting options (definition ExtendedReportingOption), driver incident type and at-fault flag, building garage type, and printed-label aliases.",
+  "fideon:common_model_version": "1.8.0",
+  "fideon:status": "field list approved by the project owner, 3 October 2026; 1.1.0 (8 October 2026) adds change requests CR-GL-02, CR-GL-03, CR-GL-12 and CR-GL-17; 1.2.0 (15 October 2026) adds $defs/ValueState and $defs/AbsenceReason, referenced by no LOB property (SPEC amendment of 15 October 2026, items 1 and 5); 1.3.0 (23 October 2026) adds the shared business-liability coverage codes X_BI_PD_LIABILITY, X_PRODUCTS_COMPLETED_OPS, X_DAMAGE_TO_PREMISES_RENTED, X_PERSONAL_ADVERTISING_INJURY and X_LIQUOR_LIABILITY (CR-GL-03 follow-up, CR-BOPGL-01, CR-BOPPR-01; DECISIONS rows 114 and 115); no field, block or definition changes; 1.4.0 (23 October 2026, DECISIONS row 116) adds the optional fields policy.effective_time, policy.expiration_time, carrier.company_type, document.copy_designation, named_insured.naics_code and named_insured.sic_code (printed by two or more of the gl, wc, bopgl, boppr and health lines); 1.5.0 (27 October 2026, commercial-line template audit) adds optional fields on existing blocks (document quote number and endorsement period, producer field office and commission, premium item rating basis and rate, charge applies_to and included, installment plan, interested party description and type, form sequence and limit, building valuation, cause of loss and description, vehicle rating fields, coverage waiting period and qualifier, rating exposure qualifier, schedule number and change kind, and others) and the block participating_insurers; 1.6.0 (29 November 2026) adds optional fields on existing blocks and the item definitions InsurerOfficer and DriverIncident, from the audit of the source data Final and UAT I&K Final documents (owner's instruction of 29 November 2026); additions only, nothing renamed, removed, retyped or made required; 1.7.0 (29 November 2026, second pass of the corpus audit: UAT I&K, 24K GOLD and Source_Data Sorted) adds the package part fields lob_parts carrier_name, policy_number and minimum_premium, participating insurer part, claims-made extended reporting options (definition ExtendedReportingOption), driver incident type and at-fault flag, building garage type, and printed-label aliases. 1.8.0 (9 December 2026) adds the optional document.endorsements array (definition Endorsement): one entry per endorsement or policy change attached to a combined document (a declarations page followed by one or more endorsements), each with its own number and dates; additions only, nothing renamed, removed, retyped or made required.",
   "fideon:envelope_blocks": [
     "document",
     "carrier",
@@ -2405,6 +2405,46 @@
         "coverage_code"
       ]
     },
+    "Endorsement": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "One endorsement or policy change attached to a combined document, with its own number and dates. Used in document.endorsements.",
+      "properties": {
+        "endorsement_number": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "Number of this endorsement or policy change."
+        },
+        "transaction_type": {
+          "$ref": "#/$defs/TransactionTypeValue",
+          "description": "Kind of transaction this endorsement records."
+        },
+        "transaction_effective_date": {
+          "$ref": "#/$defs/DateValue",
+          "description": "Date this change takes effect."
+        },
+        "transaction_date": {
+          "$ref": "#/$defs/DateValue",
+          "description": "Date this change was processed."
+        },
+        "transaction_reason": {
+          "$ref": "#/$defs/FieldValue",
+          "description": "Reason for this change, as printed."
+        },
+        "issue_date": {
+          "$ref": "#/$defs/DateValue",
+          "description": "Date this endorsement was issued."
+        },
+        "endorsement_period_start": {
+          "$ref": "#/$defs/DateValue",
+          "description": "Start of the period this endorsement covers."
+        },
+        "endorsement_period_end": {
+          "$ref": "#/$defs/DateValue",
+          "description": "End of the period this endorsement covers."
+        }
+      }
+    },
     "document": {
       "type": "object",
       "description": "About the document itself.",
@@ -2540,6 +2580,13 @@
         "endorsement_period_end": {
           "$ref": "#/$defs/DateValue",
           "description": "End of the period an endorsement or policy change covers ('Endorsement Period: ... To')."
+        },
+        "endorsements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Endorsement"
+          },
+          "description": "One entry per endorsement or policy change attached to a combined document (e.g. a declarations page followed by several endorsements), each with its own number and dates. Empty or absent for a single-transaction document; the document.transaction_* fields above then describe that one transaction."
         }
       }
     },
@@ -3041,7 +3088,6 @@
             "Policy Number",
             "Policy No.",
             "Policy #",
-            "Policy ID",
             "Policy Reference",
             "PolicyNumber"
           ],

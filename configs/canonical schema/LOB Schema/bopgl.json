@@ -416,8 +416,7 @@
     ],
     "policy.policy_number": [
       "POLICY NUMBER",
-      "Policy Number",
-      "Policy ID"
+      "Policy Number"
     ],
     "policy.policy_type": [
       "Policy Type",

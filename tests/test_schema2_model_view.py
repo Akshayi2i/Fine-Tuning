@@ -168,9 +168,12 @@ def test_the_view_stays_within_its_prompt_budget(lob):
     building and claims-made fields, package part fields): homeowners 50,321,
     personal_auto 50,507, ocean_marine 49,097, recreational_vehicle 49,070,
     motorcycle 48,294, dwelling_fire 47,956, so the bound moved to 52,000 (raise,
-    not trim, as for 1.5.0). What a window is sent is its slice, sized against the
-    real budget (contracts.window_sizing), not this whole view."""
-    assert len(_text(lob)) < 52_000
+    not trim, as for 1.5.0). Common model 1.8.0 (2026-12-09) added the optional
+    document.endorsements array: homeowners 52,550, personal_auto 52,388,
+    dwelling_fire 51,104, so the bound moved to 54,000 (raise, not trim). What a
+    window is sent is its slice, sized against the real budget
+    (contracts.window_sizing), not this whole view."""
+    assert len(_text(lob)) < 54_000
 
 
 def test_alias_lists_never_reach_the_model():

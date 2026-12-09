@@ -226,8 +226,7 @@
       "Policy Period"
     ],
     "policy.policy_number": [
-      "Policy Number",
-      "Policy ID"
+      "Policy Number"
     ],
     "policy.prior_policy_number": [
       "Previous Policy Number",

@@ -215,8 +215,7 @@
     ],
     "policy.policy_number": [
       "Policy Number",
-      "Policy #",
-      "Policy ID"
+      "Policy #"
     ],
     "policy.term_months": [
       "Term Length"

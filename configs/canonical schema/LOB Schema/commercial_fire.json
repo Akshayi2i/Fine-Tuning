@@ -141,7 +141,6 @@
       "Policy Term Expiration Date"
     ],
     "policy.policy_number": [
-      "Policy ID",
       "Policy Number"
     ],
     "premium.taxes_fees[].amount": [

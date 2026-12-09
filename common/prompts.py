@@ -46,7 +46,9 @@ PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 #: 8.1.0 (2026-11-25, review P6, P8, and P4 in the standard template): "null" said once both ways on a
 #: canonical document, the image-only page sentence in the standard template, the classifier told it reads
 #: the opening pages. Still cycle 3: nothing was trained on 8.0.0.
-PROMPT_TEMPLATE_VERSION = "8.1.0"
+#: 8.2.0 (2026-12-09, common model 1.8.0): the optional document.endorsements array is rendered in the
+#: declarations schema. Still cycle 3: nothing was trained on 8.1.0.
+PROMPT_TEMPLATE_VERSION = "8.2.0"
 
 _SYSTEM_TEMPLATE = "system_prompt_template.jinja"
 _CLASSIFIER_TEMPLATE = "doc_type_classifier_prompt.jinja"

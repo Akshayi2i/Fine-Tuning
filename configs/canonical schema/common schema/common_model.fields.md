@@ -46,6 +46,24 @@ About the document itself.
 | `quote_number` | FieldValue | Quote or proposal number, when the document prints one apart from the policy number ('Your Reference Number', 'Quote No.'). |  |
 | `endorsement_period_start` | DateValue (MM/DD/YYYY) | Start of the period an endorsement or policy change covers ('Endorsement Period: From ...'). |  |
 | `endorsement_period_end` | DateValue (MM/DD/YYYY) | End of the period an endorsement or policy change covers ('Endorsement Period: ... To'). |  |
+| `endorsements` | array of `Endorsement` | One entry per endorsement or policy change attached to a combined document, each with its own number and dates. See the endorsements block below. |  |
+
+## endorsements
+
+`document.endorsements` (array of `Endorsement`). Used by: every LOB.
+
+One endorsement or policy change attached to a combined document (a declarations page followed by one or more endorsements), each with its own number and dates. Empty or absent for a single-transaction document.
+
+| Field | Type | Meaning | Printed labels (aliases) |
+|---|---|---|---|
+| `endorsement_number` | FieldValue | Number of this endorsement or policy change. |  |
+| `transaction_type` | TransactionTypeValue | Kind of transaction this endorsement records. |  |
+| `transaction_effective_date` | DateValue (MM/DD/YYYY) | Date this change takes effect. |  |
+| `transaction_date` | DateValue (MM/DD/YYYY) | Date this change was processed. |  |
+| `transaction_reason` | FieldValue | Reason for this change, as printed. |  |
+| `issue_date` | DateValue (MM/DD/YYYY) | Date this endorsement was issued. |  |
+| `endorsement_period_start` | DateValue (MM/DD/YYYY) | Start of the period this endorsement covers. |  |
+| `endorsement_period_end` | DateValue (MM/DD/YYYY) | End of the period this endorsement covers. |  |
 
 ## carrier
 
@@ -128,7 +146,7 @@ The insured. date_of_birth, gender, marital_status and occupation apply to an in
 
 | Field | Type | Meaning | Printed labels (aliases) |
 |---|---|---|---|
-| `policy_number` | FieldValue | Policy number. | Policy Number, Policy No., Policy #, Policy ID, Policy Reference, PolicyNumber |
+| `policy_number` | FieldValue | Policy number. | Policy Number, Policy No., Policy #, Policy Reference, PolicyNumber |
 | `prior_policy_number` | FieldValue | Number of the policy this one renews or replaces. | Prior Policy Number, Previous Policy Number, Renewal of, Replaces Policy, Previous Number, Renewed from, Renewal of Number, Renewal/Rewrite of |
 | `certificate_number` | FieldValue | Certificate number, when the policy is issued as a certificate under a master policy. | Certificate Number, Certificate No. |
 | `policy_type` | FieldValue | Product, program or policy form name as printed (e.g. 'Homeowners HO-3', 'Auto Special'). | Policy Type, Policy Form |
