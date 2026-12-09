@@ -955,21 +955,53 @@ def _limit_lines_within(smaller: list[Any], larger: list[Any]) -> bool:
     return all(line in lines for line in values_view(smaller))
 
 
-def _same_coverage(kept: Any, row: dict[str, Any], places: frozenset[str] = frozenset()) -> bool:
+def _limits_apart(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two coverage rows both state limits and neither's lines each fit a line of the other's, a line
+    fitting another when no value both state differs (an amount alone fits its line, as its wording alone does)."""
+    mine = [line for line in a.get("limits") or [] if isinstance(line, dict)]
+    other = [line for line in b.get("limits") or [] if isinstance(line, dict)]
+    if not mine or not other:
+        return False
+
+    def within(lines: list[dict[str, Any]], among: list[dict[str, Any]]) -> bool:
+        return all(any(not _disagree(line, them, "coverages[].limits") for them in among) for line in lines)
+
+    return not within(mine, other) and not within(other, mine)
+
+
+def _limits_fit(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two coverage rows' limits can be one coverage's: one has none, or one's lines are among the other's."""
+    mine, other = a.get("limits") or [], b.get("limits") or []
+    return not mine or not other or _limit_lines_within(mine, other) or _limit_lines_within(other, mine)
+
+
+def _same_coverage(kept: Any, row: dict[str, Any], places: frozenset[str] = frozenset(),
+                   parents: dict[str, str] | None = None) -> bool:
     """Whether ``row`` is the coverage ``kept`` read again: see :func:`join_overlapping_coverages`.
     ``places`` are the location ids: two rows that each link a unit other than a location share one of those, or
-    they are the coverages of two units (buildings 1 and 2 at location 1)."""
+    they are the coverages of two units (buildings 1 and 2 at location 1). ``parents`` maps a building to its
+    location: a link to the location is a link to its buildings' place."""
     if not isinstance(kept, dict):
         return False
     code, links, theirs = row.get("coverage_code"), set(row.get("applies_to") or []), set(kept.get("applies_to") or [])
-    shared = links & theirs
+    shared = _with_parents(links, parents) & _with_parents(theirs, parents)
     if not (code and kept.get("coverage_code") == code and links and shared):
         return False
     if links - places and theirs - places and not shared - places:
         return False
-    mine, other = kept.get("limits") or [], row.get("limits") or []
-    return (not _disagree(kept, row, "coverages")
-            and (not mine or not other or _limit_lines_within(mine, other) or _limit_lines_within(other, mine)))
+    return not _disagree(kept, row, "coverages") and _limits_fit(kept, row)
+
+
+def _building_places(extraction: dict[str, Any]) -> dict[str, str]:
+    """Each building's location, by id."""
+    return {building["unit_id"]: building["location_ref"] for building in extraction.get("buildings") or []
+            if isinstance(building, dict) and isinstance(building.get("unit_id"), str)
+            and isinstance(building.get("location_ref"), str)}
+
+
+def _with_parents(links: set[Any], parents: dict[str, str] | None) -> set[Any]:
+    """``links`` with the location of each building among them."""
+    return links | {parents[unit] for unit in links if parents and unit in parents}
 
 
 def join_overlapping_coverages(extraction: dict[str, Any], report: MergedPolicy,
@@ -989,23 +1021,32 @@ def join_overlapping_coverages(extraction: dict[str, Any], report: MergedPolicy,
     and 2, both at location 1, stayed one row (boppr, Leatherstocking, 2026-12-08).
     A window that saw fewer of a coverage's limit lines (a PIP row read once with
     its "separately stated" line and once without) is the same coverage (auto,
-    Chenango Brokers, 2026-12-08).
+    Chenango Brokers, 2026-12-08). A link to a location overlaps a link to a
+    building there: a window that did not hold the building links the coverage
+    to its location (``policy_windows._buildings_as_locations``), and the same
+    coverage read by a window holding the building is one coverage, linked to
+    the building (boppr, Coterie, 2026-12-08).
     """
     rows = extraction.get("coverages")
     if not isinstance(rows, list):
         return
     places = frozenset(str(values_view(place.get("unit_id"))) for place in extraction.get("locations") or []
                        if isinstance(place, dict) and place.get("unit_id"))
+    parents = _building_places(extraction)
     out: list[Any] = []
     for row in rows:
         if not isinstance(row, dict):
             out.append(row)
             continue
-        mate = next((kept for kept in out if _same_coverage(kept, row, places)), None)
+        mate = next((kept for kept in out if _same_coverage(kept, row, places, parents)), None)
         if mate is None:
             out.append(row)
             continue
-        united = list(dict.fromkeys([*(mate.get("applies_to") or []), *(row.get("applies_to") or [])]))
+        mine, theirs = mate.get("applies_to") or [], row.get("applies_to") or []
+        united = list(dict.fromkeys([*mine, *theirs]))
+        # A location one reading linked for want of the building the other linked: the building is the link.
+        within = {parents[unit] for unit in united if unit in parents}
+        united = [unit for unit in united if unit not in within or (unit in mine and unit in theirs)]
         fuller = max((mate.get("limits") or [], row.get("limits") or []), key=len)
         _merge_into(mate, row, "coverages", report, top=False, lob=lob)
         mate["applies_to"] = united
@@ -1651,9 +1692,7 @@ def _one_unit(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[
     state agrees, and no value both state differs. A part is its line, so two
     parts of one line are one part even when their titles differ - the
     difference is a recorded conflict, never a second part."""
-    from common.structural_ids import same_unit
-
-    if not same_unit(table, a, b, lob) or _twins_differ(a, b):
+    if not _same_unit(table, a, b, lob) or _twins_differ(a, b):
         return False
     return table == "lob_parts" or not _disagree(a, b, table)
 
@@ -1661,9 +1700,37 @@ def _one_unit(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[
 def _may_be_one(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[str]) -> bool:
     """Whether two kept unit rows could still be one unit: no key both state
     differs, and no value both state differs."""
-    from common.structural_ids import same_unit
+    return _same_unit(table, a, b, lob) is not False and not _twins_differ(a, b) and not _disagree(a, b, table)
 
-    return same_unit(table, a, b, lob) is not False and not _twins_differ(a, b) and not _disagree(a, b, table)
+
+def _same_unit(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[str]) -> bool | None:
+    """:func:`common.structural_ids.same_unit`, with a location's address compared on the parts both state.
+
+    The address is a location's key when it has no number, compared whole: one address read with its county on
+    the declarations and without it on later pages was two locations, and the postal code read alone on page 3
+    a third, owned by neither (boppr, Utica First, 2026-12-08). Two addresses that each state a street are one
+    place when every part both state agrees. Scoring compares as before: only the merge reads it this way."""
+    from common.schema_sections import unit_keys
+    from common.structural_ids import deciding_key, same_unit
+
+    decided = same_unit(table, a, b, lob)
+    if decided is not False or table != "locations":
+        return decided
+    keys = unit_keys(lob).get(table, ())
+    if "address" not in keys or deciding_key(table, a, b, lob) != keys.index("address"):
+        return decided
+    return _same_address(a.get("address"), b.get("address"))
+
+
+def _same_address(a: Any, b: Any) -> bool:
+    """Whether two addresses, each stating a street, agree on every part both state."""
+    first, second = values_view(a), values_view(b)
+    if not (isinstance(first, dict) and isinstance(second, dict)):
+        return False
+    shared = [key for key in first if first.get(key) not in (None, "") and second.get(key) not in (None, "")]
+    if "street" not in shared:
+        return False
+    return all(normalize_text(str(first[key])) == normalize_text(str(second[key])) for key in shared)
 
 
 #: A unit row's place among the rows one window wrote alike (:func:`_number_twins`); removed when its table is merged.
@@ -1924,7 +1991,12 @@ def _join_unreferenced(rows: list[Any], table: str, lob: str | list[str],
     """A row that names no unit - its window did not show the unit, so wrote no
     reference - joins the one row that matches it on every other key and
     does name units. With two candidates which unit it is cannot be known, and
-    it stays a row of its own."""
+    it stays a row of its own.
+
+    A coverage does not join one whose limits do not fit its own (:func:`_limits_apart`): the policy's own Damage
+    to Premises Rented ($50,000 any one premises) and the same coverage at location 1 ($300,000, or $50,000 as its
+    limit of insurance) are two coverages, and the first was folded into the second (boppr, NYCM, 2026-12-08).
+    Limit lines read in halves (an amount in one window, its wording "CSL" in another) still join."""
     from common.schema_sections import array_key
 
     keys = tuple(k for k in array_key(table, lob) if k not in refs)
@@ -1934,13 +2006,23 @@ def _join_unreferenced(rows: list[Any], table: str, lob: str | list[str],
     def referenced(row: Any) -> bool:
         return isinstance(row, dict) and any(row.get(name) for name in refs)
 
+    extraction = report.extraction
+    places = frozenset(str(values_view(place.get("unit_id"))) for place in extraction.get("locations") or []
+                       if isinstance(place, dict) and place.get("unit_id"))
+    parents = _building_places(extraction)
     out = list(rows)
     for row in [r for r in rows if isinstance(r, dict) and not referenced(r)]:
         identity = _row_key(row, keys, table)
         if identity is None:
             continue
         candidates = [other for other in out if other is not row and referenced(other)
-                      and _row_key(other, keys, table) == identity and not _disagree(other, row, table)]
+                      and _row_key(other, keys, table) == identity and not _disagree(other, row, table)
+                      and not (table == "coverages" and _limits_apart(other, row))]
+        if table == "coverages" and len(candidates) > 1 and all(
+                _same_coverage(candidates[0], other, places, parents) for other in candidates[1:]):
+            # One coverage read with its building and, by a window without the building, with its location: the
+            # overlap join (join_overlapping_coverages) makes them one row, so they are one candidate here.
+            candidates = candidates[:1]
         if len(candidates) == 1:
             _merge_into(candidates[0], row, table, report, top=False, lob=lob)
             report.joined_unidentified.append(table)

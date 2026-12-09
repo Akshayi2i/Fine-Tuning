@@ -217,6 +217,9 @@ On a **common-model** line, additionally:
   (`common.model_view.PRINTED_STRING_FIELDS`) ride only on windows whose pages print them
   (`printed_pages_in`, looked up once per document over the clean text); an item the text shows on no page
   stays with its row, since OCR misreads form numbers on scans;
+- a coverage linked to a building the window does not hold is linked to that building's location where the
+  window holds the location (`_buildings_as_locations`; NYCM prints a location's coverages away from its
+  building; decision 2026-12-08, NYCM coverages keep their place);
 - a reference to a table another group reads is left out (`common.schemas.cross_group_references`), the
   window's ids are renumbered from 1 (`common.structural_ids.renumber_structural_ids`), and references to
   rows the window does not hold are counted as `dangling`;

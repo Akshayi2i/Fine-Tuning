@@ -518,6 +518,7 @@ def window_target(
         # the target before the target is written against the slice - which
         # has no place for it - and dangles in this window.
         left_out: list[str] = []
+        sliced = _buildings_as_locations(sliced, label)
         sliced = _without_fields(sliced, cross_group_references(lob, plan.group), "", left_out)
         target = to_model_target(
             sliced, required=required_fields("policy", None, lob, plan.group), schema=view)
@@ -606,6 +607,38 @@ def with_own_part(label: dict[str, Any], lob: str | list[str] | None) -> dict[st
     if named[0] is None or named[0] == line:
         return label
     return {**label, "lob_parts": [{**parts[0], "lob": line}]}
+
+
+def _buildings_as_locations(sliced: dict[str, Any], label: dict[str, Any]) -> dict[str, Any]:
+    """``sliced`` with each coverage's link to a building the window does not hold turned into a link to that
+    building's location, where the window holds the location; a copy where anything changes.
+
+    A building's page is often not its coverages' page: NYCM prints a location's coverages under "Coverage
+    Information for Location 1" and the building on a page of its own. The window reading the coverages lost the
+    link, the row then joined another location's coverage of the same code, or the policy's own, and its limits
+    with it (boppr, NYCM, 2026-12-08). The location the page prints keeps the row apart."""
+    rows = sliced.get("coverages")
+    if not isinstance(rows, list):
+        return sliced
+    held_buildings = {row.get("unit_id") for row in sliced.get("buildings") or [] if isinstance(row, dict)}
+    held_locations = {row.get("unit_id") for row in sliced.get("locations") or [] if isinstance(row, dict)}
+    located = {row.get("unit_id"): row.get("location_ref") for row in label.get("buildings") or []
+               if isinstance(row, dict) and isinstance(row.get("unit_id"), str)}
+
+    def place(unit: Any) -> Any:
+        if unit in located and unit not in held_buildings and located[unit] in held_locations:
+            return located[unit]
+        return unit
+
+    changed = False
+    out = []
+    for row in rows:
+        links = row.get("applies_to") if isinstance(row, dict) else None
+        if isinstance(links, list) and any(place(unit) != unit for unit in links):
+            row = {**row, "applies_to": list(dict.fromkeys(place(unit) for unit in links))}
+            changed = True
+        out.append(row)
+    return {**sliced, "coverages": out} if changed else sliced
 
 
 def _without_fields(node: Any, names: frozenset[str], path: str, left_out: list[str]) -> Any:
