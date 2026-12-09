@@ -66,6 +66,7 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-12-08 | [NYCM coverages keep their place; one address with and without its county is one location](2026-12-08-nycm-coverages-keep-their-place.md) |
 | 2026-12-09 | [Form numbers printed apart: found on the form's own pages](2026-12-09-form-numbers-printed-apart.md) |
 | 2026-12-09 | [The policy number printed in a box; "Policy ID" is not it](2026-12-09-policy-number-in-a-box.md) |
+| 2026-12-10 | [A combined document: one endorsements[] entry per endorsement](2026-12-10-combined-document-endorsements.md) |
 
 ## Template
 
