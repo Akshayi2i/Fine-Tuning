@@ -67,9 +67,23 @@ MERGED_LINES: dict[str, str] = {"classic_auto": "personal_auto", "watercraft": "
 #: line its documents were trained as, not refused. ``bop`` is left out on
 #: purpose: a request naming the whole business-owners policy is told to send
 #: ``boppr`` or ``bopgl`` (``serving.release_router.BUSINESS_OWNERS_NAMES``).
+#:
+#: The cycle-3 delivery (the 629 set) tags each policy with its own short code;
+#: the second block reads those as the canonical line the policy is trained,
+#: scored and served as. Every target has a schema of its own (:func:`known_lines`).
+#: Not added because they are already read: ``cpkge`` and ``mhome`` (above),
+#: ``cpl`` (fallback_lines.yaml), ``cgl`` (:data:`common.schemas.LOB_SCHEMA_ALIASES`),
+#: and the codes that already equal their canonical line (``bopgl``, ``boppr``,
+#: ``cyber``, ``health``, ``pl``, ``flood``, ``life``, ``other``).
 DELIVERY_LINE_SPELLINGS: dict[str, str] = {
     "dfire": "dwelling_fire", "autob": "auto", "motorcyle": "motorcycle",
     "mhome": "mobile_homeowners", "cpkge": "commercial_package",
+    # cycle-3 delivery short codes -> canonical line (629 set)
+    "autop": "personal_auto", "cycle": "motorcycle", "pumbr": "personal_umbrella",
+    "boat": "ocean_marine", "home": "homeowners", "recv": "recreational_vehicle",
+    "cumbr": "umbrella", "work": "wc", "do": "directors_officers",
+    "prop": "property", "cfire": "commercial_fire", "inmrc": "inland_marine",
+    "eo": "professional_eo", "bldrk": "builders_risk",
 }
 
 
