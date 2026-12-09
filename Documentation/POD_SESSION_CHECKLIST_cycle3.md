@@ -295,6 +295,35 @@ decisions held for later.
 
 ---
 
+## 6. Regenerate the alias registry (diagnostics — quick, propagates the Policy ID fix)
+
+`schemas/aliases/policy.aliases.json` is DERIVED from the per-line schemas and the
+528 original documents (`training data/original data/`). A 2026-12-09 review found it
+had silently gone stale — stuck at `_common` 1.4.0 while the schemas are now at 1.5.0 —
+with **no test guarding it**. It can only be rebuilt faithfully **on the pod**: the
+original documents are not on the laptop, and a schema-only rebuild there would drop
+the document evidence and strip real labels from **544 of 1,510 fields**.
+
+This file is diagnostics only — it is **never read at inference**
+(`tests/test_no_runtime_aliases.py`) — so it does **not** block training. Do it when
+convenient. It also propagates the 2026-12-09 "Policy ID" alias removal (which changed
+7 per-line schemas: bopgl, boppr, commercial_fire, dwelling_fire, homeowners,
+inland_marine, property) into this file.
+
+```bash
+cd /workspace/fine-tuning && git pull
+/workspace/venv/bin/python -m scripts.derive_aliases_from_canonical --write   # mines the 528 docs
+```
+
+- [ ] Confirm the output: `documents_scanned` back to ~528 (not 0) and `_common` now 1.5.0.
+- [ ] **Enable the drift guard** (it is corpus-independent, so it keeps watching this file
+      in ordinary CI from then on): delete the `pytestmark = pytest.mark.skip(...)` line at
+      the top of `tests/test_policy_aliases_drift.py`, then
+      `pytest tests/test_policy_aliases_drift.py -n0` — must pass.
+- [ ] Commit both the regenerated `policy.aliases.json` and the un-skipped test.
+
+---
+
 ## Reminders that keep costing money if forgotten
 
 - [ ] Always add `--keep-staging` to `package` — otherwise it deletes the pod's
@@ -316,3 +345,5 @@ decisions held for later.
 4. The switch to MinerU 4.2.3 §3c when cycle 3 training starts (§3b not needed).
 5. At split time: the split decision §1 — **stop and confirm with Akshay** before
    re‑freezing.
+6. Any time (quick, diagnostics only): regenerate the alias registry §6 and enable its
+   drift guard.
