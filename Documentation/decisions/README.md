@@ -64,6 +64,7 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-12-08 | [Batch 1 merge fixes: form numbers, buildings, premium lines, coverage limits](2026-12-08-batch1-merge-fixes.md) |
 | 2026-12-08 | [The last five batch 1 policies: life's part, rows one window wrote apart, reporting options](2026-12-08-last-five-batch1-policies.md) |
 | 2026-12-08 | [NYCM coverages keep their place; one address with and without its county is one location](2026-12-08-nycm-coverages-keep-their-place.md) |
+| 2026-12-09 | [Form numbers printed apart: found on the form's own pages](2026-12-09-form-numbers-printed-apart.md) |
 
 ## Template
 

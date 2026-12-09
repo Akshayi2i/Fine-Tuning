@@ -825,7 +825,7 @@ def _with_printed_form_number(
     raw = number.get("raw") if number.get("raw") not in (None, "") else number.get("parsed")
     if raw in (None, ""):
         return row
-    here = printed_pages(raw) & pages
+    here = _form_pages(printed_pages, raw) & pages
     if not here:
         return row
     if report is not None:
@@ -856,32 +856,97 @@ def _on_pages(
 
 def _printed_here(value: Any, pages: set[int], printed_pages: Callable[[Any], set[int]] | None) -> Any:
     """The items of a printed string list that this window may be taught: those
-    printed on its pages. An item the document's text shows on none of its pages
-    stays - OCR misreads form numbers on scans, and dropping one the image shows
-    would teach skipping it - as does every item when there is no text at all."""
+    printed on its pages, its pieces printed apart or not (:meth:`PrintedPages.form`).
+    An item the document's text shows on none of its pages stays - OCR misreads
+    form numbers on scans, and dropping one the image shows would teach skipping
+    it - as does every item when there is no text at all."""
     if printed_pages is None or not isinstance(value, list):
         return value
-    return [item for item in value if not printed_pages(item) or printed_pages(item) & pages]
+    return [item for item in value if not _form_pages(printed_pages, item) or _form_pages(printed_pages, item) & pages]
 
 
-def printed_pages_in(page_texts: Mapping[int, str | None] | Sequence[str | None]) -> Callable[[Any], set[int]]:
+def printed_pages_in(page_texts: Mapping[int, str | None] | Sequence[str | None]) -> PrintedPages:
     """``value -> the pages whose text prints it``, looked up once per value: the
     lookup :func:`window_target` narrows a coverage's form numbers with. Takes a
-    document's page texts by page number, or in page order from page 1."""
-    from common import grounding
-
+    document's page texts by page number, or in page order from page 1. Its
+    :meth:`PrintedPages.form` looks a form number up as a form is printed."""
     items = page_texts.items() if isinstance(page_texts, Mapping) else enumerate(page_texts, start=1)
-    texts = {int(number): grounding.PageText(text) for number, text in items}
-    found: dict[str, set[int]] = {}
+    return PrintedPages({int(number): text for number, text in items})
 
-    def lookup(value: Any) -> set[int]:
+
+class PrintedPages:
+    """The pages of one document that print a value (:func:`printed_pages_in`)."""
+
+    def __init__(self, page_texts: Mapping[int, str | None]) -> None:
+        from common import grounding
+
+        self._texts = {number: grounding.PageText(text) for number, text in page_texts.items()}
+        self._found: dict[str, set[int]] = {}
+        self._forms: dict[str, set[int]] = {}
+        self._joined: dict[int, tuple[str, frozenset[int], frozenset[int]]] = {}
+
+    def __call__(self, value: Any) -> set[int]:
+        from common import grounding
+
         key = str(value)
-        if key not in found:
-            found[key] = ({number for number, text in texts.items() if grounding.on_page(value, text)}
-                          if grounding.checkable(value) else set())
-        return found[key]
+        if key not in self._found:
+            self._found[key] = ({number for number, text in self._texts.items() if grounding.on_page(value, text)}
+                                if grounding.checkable(value) else set())
+        return self._found[key]
 
-    return lookup
+    def form(self, value: Any) -> set[int]:
+        """The pages that print a form number, its pieces printed apart or run together.
+
+        A form's own pages print its number in their own way: the answer key's "8E3560" is "8-E-3560 Ed. 06-2020"
+        in the endorsement's header and "BP0436" is "BP 04 36 07 07" on its schedule (boppr, Utica National,
+        2026-12-09). Matched as words only, the number was printed on the forms list alone, and the coverage it
+        grants was taught without it on its own page. A number is found where the page's printed pieces, in a row,
+        spell it whole: beginning and ending with a piece, never part of a longer one. A number of digits alone is
+        looked up as words only, as is one too short to look up."""
+        key = str(value)
+        if key not in self._forms:
+            compact = _compact_form(value)
+            found = set(self(value))
+            if len(compact) >= _MIN_FORM_CHARS and any(ch.isalpha() for ch in compact)                     and any(ch.isdigit() for ch in compact):
+                found |= {number for number in self._texts if self._spells(number, compact)}
+            self._forms[key] = found
+        return self._forms[key]
+
+    def _spells(self, number: int, compact: str) -> bool:
+        """Whether page ``number``'s printed pieces, in a row, spell ``compact``."""
+        if number not in self._joined:
+            joined, starts, ends, at = "", set(), set(), 0
+            for piece in self._texts[number].padded.split():
+                starts.add(at)
+                joined += piece
+                at += len(piece)
+                ends.add(at)
+            self._joined[number] = (joined, frozenset(starts), frozenset(ends))
+        joined, starts, ends = self._joined[number]
+        at = joined.find(compact)
+        while at != -1:
+            if at in starts and at + len(compact) in ends:
+                return True
+            at = joined.find(compact, at + 1)
+        return False
+
+
+#: The fewest letters and digits a form number is looked up by in pieces (:meth:`PrintedPages.form`).
+_MIN_FORM_CHARS = 3
+
+
+def _compact_form(value: Any) -> str:
+    """A form number's letters and digits, run together and lower case: what :meth:`PrintedPages.form` spells."""
+    from common.grounding import normalise
+
+    return normalise(value).replace(" ", "")
+
+
+def _form_pages(printed_pages: Callable[[Any], set[int]], value: Any) -> set[int]:
+    """The pages that print form number ``value``: :meth:`PrintedPages.form`, or ``printed_pages`` itself when it
+    is another lookup."""
+    form = getattr(printed_pages, "form", None)
+    return form(value) if callable(form) else printed_pages(value)
 
 
 def _additional_within(

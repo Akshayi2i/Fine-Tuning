@@ -215,8 +215,10 @@ On a **common-model** line, additionally:
 - ids, codes and types (values no page prints) ride only with a row that keeps a printed value on the
   window's pages, so no window is taught a bare row skeleton. A coverage's `form_refs`
   (`common.model_view.PRINTED_STRING_FIELDS`) ride only on windows whose pages print them
-  (`printed_pages_in`, looked up once per document over the clean text); an item the text shows on no page
-  stays with its row, since OCR misreads form numbers on scans;
+  (`printed_pages_in`, looked up once per document over the clean text); a form number is found where the
+  page's printed pieces, in a row, spell it whole (`PrintedPages.form`: "8-E-3560 Ed. 06-2020" prints "8E3560",
+  "BP 04 36 07 07" prints "BP0436"; decision 2026-12-09, form numbers printed apart); an item the text shows on
+  no page stays with its row, since OCR misreads form numbers on scans;
 - a coverage linked to a building the window does not hold is linked to that building's location where the
   window holds the location (`_buildings_as_locations`; NYCM prints a location's coverages away from its
   building; decision 2026-12-08, NYCM coverages keep their place);
