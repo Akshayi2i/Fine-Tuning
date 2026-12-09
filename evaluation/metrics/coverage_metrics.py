@@ -255,16 +255,22 @@ def reliability_bins(
 
 
 # --------------------------------------------------------------------------
-# Mode accuracy and error classification (feeds the ViT gate)
+# Mode accuracy and error classification: standalone analysis, NOT on any gate
+# or report path. The gate's per-mode accuracy and error mix come from
+# run_eval's own classify_error path (evaluation.run_eval._ErrorAnalysis), not
+# from score_by_mode below, which only tests call. Kept for ad-hoc analysis;
+# editing it changes no gate (IMPL-08: score_by_mode was replaced by
+# classify_error).
 # --------------------------------------------------------------------------
 
 @dataclass
 class ModeReport:
     """Accuracy per input regime, with document counts.
 
-    Counts travel with the accuracy because the ViT gate needs them: below its
-    document floor the gate returns ``insufficient_data`` rather than deciding
-    (arch §16c).
+    Standalone analysis only: nothing in serving, training or evaluation reads a
+    ModeReport. The gate gets its per-mode accuracy and its document floor from
+    run_eval's own path (classify_error + _ErrorAnalysis), not from here - this
+    is a one-call breakdown kept for ad-hoc analysis and tests.
     """
 
     accuracy_by_mode: dict[str, float] = field(default_factory=dict)
@@ -285,6 +291,10 @@ def score_by_mode(
     documents: list[tuple[dict[str, Any], dict[str, Any], str, bool]],
 ) -> ModeReport:
     """Score accuracy split by modality mode and by scanned-vs-digital.
+
+    Analysis helper, not on any gate or report path: run_eval classifies errors
+    itself (training.vit_gate.classify_error via _ErrorAnalysis). Editing this
+    does not change what any gate decides.
 
     Args:
         documents: ``(expected, got, modality_mode, is_scanned)`` tuples.

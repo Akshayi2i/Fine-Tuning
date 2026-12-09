@@ -248,6 +248,20 @@ def test_a_format_inside_its_allowance_passes():
     assert report.all_passed
 
 
+def test_the_per_format_drop_is_keyed_by_the_reference_format_not_fp16():
+    """The drop is measured against the bf16 reference the same manifest records,
+    so the key says so (field_f1_drop_vs_bf16), not the discredited fp16 the
+    module was rewritten to abandon."""
+    from postprocessing.quant_thresholds import REFERENCE_FORMAT
+
+    entry = validate_quant({"bf16": BF16, "fp8": _metrics(0.897)}).manifest_entry()
+    assert entry["reference_format"] == REFERENCE_FORMAT == "bf16"
+    fp8 = next(r for r in entry["per_format"] if r["format"] == "fp8")
+    assert f"field_f1_drop_vs_{REFERENCE_FORMAT}" in fp8
+    assert f"ece_increase_vs_{REFERENCE_FORMAT}" in fp8
+    assert not any(k.endswith("_vs_fp16") for k in fp8)
+
+
 def test_a_format_over_its_allowance_is_blocked():
     report = validate_quant({"bf16": BF16, "fp8": _metrics(0.88)})    # 2.0pp drop
     assert "fp8" in report.blocked_formats

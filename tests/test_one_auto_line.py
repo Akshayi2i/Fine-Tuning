@@ -28,6 +28,17 @@ def test_it_is_not_a_line_the_model_can_name():
     assert normalize_lob("classic_auto") == ["personal_auto"]
 
 
+def test_a_direct_enum_line_validates_in_any_case():
+    """merge_line lowercases a merged alias in any case, so a direct enum value
+    written in another case ("Homeowners") must normalise to its canonical form
+    too - otherwise validate_lob rejects it against the lowercase enum while the
+    same line as an alias passes."""
+    assert merge_line("Homeowners") == "homeowners"
+    assert validate_lob(["Homeowners"]) == ["homeowners"]
+    assert validate_lob(["WORKERS_COMP"]) == ["workers_comp"]
+    assert merge_line("pet_insurance") == "pet_insurance"       # an unknown line is still kept as-is
+
+
 def test_a_source_document_carries_the_merged_line():
     from data_pipeline.dataset_builder.build_jsonl import SourceDocument
 

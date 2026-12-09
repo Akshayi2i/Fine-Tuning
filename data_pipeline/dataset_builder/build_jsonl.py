@@ -1103,8 +1103,15 @@ def _count_kept(document: SourceDocument, counts: Counter, result: BuildResult) 
         counts["halves.documents_saved"] += 1
     placement = prepared.placement if prepared is not None else None
     # Placed by search only on a common-model line (places_by_search), whose
-    # decoder refused a value citing no page - and with it the whole document.
-    if placement is not None and (placement.placed or counts["unpaged.windows_dropped"]):
+    # decoder refused a value citing no page - and with it the whole document. A
+    # package places values on its part reads, not on the package document itself
+    # (expand_document counts each read), so its placements live in `counts` with
+    # no placement here: count it by those, as a flat document is by its own.
+    searched = placement is not None or document.package is not None
+    placed = bool(placement.placed) if placement is not None else (
+        document.package is not None
+        and bool(counts["unpaged.placed_one_page"] + counts["unpaged.placed_several_pages"]))
+    if placed or (searched and counts["unpaged.windows_dropped"]):
         counts["unpaged.documents_saved"] += 1
     result.target_counts.update(counts)
     result.cap_report.windows_halved += counts["halves.windows_split"]

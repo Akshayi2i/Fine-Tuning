@@ -203,6 +203,31 @@ def test_build_corpus_keeps_a_common_model_document_with_an_unplaceable_value():
     assert result.target_counts["unpaged.documents_saved"] == 1
 
 
+def test_a_package_that_placed_a_value_is_counted_as_saved():
+    """A package places its unpaged values on its part reads, not on the package
+    document, so their placements live in the per-document counts with no
+    placement on the package document itself. _count_kept counts the package by
+    those - otherwise unpaged.documents_saved stays 0 for every package while
+    placed_one_page/several are counted, an inconsistent manifest."""
+    from types import SimpleNamespace
+
+    from data_pipeline.dataset_builder.build_jsonl import _count_kept
+
+    def result():
+        return SimpleNamespace(target_counts=Counter(),
+                               cap_report=SimpleNamespace(windows_halved=0, rows_from_halves=0))
+
+    package = SimpleNamespace(package=object())            # a package doc has no _prepared_targets
+    counts = Counter({"unpaged.placed_one_page": 2})
+    _count_kept(package, counts, result())
+    assert counts["unpaged.documents_saved"] == 1
+
+    flat = SimpleNamespace(package=None)                   # a flat non-search doc is unchanged
+    flat_counts = Counter()
+    _count_kept(flat, flat_counts, result())
+    assert flat_counts["unpaged.documents_saved"] == 0
+
+
 def _audit_folder(tmp_path: Path, name: str, gold: dict, lines: list[str], *, synthetic=False) -> Path:
     pdf_module = pytest.importorskip("pymupdf")
     folder = tmp_path / name

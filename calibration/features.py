@@ -490,6 +490,22 @@ def rule_checks(field_path: str, value: Any, document: dict[str, Any]) -> bool |
     return None
 
 
+def _carries_no_tokens(value: Any) -> bool:
+    """Whether a value has no span to be uncertain about: a null, an empty or
+    whitespace-only string, or an empty scalar list (``line_of_business: []``).
+
+    These are calibrated as their own null class, not treated as a span the
+    mapper failed to find. build_features and build_document_features must agree
+    on it, or an empty-string false-null is dropped from the calibrator by one
+    while the other counts it.
+    """
+    return (
+        value is None
+        or (isinstance(value, str) and not value.strip())
+        or (isinstance(value, list) and not value)
+    )
+
+
 def build_features(
     *,
     field_path: str,
@@ -522,14 +538,7 @@ def build_features(
     ``common_model``: the document is on a common-model line, so its fields are
     typed as its schema declares them (:func:`infer_field_type`).
     """
-    is_null = (
-        value is None
-        or (isinstance(value, str) and not value.strip())
-        # An empty scalar list (``line_of_business: []``) emits no value tokens
-        # either, so it is calibrated with the nulls rather than as a field the
-        # span mapper failed to find.
-        or (isinstance(value, list) and not value)
-    )
+    is_null = _carries_no_tokens(value)
     spans = list(logprobs or [])
 
     features = FieldFeatures(
@@ -631,7 +640,7 @@ def build_document_features(
     for path, value in sorted(flatten_scalars(extraction).items()):
         logprobs = _span_logprobs(path, value, logprob_lists)
         located = logprobs is not None
-        empty = value is None or (isinstance(value, list) and not value)
+        empty = _carries_no_tokens(value)
         r_written, margin = _span_details(path, value, spans or {})
         out.append(build_features(
             field_path=path,

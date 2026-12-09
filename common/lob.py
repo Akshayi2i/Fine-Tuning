@@ -139,8 +139,12 @@ def merge_line(lob: object) -> object:
     if isinstance(lob, str):
         key = lob.strip().lower()
         lines, spellings = _fallback_config()
+        # The lowercased key when it is a fallback line or a direct enum value, so
+        # a line written in any casing ("Homeowners") lands on its canonical form -
+        # not the original case, which is_valid_lob would reject against the
+        # lowercase enum, the way a merged alias in any case already passes.
         return (MERGED_LINES.get(key) or DELIVERY_LINE_SPELLINGS.get(key) or spellings.get(key)
-                or (key if key in lines else lob))
+                or (key if key in lines or is_valid_lob(key) else lob))
     if isinstance(lob, (list, tuple)):
         out: list[object] = []
         for value in lob:

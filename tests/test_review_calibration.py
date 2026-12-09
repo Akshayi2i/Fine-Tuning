@@ -86,6 +86,18 @@ def test_spans_say_whether_raw_was_written_and_how_close_the_runner_up_came():
     assert {(f.r_written, f.top2_margin) for f in plain} == {(None, None)}
 
 
+def test_an_empty_string_value_is_a_null_like_none_and_an_empty_list():
+    """build_features and build_document_features must agree on what is null: an
+    empty or whitespace string carries no span, so it is a null-class row, not a
+    field the span mapper failed to find. It was dropped from the calibrator while
+    None and [] were kept."""
+    extraction = {"policy": {"policy_number": {"raw": "", "parsed": "", "page_ref": [1]}}}
+    [feature] = build_document_features(extraction=extraction, spans={})
+    assert feature.is_null is True
+    assert feature.mapped is True              # included, not reported "no span located"
+    assert feature.reason is None
+
+
 def _features(i: int, *, margin=None) -> FieldFeatures:
     return FieldFeatures("policy.policy_number", "identifier", f"HO-{i}", min_logprob=-(i % 7) / 3,
                          mean_logprob=-(i % 5) / 4, token_count=3 + i % 4, ocr_agreement=float(i % 2),

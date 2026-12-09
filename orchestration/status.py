@@ -97,27 +97,34 @@ def find_progress(lines: list[str]) -> Progress | None:
     The estimate is the program's own ``remaining_time`` when the line has one, otherwise the rate between the
     first and last timestamped progress lines of the same kind; with neither, none: a number is never made up.
     """
+    # The pattern whose last hit sits latest in the tail, not the first pattern in
+    # PROGRESS priority order: a run that finished training (857/857) and is now in
+    # the gate ("golden eval: 45/150 readings") must report the gate, not the stale
+    # training line, since both are in the tail.
+    best: tuple[int, str, list] | None = None
     for name, pattern in PROGRESS:
-        hits = [(index, pattern.search(line)) for index, line in enumerate(lines)]
-        hits = [(index, m) for index, m in hits if m]
-        if not hits:
-            continue
-        last_index, last = hits[-1]
-        done, total = int(last.group(1)), int(last.group(2))
-        progress = Progress(name, done, total)
-        remaining = REMAINING.search(lines[last_index])
-        if remaining and (seconds := _clock_seconds(remaining.group(1))) is not None:
-            progress.eta_seconds, progress.eta_source = seconds, "the trainer's own estimate"
-            return progress
-        first_index, first = hits[0]
-        began, now = _stamp(lines[first_index]), _stamp(lines[last_index])
-        first_done = int(first.group(1))
-        if began and now and now > began and done > first_done and total >= done:
-            rate = (done - first_done) / (now - began).total_seconds()
-            progress.eta_seconds = (total - done) / rate
-            progress.eta_source = f"the rate over the last {len(hits)} progress line(s)"
+        hits = [(index, m) for index, line in enumerate(lines) if (m := pattern.search(line))]
+        if hits and (best is None or hits[-1][0] > best[0]):
+            best = (hits[-1][0], name, hits)
+    if best is None:
+        return None
+    _, name, hits = best
+
+    last_index, last = hits[-1]
+    done, total = int(last.group(1)), int(last.group(2))
+    progress = Progress(name, done, total)
+    remaining = REMAINING.search(lines[last_index])
+    if remaining and (seconds := _clock_seconds(remaining.group(1))) is not None:
+        progress.eta_seconds, progress.eta_source = seconds, "the trainer's own estimate"
         return progress
-    return None
+    first_index, first = hits[0]
+    began, now = _stamp(lines[first_index]), _stamp(lines[last_index])
+    first_done = int(first.group(1))
+    if began and now and now > began and done > first_done and total >= done:
+        rate = (done - first_done) / (now - began).total_seconds()
+        progress.eta_seconds = (total - done) / rate
+        progress.eta_source = f"the rate over the last {len(hits)} progress line(s)"
+    return progress
 
 
 def read_status(name: str, folder: Path, *, now: float | None = None) -> Status:

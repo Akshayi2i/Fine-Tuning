@@ -43,6 +43,16 @@ def use_pixel_budget(max_pixels: int) -> None:
     config.shared_vision_config = lambda: changed
 
 
+def _baseline_mean(served: dict, baseline: dict) -> float | None:
+    """The baseline's mean over the documents this run read, or None when there
+    is nothing to average: every reading failed (``served`` empty) or a read
+    document has no baseline. ``statistics.mean`` over an empty set raises, which
+    used to crash the run with a traceback before its ``--out`` was written."""
+    if not (served and baseline and all(s in baseline for s in served)):
+        return None
+    return round(statistics.mean(baseline[s] for s in served if s in baseline), 4)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--adapter", required=True, help="the release's adapter: a Blob prefix or a local folder")
@@ -109,8 +119,7 @@ def main(argv: list[str] | None = None) -> int:
         "documents": len(documents), "readings": len(triples),
         "failed": len(getattr(triples, "infrastructure_failures", [])),
         "served_field_match": round(statistics.mean(served.values()), 4) if served else None,
-        "baseline_served_field_match": (round(statistics.mean(baseline[s] for s in served if s in baseline), 4)
-                                        if baseline and all(s in baseline for s in served) else None),
+        "baseline_served_field_match": _baseline_mean(served, baseline),
         "per_document": {sid: {"now": round(v, 4), "baseline": round(baseline[sid], 4) if sid in baseline else None,
                                "dates": dates.get(sid)} for sid, v in sorted(served.items())},
         "reading_seconds": round(read_s, 1), "page_groups": windows,

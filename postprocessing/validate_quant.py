@@ -1,4 +1,4 @@
-"""Quantized-format validation against the fp16 reference (IMPL-10 §4).
+"""Quantized-format validation against the bf16 reference (IMPL-10 §4).
 
 Every quantized format **intended for serving** passes this before promotion.
 There is no override flag, for the same reason the promotion gate has none: an
@@ -7,14 +7,13 @@ exactly the afternoon it should not be.
 
 The scoring itself is not reimplemented here. Each format runs through the
 IMPL-12 extraction routine against the frozen golden eval set — the same code
-path production uses — and this module compares the resulting metrics to fp16's.
-A second scoring implementation would mean the numbers this gate reads describe a
-system that is not the one being served.
+path production uses — and this module compares the resulting metrics to the
+reference format's (``REFERENCE_FORMAT``, bf16). A second scoring implementation
+would mean the numbers this gate reads describe a system that is not served.
 
-**The drop is measured relative, the ECE and validity floors absolutely.** A 2%
-relative accuracy loss is the meaningful quantity because it means the same thing
-at F1 0.95 and 0.70; an ECE increase of 0.02 does not — a calibration error is an
-absolute probability error either way.
+**The drop is measured as an absolute difference** (reference F1 minus the
+format's, in percentage points), and so is the ECE increase: a calibration error
+is an absolute probability error at F1 0.95 and at 0.70 alike.
 """
 
 from __future__ import annotations
@@ -71,11 +70,14 @@ class FormatResult:
             "format": self.fmt,
             "passed": self.passed,
             "field_normalized_match": self.field_f1,
-            "field_f1_drop_vs_fp16": (
+            # Keyed by the actual reference (REFERENCE_FORMAT, "bf16"), not the
+            # literal "fp16": the drop is measured against the reference the same
+            # manifest records, so the key cannot drift from it again.
+            f"field_f1_drop_vs_{REFERENCE_FORMAT}": (
                 None if self.field_f1_drop is None else round(self.field_f1_drop, 5)
             ),
             "ece_confidence": self.ece,
-            "ece_increase_vs_fp16": (
+            f"ece_increase_vs_{REFERENCE_FORMAT}": (
                 None if self.ece_increase is None else round(self.ece_increase, 5)
             ),
             "schema_validity_rate": self.json_validity,

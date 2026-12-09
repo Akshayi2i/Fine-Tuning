@@ -56,6 +56,19 @@ def test_training_progress_uses_the_trainers_own_remaining_time():
     assert progress.eta_seconds == 6 * 3600 + 41 * 60 + 10 and "trainer" in progress.eta_source
 
 
+def test_the_most_recent_progress_wins_not_the_highest_priority_pattern():
+    """A run that finished training (857/857) and moved into the gate must report
+    the gate's readings, not the stale training line still in the tail:
+    find_progress returns the pattern whose last hit is latest, not the first
+    pattern in priority order."""
+    lines = [
+        "2026-12-09 10:00:00 {'global_step/max_steps': '857/857'}",
+        "2026-12-09 10:05:00 INFO evaluation.golden_eval: golden eval: 45/150 readings",
+    ]
+    progress = find_progress(lines)
+    assert (progress.name, progress.done, progress.total) == ("gate readings", 45, 150)
+
+
 def test_no_estimate_is_made_up_from_one_line_or_untimed_lines():
     one = ["2026-11-03 10:00:00 INFO validation generation: 96/400 row(s) in 330 s"]
     assert find_progress(one).eta_seconds is None
