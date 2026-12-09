@@ -179,7 +179,11 @@ def test_the_scoring_fingerprint_covers_real_modules():
     root = Path(__file__).resolve().parent.parent
     assert [p for p in SCORING_CODE if not list(root.glob(p))] == []
     assert {"data_pipeline/ingestion/label_rules.py", "evaluation/metrics/*.py",
-            "common/normalize.py"} <= set(SCORING_CODE)
+            "common/normalize.py",
+            # core scoring logic the metrics import from contracts/ (review A1):
+            # row flatten/identity and ECE. A hash missing these would not move
+            # when a scorer there changes, and pair two yardsticks as one.
+            "contracts/rows.py", "contracts/calibration_stats.py"} <= set(SCORING_CODE)
     assert len(scoring_fingerprint()) == 16
 
 

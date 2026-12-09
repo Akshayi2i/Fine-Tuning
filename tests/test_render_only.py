@@ -148,6 +148,30 @@ def test_an_ocr_meta_from_the_ocr_path_is_not_mistaken_for_a_render(seeded, two_
     assert meta["table_row_counts"] == {"1": 8}, "OCR row counts were discarded"
 
 
+def test_re_rendering_keeps_every_ocr_provenance_pin(seeded, two_pages):
+    """The pins that record how OCR read the document - read_by_ocr,
+    read_every_page_by_ocr, ocr_rules, drawn_check, mineru_tier - cannot be
+    recomputed without re-running OCR. Dropped on a re-render, read_as_configured
+    reads False and find_unprocessed re-OCRs the document, _rules_of reads zero
+    rules, and the tier filter can no longer match it."""
+    from common.config import resolution_cap_px
+
+    seeded.write_json(paths.ocr_meta("policy", "policy_0001"), {
+        "source_id": "policy_0001", "page_count": 2,
+        "resolution_cap_px": resolution_cap_px(),
+        "table_row_counts": {"1": 8},
+        "read_by_ocr": True, "read_every_page_by_ocr": True,
+        "ocr_rules": ["drawn"], "drawn_check": {"1": True}, "mineru_tier": "standard",
+    })
+    meta = render_document("policy", "policy_0001", seeded)
+
+    assert meta["read_by_ocr"] is True
+    assert meta["read_every_page_by_ocr"] is True
+    assert meta["ocr_rules"] == ["drawn"]
+    assert meta["drawn_check"] == {"1": True}
+    assert meta["mineru_tier"] == "standard"
+
+
 @pytest.fixture(autouse=True)
 def _on_a_gpu_pod(monkeypatch):
     """OCR and rendering are GPU-only, so CI must simulate a GPU pod.

@@ -59,6 +59,28 @@ def test_the_script_reads_a_downloaded_report(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["invented"][0]["source_id"] == "policy_0065"
 
 
+def test_from_blob_reads_one_report_not_every_fallback(monkeypatch):
+    """A version can carry several report blobs (a per-doc-type report and a
+    summary, plus a legacy scoped copy), each holding the same 'full' error
+    records. _from_blob returns the first that exists; reading them all and
+    merging counted each error two or more times (collect dedups only within one
+    report)."""
+    import artifact_registry.blob_client as bc
+    from scripts.show_eval_errors import _from_blob
+
+    class FakeClient:
+        def exists(self, key):
+            return True                       # every candidate key exists
+        def read_json(self, key):
+            return REPORT                     # all carry the same records
+
+    monkeypatch.setattr(bc, "BlobClient", FakeClient)
+    found = _from_blob("v9", None)
+    assert len(found) == 1                    # not one per existing key
+    records, _ = collect(found)
+    assert records == RECORDS                 # each error counted once
+
+
 def test_a_document_in_several_subsets_is_counted_once():
     """2026-11-09: an image-only scanned long policy is in four subsets, each with a copy of its failing fields, and
     every copy was counted - its errors four times, an OCR document's three times."""

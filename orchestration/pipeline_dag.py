@@ -4837,7 +4837,29 @@ def run_stages(ctx: StageContext, stages: Sequence[Stage], *, command: str = "fi
 
 #: Per-GPU-hour cost, for the money a stage spent (speed/cost review finding 14).
 #: $5.25 = the 4 x H200 pod's $21/h ÷ 4 (architecture v2.9 §14.2); override per pod.
-GPU_HOUR_USD = float(os.environ.get("FIDEON_GPU_HOUR_USD", "5.25"))
+_DEFAULT_GPU_HOUR_USD = 5.25
+
+
+def _gpu_hour_usd() -> float:
+    """The per-GPU-hour cost from ``FIDEON_GPU_HOUR_USD``, or the default.
+
+    An empty value counts as unset (the project's .env convention), and a
+    non-numeric one falls back with a warning rather than crashing: this runs at
+    import, so a bare ``float()`` would take down every orchestration command -
+    which all import this module - over one stray ``.env`` line.
+    """
+    raw = (os.environ.get("FIDEON_GPU_HOUR_USD") or "").strip()
+    if not raw:
+        return _DEFAULT_GPU_HOUR_USD
+    try:
+        return float(raw)
+    except ValueError:
+        log.warning("FIDEON_GPU_HOUR_USD=%r is not a number; using $%.2f/GPU-hour",
+                    raw, _DEFAULT_GPU_HOUR_USD)
+        return _DEFAULT_GPU_HOUR_USD
+
+
+GPU_HOUR_USD = _gpu_hour_usd()
 _gpu_count_cache: list[int] = []
 
 

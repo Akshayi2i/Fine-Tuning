@@ -114,6 +114,14 @@ def render_document(
     if was_ocred and "is_scanned" in existing:
         meta["is_scanned"] = existing["is_scanned"]
     if was_ocred:
+        # Every other pin OCR wrote that re-rendering does not change -
+        # read_by_ocr, read_every_page_by_ocr, ocr_rules, drawn_check, mineru_tier
+        # and any future one. They cannot be recomputed without re-running OCR;
+        # dropped, read_as_configured reads False and find_unprocessed re-OCRs the
+        # document, _rules_of reads zero rules, and the tier pin is lost. Set only
+        # when absent, so the fresh cap, budget, version and date above still win.
+        for pin, value in existing.items():
+            meta.setdefault(pin, value)
         log.warning(
             "%s was OCR'd; re-rendered its page images at %dpx and kept its OCR metadata. "
             "It stays an ocr_plus_image document — rendering does not remove text that exists.",

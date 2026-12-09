@@ -61,6 +61,33 @@ def test_a_failed_read_leaves_the_index_alone_and_says_so(client, monkeypatch):
     assert _runs(client) == ["policy-v1", "policy-v2"]
 
 
+def test_a_row_committed_between_read_and_write_is_not_clobbered(client, monkeypatch):
+    """The store has no conditional write, so a writer that commits after we read
+    would be overwritten by ours - its row lost with no error. We re-read right
+    before writing and retry if the index changed, so the concurrent row survives."""
+    update_registry_index(_manifest("policy-v1"), client)
+
+    real_read = client.read_json
+    calls = {"n": 0}
+
+    def racing(key, *args, **kwargs):
+        result = real_read(key, *args, **kwargs)
+        if key == paths.registry_index():
+            calls["n"] += 1
+            if calls["n"] == 1:                 # a concurrent writer commits after our first read
+                index = real_read(key)
+                index["runs"] = index["runs"] + [{
+                    "run_id": "policy-vX", "created_at": "2026-11-03T00:00:00+00:00", "status": "trained"}]
+                client.write_json(key, index)
+        return result
+
+    monkeypatch.setattr(client, "read_json", racing)
+    update_registry_index(_manifest("policy-v2"), client)
+    monkeypatch.undo()
+
+    assert set(_runs(client)) == {"policy-v1", "policy-vX", "policy-v2"}
+
+
 def test_a_real_store_waits_seconds_between_tries_and_says_so(monkeypatch, caplog):
     from artifact_registry import blob_client as bc
 

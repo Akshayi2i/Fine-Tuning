@@ -143,10 +143,15 @@ def _from_blob(version: str, tenant: str | None) -> Any:
     client = BlobClient()
     keys = [paths.eval_report(version, "policy", scope="policy"), paths.eval_report(version, scope="policy"),
             paths.eval_report(version, "policy"), paths.eval_report(version)]
-    found = [client.read_json(key) for key in dict.fromkeys(keys) if client.exists(key)]
-    if not found:
-        raise SystemExit(f"no eval report for {version} at any of: " + ", ".join(dict.fromkeys(keys)))
-    return found
+    # The first key that exists, not every one: a version can carry several of
+    # these blobs (a per-doc-type report and a summary, plus a legacy scoped copy)
+    # and each holds the same 'full' error records, so reading them all and
+    # merging counted every error two or more times (collect dedups only within
+    # one report). These keys are a priority fallback; take the most specific.
+    for key in dict.fromkeys(keys):
+        if client.exists(key):
+            return [client.read_json(key)]
+    raise SystemExit(f"no eval report for {version} at any of: " + ", ".join(dict.fromkeys(keys)))
 
 
 def main(argv: list[str] | None = None) -> int:

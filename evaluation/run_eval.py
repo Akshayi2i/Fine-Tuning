@@ -265,6 +265,12 @@ SCORING_CODE: tuple[str, ...] = (
     "evaluation/golden_eval.py",
     "evaluation/run_eval.py",
     "evaluation/metrics/*.py",
+    # Core scoring logic the metrics now import from here (review A1): row
+    # flattening and row-identity inference (flatten_scalars, _infer_key_fields)
+    # and the calibration error (ECE). evaluation/metrics only re-imports them, so
+    # a hash of those modules alone would miss an edit to the scorers themselves.
+    "contracts/rows.py",
+    "contracts/calibration_stats.py",
     "common/normalize.py",
     "common/grounding.py",
     "common/canonical.py",

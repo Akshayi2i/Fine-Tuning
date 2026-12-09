@@ -169,6 +169,36 @@ def assert_tokens_reconstruct(text: str, tokens: list[str], where: str) -> None:
     )
 
 
+def incremental_token_text(processor: Any, generated_ids: Any, text: str) -> list[str]:
+    """One string per generated id, in order, so the pieces concatenate back to
+    ``text`` even when a character's bytes span two byte-level BPE tokens.
+
+    Decoding a token id on its own yields U+FFFD for a partial UTF-8 byte (a
+    non-ASCII name, an em-dash, a bullet): the pieces then do not rebuild the
+    text and :func:`assert_tokens_reconstruct` aborts the whole generation. So
+    each step decodes the running prefix instead, holds back a trailing
+    unfinished character, and attributes it to the step that completes it -
+    nothing to the step that began it (an empty string, like a special token).
+    """
+    pieces: list[str] = []
+    previous = ""
+    for index in range(1, len(generated_ids) + 1):
+        decoded = processor.decode(generated_ids[:index], skip_special_tokens=True)
+        stable = decoded.rstrip("�")           # trailing bytes of a character not yet whole
+        piece = stable[len(previous):] if stable.startswith(previous) else ""
+        pieces.append(piece)
+        previous += piece
+    # A generation cut off mid-character keeps its replacement char(s) in text;
+    # give that tail to the last piece so the pieces still rebuild text exactly.
+    if previous != text and text.startswith(previous):
+        tail = text[len(previous):]
+        if pieces:
+            pieces[-1] += tail
+        else:
+            pieces.append(tail)
+    return pieces
+
+
 class ModelBackend(ABC):
     """What every backend must provide."""
 
@@ -895,19 +925,20 @@ class HFBackend(ModelBackend):
         latency_ms = (time.perf_counter() - started) * 1000
 
         generated_ids = out.sequences[0][prompt_len:]
-        # Special tokens are NOT skipped: the token strings have to concatenate
-        # back to the decoded text, and skipping them breaks that by exactly the
-        # characters they occupy.
         text = processor.decode(generated_ids, skip_special_tokens=True)
 
         tokens: list[str] = []
         logprobs: list[float] = []
         seconds: list[float | None] = []
         if config.logprobs and getattr(out, "scores", None):
-            for step, token_id in zip(out.scores, generated_ids, strict=False):
-                token = processor.decode([token_id], skip_special_tokens=True)
+            # Per-step text from the running decode, not each id on its own: a
+            # byte-level BPE token that is half of a non-ASCII character decodes
+            # alone to U+FFFD and would fail reconstruction. The piece is empty
+            # for a special token or the first half of such a character.
+            pieces = incremental_token_text(processor, generated_ids, text)
+            for step, token_id, token in zip(out.scores, generated_ids, pieces, strict=False):
                 if not token:
-                    continue      # a special token contributes no text
+                    continue      # a special token or a partial character contributes no text yet
                 tokens.append(token)
                 distribution = torch.log_softmax(step[0].float(), dim=-1)
                 logprobs.append(float(distribution[token_id]))

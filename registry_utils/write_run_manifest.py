@@ -120,11 +120,12 @@ def update_registry_index(manifest: RunManifest, client: BlobClient) -> None:
     # the index is exactly what adapters_depending_on and latest_promoted read,
     # so a lost row makes a run invisible to the queries the registry exists for.
     # The manifest blob itself is per-run and never contended.
+    def read_index() -> dict[str, Any]:
+        return client.read_json(index_key) if client.exists(index_key) else {"runs": []}
+
     for attempt in range(_INDEX_WRITE_ATTEMPTS):
         try:
-            index: dict[str, Any] = (
-                client.read_json(index_key) if client.exists(index_key) else {"runs": []}
-            )
+            index: dict[str, Any] = read_index()
         except BlobError as exc:
             # Never start from an empty index: it would be written back over every other run's row,
             # and a read that failed once tells nothing about what the index holds. The manifest
@@ -138,6 +139,19 @@ def update_registry_index(manifest: RunManifest, client: BlobClient) -> None:
         rows = [r for r in index.get("runs", []) if r.get("run_id") != manifest.run_id]
         rows.append(row)
         rows.sort(key=lambda r: (r.get("created_at") or "", r.get("run_id") or ""))
+
+        # The store has no conditional write, so a writer that committed since we
+        # read would be clobbered by ours - its row lost with no error, because the
+        # read-back below only confirms the rows WE know about. Re-read right before
+        # writing: if the index changed, fold its rows in on the next attempt rather
+        # than overwrite them. This shrinks the lost-update window to a single write;
+        # the read-back and the attempt cap catch the rest (a full fix needs a store
+        # with conditional writes, as the error below says).
+        try:
+            if read_index() != index:
+                continue
+        except BlobError:
+            continue
 
         index["runs"] = rows
         index["updated_at"] = datetime.now(UTC).isoformat()

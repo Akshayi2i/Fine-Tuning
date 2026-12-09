@@ -466,6 +466,32 @@ def test_the_error_names_where_the_divergence_starts():
     assert "DIVERGES" in message and "DIFFERENT" in message
 
 
+def test_a_character_split_across_byte_level_tokens_still_reconstructs():
+    """A non-ASCII character whose bytes span two byte-level BPE tokens decodes to
+    U+FFFD per token in isolation, so the old per-id decode failed reconstruction
+    and aborted the generation. The running-prefix decode attributes the whole
+    character to the token that completes it and nothing to the one that began
+    it, so the pieces rebuild the text exactly."""
+    from inference_core.model_runner import assert_tokens_reconstruct, incremental_token_text
+
+    # tokens 2 and 3 are the two halves of "€" (U+20AC, bytes e2 82 ac)
+    byte_of = {1: '{"n":"'.encode(), 2: b"\xe2\x82", 3: b"\xac", 4: b'"}'}
+
+    class FakeProcessor:
+        def decode(self, ids, skip_special_tokens=True):
+            return b"".join(byte_of[int(i)] for i in ids).decode("utf-8", errors="replace")
+
+    ids = [1, 2, 3, 4]
+    text = FakeProcessor().decode(ids)
+    pieces = incremental_token_text(FakeProcessor(), ids, text)
+
+    assert pieces[1] == "", "the first half of the character must carry no text"
+    tokens = [p for p in pieces if p]
+    assert "".join(tokens) == text
+    assert_tokens_reconstruct(text, tokens, "test")      # does not raise
+    assert "€" in text
+
+
 def test_the_echo_backend_satisfies_the_same_invariant():
     """The stub must obey the contract the real backends are held to, or tests
     pass against a shape production never produces."""
