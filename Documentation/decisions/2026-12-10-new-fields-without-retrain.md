@@ -43,6 +43,31 @@ Three choices fix the scope and how it is judged:
    not promised at 95% until they have training data** (the always-safe fallback covers them: add the
    line's data in a normal cycle).
 
+## Phasing: cycle 3 now, schema-following next cycle (agreed with the user, 2026-12-10)
+
+Schema-following is **not** built into cycle 3. Agreed sequence:
+
+1. **Cycle 3 — current approach.** Train the cycle-3 model (v5) fresh from base on the fixed schema for
+   the ≥ 95% accuracy target. This also builds template / layout generalization (many carriers,
+   held-out-carrier scoring). No perturbation, no new code, no accuracy risk.
+2. **Step 0 in the cycle-3 pod session.** Run the read-only rename probe on v5 (pod checklist §7) to
+   measure how strongly v5 follows vs memorizes the schema keys. Read-only; shapes the next cycle.
+3. **Build the Step 2 code meanwhile** (laptop, no GPU), so the switch is ready and proven (parity +
+   fingerprint + fast-layout + transform + array safety) before the next cycle's corpus build.
+4. **Next cycle — changed approach.** Build the corpus with schema-perturbation on and train for
+   schema-following. **Base = v5 (incremental: continue the promoted adapter), with fresh-from-base
+   kept as the fallback.** Starting from v5 preserves its known-schema accuracy (protective for the
+   ≥ 95% rule); the risk is that v5's fixed-key prior from cycle 3 is harder to loosen than learning
+   following cleanly from base — Step 0 measures that prior, and the gate decides. **The gate governs
+   the base choice:** adopt whichever base gives follow-rate up AND known-field accuracy no lower than
+   v5's.
+5. **Interim new fields** (before the next cycle) are handled by the always-safe fallback (a normal
+   retrain) or the Step 4 few-shot bridge — deferring loses no capability.
+
+Why this phasing: cycle 3 ships safely for the accuracy target with no risk from unproven perturbation;
+schema-following is built and proven under the gate without pressure on a paid run; the same 629
+documents and golds are reused (no re-labeling).
+
 ## The decision
 
 Pursue the capability in ordered steps, **cheapest and safest first**, with a measured gate at each.
