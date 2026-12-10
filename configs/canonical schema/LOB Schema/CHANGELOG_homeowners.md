@@ -1,5 +1,15 @@
 # Changelog - homeowners canonical schema
 
+
+## 1.5.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed.
+
+- **Codes listed (3):**
+  - `HO_FARMERS_PERSONAL_LIABILITY` (new code) - printed as `FARMERS PERSONAL LIABILITY`; 2 policies.
+  - `HO_JEWELRY_FURS` (new code) - printed as `Jewelry and Furs`; 1 policy.
+  - `HO_SECONDARY_HOME_LIMITATION` (new code) - printed as `MM HO 5050 09 19 Secondary Homeowner Coverage Limitation Endorsement`, `Seasonal/Secondary`, `Secondary/Seasonal Homeowners Coverage Limitation Endorsem`; 4 policies.
+
 ## 1.4.0 - 30 November 2026 (additive; one alias)
 
 `homeowners.json` (`fideon:schema_version` 1.3.0 -> 1.4.0; `fideon:common_model_version` stays 1.7.0) and `homeowners.coverage_codes.yaml` (`schema_version` 1.4.0):

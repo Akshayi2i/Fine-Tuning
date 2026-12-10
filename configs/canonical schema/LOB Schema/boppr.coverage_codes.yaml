@@ -36,7 +36,7 @@
 # printed names of an existing concept became aliases. Nothing is removed or renamed.
 
 lob: boppr
-schema_version: 2.8.0
+schema_version: 2.9.0
 common_model_version: 1.7.0
 code_prefix: BOPPR_
 codes:
@@ -1655,3 +1655,41 @@ codes:
   - per_occurrence
   carriers: 1
   counterpart: BOPGL_TELEPHONE_FRAUD
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: X_COLLISION
+  name: Collision (physical damage)
+  aliases:
+  - Collision
+  - Collision Coverage
+  - Physical Damage - Collision
+  default_limit_types: []
+  carriers: 1
+  shared: true
+- code: X_COMPREHENSIVE
+  name: Comprehensive (physical damage)
+  aliases:
+  - Comprehensive
+  - Comprehensive Coverage
+  - Physical Damage - Comprehensive
+  - Comp
+  - Physical Damage Comprehensive Coverage
+  default_limit_types: []
+  carriers: 1
+  shared: true
+- code: X_LIQUOR_LIABILITY
+  name: Liquor liability
+  aliases:
+  - Liquor Liability
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+  shared: true
+- code: X_PRIMARY_NONCONTRIBUTORY
+  name: Primary and noncontributory
+  aliases:
+  - Primary and Noncontributory Endorsement
+  - Primary and Noncontributory - Other Insurance Condition
+  default_limit_types: []
+  carriers: 1
+  shared: true

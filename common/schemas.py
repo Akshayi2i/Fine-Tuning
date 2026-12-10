@@ -91,6 +91,21 @@ LOB_SCHEMA_ALIASES: dict[str, str] = {
     "statutory_disability": "health",
 }
 
+#: A line read with another line's schema FILE while it stays a line of its own -
+#: its own detection, score, split and line balance (decision Akshay, 2026-12-10):
+#: the mobile-home answer keys hold the homeowners blocks (locations, buildings,
+#: rating modifiers) and codes, and the detector tells a mobile home from a
+#: house. Unlike :data:`LOB_SCHEMA_ALIASES`, the line is not renamed: its bundle
+#: says ``fideon:lob`` = the line, so its parts are written as the line; its
+#: coverage-code meanings are the other line's (``common.model_view.code_meaning``).
+SHARED_SCHEMA_LINES: dict[str, str] = {"mobile_homeowners": "homeowners"}
+
+#: Lines whose own schema holds SEVERAL parts, each named by its own line, as
+#: ``_fallback.json`` does: a package lists its general liability, property and
+#: auto parts (decision Akshay, 2026-12-10, when commercial_package got a schema
+#: of its own again). Every other line's schema holds one part, of itself.
+MULTI_PART_LINES: frozenset[str] = frozenset({"commercial_package"})
+
 #: Shared definition files, loaded into the registry so ``$ref`` can reach them.
 _SHARED = ("common_fields.json", "lob.enum.json")
 
@@ -211,6 +226,8 @@ def _sources() -> dict[str, SchemaSource]:
         if path.stem in (CANONICAL_FALLBACK, *_CANONICAL_NOT_REGISTERED, *LOB_SCHEMA_ALIASES):
             continue
         sources[f"policy:{path.stem}"] = _canonical_source(path)
+    for line, other in SHARED_SCHEMA_LINES.items():
+        sources[f"policy:{line}"] = _canonical_source(CANONICAL_DIR / f"{other}.json")
     return sources
 
 
@@ -533,6 +550,9 @@ def _schema_for_key(key: str) -> dict[str, Any]:
     schema = _load_json(source.path)
     if source.common_model:
         schema = _bundle(schema, source.path)
+    shared_line = line_of_key(base)
+    if shared_line in SHARED_SCHEMA_LINES:
+        schema = {**schema, "fideon:lob": shared_line, "fideon:schema_of": SHARED_SCHEMA_LINES[shared_line]}
 
     name = slice_of(key)
     if not name:

@@ -1,5 +1,14 @@
 # Changelog - gl canonical schema
 
+
+## 3.6.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed. `GL_ADDITIONAL_INSURED` (3 Diamond State answer keys) is not listed: gl 3.0.0 renamed it to `X_ADDITIONAL_INSURED`, and prepare_bundles recodes it.
+
+- **Codes listed (2):**
+  - `X_CYBER` (shared code listed) - printed as `Cyber`; 3 policies.
+  - `X_PRODUCTS_COMPLETED_OPS` (shared code listed) - printed as `Products/Completed Operations`; 3 policies.
+
 ## 3.5.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
 
 Composes common model 1.7.0 (was 1.6.0); its new optional fields (among them `ParticipatingInsurer.part` and the

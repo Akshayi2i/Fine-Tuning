@@ -1,5 +1,16 @@
 # Changelog - boppr canonical schema
 
+
+## 2.9.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed.
+
+- **Codes listed (4):**
+  - `X_COLLISION` (shared code listed) - printed as `Collision`; 2 policies.
+  - `X_COMPREHENSIVE` (shared code listed) - printed as `Comprehensive`; 2 policies.
+  - `X_LIQUOR_LIABILITY` (shared code listed) - printed as `Liquor Liability`; 1 policy.
+  - `X_PRIMARY_NONCONTRIBUTORY` (shared code listed) - printed as `Primary and Noncontributory Endorsement`; 2 policies.
+
 ## 2.8.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
 
 A second reading of the businessowners declarations (UAT I&K, 24K GOLD, Source_Data Sorted), ported on top of 2.7.0. Composes common model 1.7.0 (was 1.6.0). Only rows 2.7.0 had no code or name for are added; nothing is removed or renamed. Counterpart of CHANGELOG_bopgl.md.

@@ -1,5 +1,13 @@
 # Changelog - pl canonical schema
 
+
+## 1.3.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed.
+
+- **Codes listed (1):**
+  - `X_DAMAGE_TO_PREMISES_RENTED` (shared code listed) - printed as `Damage to Premises Rented to You`; 1 policy.
+
 ## 1.2.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
 
 Composes common model 1.7.0 (was 1.6.0); its optional fields are available to this line without a path change. Nothing is removed or renamed. Checked against 1.1.0 first: its new `PL_POLICY_AGGREGATE` (Hartford's `Aggregate Limit All Liability Claims`) is the aggregate over all liability coverages, a different concept; no code or alias names discrimination.

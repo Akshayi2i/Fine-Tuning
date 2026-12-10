@@ -10,7 +10,7 @@
 # 3.3.0 (29 November 2026, additive): field aliases only (producer field office captions of the Zurich declarations); the code list is
 # unchanged.
 lob: builders_risk
-schema_version: 3.3.0
+schema_version: 3.4.0
 common_model_version: 1.6.0
 code_prefix: BR_
 codes:
@@ -339,4 +339,95 @@ codes:
   default_limit_types:
   - other
   carriers: 0
+  shared: true
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: DF_COV_A
+  name: Coverage A - Dwelling / Residence
+  aliases:
+  - Coverage A - Maximum Amount of Insurance
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: DF_COV_B
+  name: Coverage B - Other / Related Private Structures
+  aliases:
+  - Coverage B - Other Structures
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: DF_COV_C
+  name: Coverage C - Personal Property
+  aliases:
+  - Coverage C - Personal Property of Insured Only
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+- code: DF_MOLD
+  name: Limited mold coverage
+  aliases:
+  - Limit for Mold when it is related to an Insured Loss
+  default_limit_types:
+  - sublimit
+  carriers: 1
+- code: GL_BI_PD
+  name: 'Coverage A - Bodily injury and property damage liability (its limits: Each Occurrence Limit, General Aggregate Limit)'
+  aliases:
+  - EACH OCCURRENCE LIMIT
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  - sublimit
+  carriers: 1
+- code: GL_DAMAGE_TO_PREMISES_RENTED
+  name: Damage to premises rented to you, or fire legal liability (Damage To Premises Rented To You Limit, Fire Damage Limit)
+  aliases:
+  - FIRE LEGAL LIABILITY LIMIT
+  default_limit_types:
+  - per_location
+  carriers: 1
+- code: GL_PERSONAL_ADVERTISING_INJURY
+  name: Coverage B - Personal and advertising injury liability (Personal and Advertising Injury Limit)
+  aliases:
+  - PERSONAL & ADVERTISING INJURY LIMIT
+  default_limit_types:
+  - per_person
+  carriers: 1
+- code: GL_PRODUCTS_COMPLETED_OPS
+  name: Products-completed operations (Products-Completed Operations Aggregate Limit)
+  aliases:
+  - PRODUCTS/COMPLETED OPERATIONS AGGREGATE LIMIT
+  default_limit_types:
+  - products_completed_ops_aggregate
+  carriers: 1
+- code: X_LOSS_OF_USE
+  name: Loss of use / additional living expense / fair rental value
+  aliases:
+  - Addl.Living Exp. and Loss of Rent
+  - Cov D - Addl Living Exp/Loss of Rents
+  - Coverage D - Additional Living Expense / Loss of Rent
+  - Coverage D ADDL LIVING EXP AND LOSS OF RENT FIRE INCL
+  - Coverage D - Additional Living Expense & Loss of Rent
+  - Coverage D - Addl.Living Exp. and Loss of Rent
+  - Coverage D - Additional Living Expense and Loss of Rent
+  - Coverage D - Additional Living Expense or Loss of Rent
+  - Increased Limit (Coverage D)
+  - Loss of Rents
+  - Coverage D Fair Rental Value
+  - Coverage D - Loss of Rental Income
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  shared: true
+- code: X_MED_PAY
+  name: Auto medical payments
+  aliases:
+  - Auto Medical Payments
+  - Medical Payments
+  - Medical Pymts
+  - Med Pay
+  - Auto Med. Pay
+  - MEDICAL EXPENSE LIMIT
+  default_limit_types:
+  - per_person
+  carriers: 1
   shared: true

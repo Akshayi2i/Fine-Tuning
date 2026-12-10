@@ -96,6 +96,26 @@ def test_a_package_keeps_the_part_of_its_folder_s_line_and_a_missing_table_is_em
     assert P.own_line_gold(plain, "gl") == (plain, [])
 
 
+def test_a_coverage_s_insurer_is_kept_as_an_extra_field():
+    """The cycle-3 delivery (2026-12-10): a coverage another insurer writes (Spinnakar's premises
+    liability, by Evanston) keeps that insurer as an extra field captioned by the coverage, since a
+    coverage row has no place for it."""
+    from common.schemas import validator_for
+
+    gold = _gold("gl", "B CO")
+    insurer = {**gold["coverages"][0]["coverage_name"], "raw": "Evanston Insurance Company",
+               "parsed": "Evanston Insurance Company", "page_ref": [2, 11]}
+    gold["coverages"][0]["carrier_name"] = insurer
+    held, notes = P.own_line_gold(gold, "gl")
+    assert "carrier_name" not in held["coverages"][0]
+    assert "carrier_name" in gold["coverages"][0]                       # the delivered gold is never changed
+    caption = gold["coverages"][0]["coverage_name"]["raw"]
+    assert held["additional_fields"][-1] == {"label": f"{caption} - Insurer", "value": insurer,
+                                             "section_hint": "coverages", "page_ref": [2, 11]}
+    assert notes == [("coverage insurer", "1 coverage insurer name(s) kept as extra fields")]
+    assert not list(validator_for("policy", lob="gl").iter_errors(held))
+
+
 def test_every_line_is_bundled_in_one_draw_with_its_kind_and_review(tmp_path):
     docs = {("cgl", "hybrid", f"gl_{n}"): _gold("gl", f"GL INSURED {n}") for n in range(8)}
     docs[("bopgl", "hybrid", "pkg")] = _gold("bopgl", "PACKAGE CO", parts=("property", "bopgl"))
@@ -220,3 +240,18 @@ def test_the_source_s_own_exclusions_hold_on_a_re_run_without_exclude(tmp_path):
     report = P.prepare_original_bundles(root, out)
     assert not (out / "gl__hybrid__g_0").exists()
     assert report.skipped["excluded: held for recheck"] == 1
+
+
+def test_a_building_s_electrical_and_plumbing_years_are_kept_as_extra_fields():
+    """Spinnakar dwelling fire (2026-12-10): the building block holds the heating update year only; the
+    electrical and plumbing ones become extra fields under the captions the policy prints."""
+    gold = _gold("gl", "C CO")
+    year = {**gold["coverages"][0]["coverage_name"], "raw": "1998", "parsed": 1998, "page_ref": [6]}
+    gold["buildings"] = [{"unit_id": "bldg_1", "electrical_year_updated": year,
+                          "plumbing_year_updated": {**year, "raw": "1996", "parsed": 1996}}]
+    held, notes = P.own_line_gold(gold, "gl")
+    assert held["buildings"] == [{"unit_id": "bldg_1"}] and "electrical_year_updated" in gold["buildings"][0]
+    assert [(e["label"], e["value"]["raw"], e["section_hint"]) for e in held["additional_fields"][-2:]] == [
+        ("Electric Last Updated", "1998", "buildings"), ("Plumbing Last Updated", "1996", "buildings")]
+    assert ("building update years", "2 value(s) kept as extra fields") in notes
+

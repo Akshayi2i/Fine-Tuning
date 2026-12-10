@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 
@@ -81,15 +83,31 @@ def mineru_40_pin(monkeypatch):
     monkeypatch.setattr(common.config, "served_mineru", lambda: {"version": "4.0.12", "tier": "basic"})
 
 
+def _clear_schema_caches() -> None:
+    import common.canonical
+    import common.model_view
+    import common.prompts
+    import common.schemas
+
+    for module in (common.schemas, common.model_view, common.prompts, common.canonical):
+        for value in vars(module).values():
+            if callable(getattr(value, "cache_clear", None)):
+                value.cache_clear()
+
+
 @pytest.fixture
 def commercial_package_own_schema(monkeypatch):
-    """commercial_package read against its own file (commercial_package.json, the older self-contained shape),
-    as before 2026-12-03, for the tests whose fixtures exercise that file's nested per-location schedule.
-    Since then configs/shared/fallback_lines.yaml reads it against _fallback.json; every other line on that
-    list stays there. The schema caches are keyed by the schema chosen, so nothing stale carries over."""
-    import common.lob
+    """commercial_package read against the older self-contained commercial_package.json (1.6.0, kept at
+    tests/fixtures/schemas), for the tests whose fixtures exercise that file's nested per-location schedule.
+    Since 2026-12-10 the shipped commercial_package.json is the _fallback.json envelope plus the common-model
+    blocks (decision Akshay). The key is the same, so every schema cache is cleared before and after."""
+    import common.schemas
 
-    lines, spellings = common.lob._fallback_config()
-    monkeypatch.setattr(common.lob, "_fallback_config",
-                        lambda: (lines - {"commercial_package"},
-                                 {k: v for k, v in spellings.items() if v != "commercial_package"}))
+    sources = dict(common.schemas._sources())
+    old = Path(__file__).resolve().parent / "fixtures" / "schemas" / "commercial_package_1.6.0.json"
+    sources["policy:commercial_package"] = common.schemas._canonical_source(old)
+    _clear_schema_caches()
+    monkeypatch.setattr(common.schemas, "_sources", lambda: sources)
+    yield
+    monkeypatch.undo()
+    _clear_schema_caches()

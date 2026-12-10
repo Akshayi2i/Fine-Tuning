@@ -60,6 +60,10 @@ class LobError(ValueError):
 #: rather than being refused or read against the fallback.
 MERGED_LINES: dict[str, str] = {"classic_auto": "personal_auto", "watercraft": "ocean_marine"}
 
+#: Other spellings of a line that reads another line's schema file
+#: (``common.schemas.SHARED_SCHEMA_LINES``), read as that line.
+SHARED_SCHEMA_SPELLINGS: dict[str, str] = {"mobile_home": "mobile_homeowners"}
+
 #: Line names a delivery spells its own way, read as the line the dataset build
 #: reads them as (``prepare_bundles.DELIVERY_SPELLINGS``; ``dfire`` and ``autob``
 #: are the delivery folders lob_schema_map.yaml files dwelling fire and commercial
@@ -144,6 +148,7 @@ def merge_line(lob: object) -> object:
         # not the original case, which is_valid_lob would reject against the
         # lowercase enum, the way a merged alias in any case already passes.
         return (MERGED_LINES.get(key) or DELIVERY_LINE_SPELLINGS.get(key) or spellings.get(key)
+                or SHARED_SCHEMA_SPELLINGS.get(key)
                 or (key if key in lines or is_valid_lob(key) else lob))
     if isinstance(lob, (list, tuple)):
         out: list[object] = []

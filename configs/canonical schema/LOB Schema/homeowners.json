@@ -6,7 +6,7 @@
   "fideon:lob": "homeowners",
   "fideon:lob_code": "HO",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.4.0",
+  "fideon:schema_version": "1.5.0",
   "fideon:common_model_version": "1.7.0",
   "fideon:status": "SPEC_21 Phase 2 schema, built from 37 seed golds of 11 carriers; field list awaiting project-owner approval 1.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 31 homeowners documents of 10 carriers): printed-label aliases of envelope, deductible, limit, interested-party, building and countersignature fields, aliases of 14 coverage codes, three new codes (HO_POLLUTION_LIABILITY, HO_UNIT_OWNERS_COVERAGE_A_SPECIAL, HO_UNIT_OWNERS_RENTAL) and the common countersignature block; nothing is removed or renamed. 1.3.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): the common participating_insurers block (the Lloyd's / MS Transverse participation table), three new codes (HO_FUEL_OIL_RELEASE and HO_LOCKS_REMOTE_DEVICES from State Farm, HO_ECO_UPGRADE from Lloyd's HomeGuard) and printed-name aliases of 13 codes; common model 1.7.0; nothing is removed or renamed. 1.4.0 (30 November 2026, additive): one printed-name alias (Option JF Jewelry and Furs, State Farm) on HO_SPECIAL_LIMITS.",
   "fideon:built_from": {
@@ -91,7 +91,10 @@
     "X_WATER_BACKUP",
     "HO_FUEL_OIL_RELEASE",
     "HO_LOCKS_REMOTE_DEVICES",
-    "HO_ECO_UPGRADE"
+    "HO_ECO_UPGRADE",
+    "HO_FARMERS_PERSONAL_LIABILITY",
+    "HO_JEWELRY_FURS",
+    "HO_SECONDARY_HOME_LIMITATION"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

@@ -6,7 +6,7 @@
   "fideon:lob": "boppr",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "property_pkg",
-  "fideon:schema_version": "2.8.0",
+  "fideon:schema_version": "2.9.0",
   "fideon:common_model_version": "1.7.0",
   "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 5 seed documents of 3 carriers; replaces the pre-SPEC_21 boppr.json 1.5.0 (policy_core). Draft for the project owner's approval; the 5 seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (23 October 2026, additive, DECISIONS row 114/115): composes common model 1.4.0; cross-copies printed row names from bopgl, adds the cyber-endorsement data restoration code and one field caption (loan number). No path, code or alias is removed or renamed, so the 2.0.0 golds, varmaps and readers keep working; each seed's review stamp is for the seed reviewer to renew. 2.2.0 (25 October 2026, additive, G1/bop folder): coverage-code names printed by the Utica First Businessowners Special Policy (with its Maximizer package endorsement) and the NYCM BP 00 03 declarations become aliases of the existing codes, ten concepts no code covered get a code on both lines, bopgl gets the counterparts of fifteen boppr codes, and distinctive field captions are added. No path, code or alias is removed or renamed, so the 2.1.0 golds, varmaps and readers keep working. 2.3.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 2.4.0 (26 October 2026, additive): aliases and ten codes for rows printed by the Leatherstocking, Madison Mutual, Utica First, NYCM and CNA registry entries. No path, code or alias is removed or renamed. 2.5.0 (27 October 2026, additive, commercial-line template audit): counterparts of the six bopgl codes (BOPPR_CONTRACTORS_INSTALLATION, BOPPR_CONTRACTORS_TOOLS_UNSCHEDULED, BOPPR_COMPUTER_FRAUD, BOPPR_EPL_FIDUCIARY, BOPPR_ERISA_COMPLIANCE, BOPPR_MONEY_SECURITIES_OFF_PREMISES) and the same aliases; the alias `Money and Securities - Off Premise` MOVED from BOPPR_MONEY_SECURITIES to BOPPR_MONEY_SECURITIES_OFF_PREMISES; the block `rating_exposures` is adopted. Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.5.0 also adopts the blocks countersignature and claims_made_terms (Arch declarations), adds the Preferred Mutual BP DS 01 10 14 PM names (aliases and BOPPR_BI_ORDINARY_PAYROLL, BOPPR_BI_WAITING_PERIOD, BOPPR_BUSINESSOWNERS_ADVANTAGE, BOPPR_SNOW_ICE_REMOVAL, BOPPR_CONTRACTORS_EQUIPMENT). 2.6.0 (3 November 2026, additive): one coverage code, BOPPR_ADDITIONAL_PERSONAL_PROPERTY_OF_OTHERS (the row a Hartford property declarations page prints per location). Nothing is removed or renamed. 2.7.0 (29 November 2026, additive, source data Final and UAT I&K Final businessowners documents): printed names become aliases of existing codes, five counterparts of bopgl codes, three cyber endorsement sublimit codes and the shared X_TERRORISM code are added, and field captions the whole-businessowners documents print (the Coterie declarations captions bopgl already had among them) are added. Nothing is removed or renamed. 2.8.0 (29 November 2026, additive, corpus audit second pass on top of 2.7.0): new codes BOPPR_BPP_ENHANCEMENT (counterpart of BOPGL_BPP_ENHANCEMENT: Benchmark, Spinnaker, Coterie) and BOPPR_TENANT_MOVE_BACK, BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY, BOPPR_LOCKOUT_SALE_REMOVAL_LIABILITY, BOPPR_AWNINGS, BOPPR_BI_CLOUD_SERVICE_INTERRUPTION, BOPPR_BI_ELECTRONIC_VANDALISM, BOPPR_TELEPHONE_FRAUD (Nor-Guard apartment buildings coverage rows; Hartford Property Coverages Added), with bopgl counterparts; three aliases on BOPPR_SPOILAGE, BOPPR_SUMP_OVERFLOW and BOPPR_THEFT_DAMAGE_BUILDING. Composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
@@ -199,7 +199,19 @@
     "X_HIRED_NONOWNED_AUTO",
     "X_MED_PAY",
     "X_ORDINANCE_LAW",
-    "X_TERRORISM",    "BOPPR_BPP_ENHANCEMENT",    "BOPPR_TENANT_MOVE_BACK",    "BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY",    "BOPPR_LOCKOUT_SALE_REMOVAL_LIABILITY",    "BOPPR_AWNINGS",    "BOPPR_BI_CLOUD_SERVICE_INTERRUPTION",    "BOPPR_BI_ELECTRONIC_VANDALISM",    "BOPPR_TELEPHONE_FRAUD"
+    "X_TERRORISM",
+    "BOPPR_BPP_ENHANCEMENT",
+    "BOPPR_TENANT_MOVE_BACK",
+    "BOPPR_TENANTS_PROPERTY_LEGAL_LIABILITY",
+    "BOPPR_LOCKOUT_SALE_REMOVAL_LIABILITY",
+    "BOPPR_AWNINGS",
+    "BOPPR_BI_CLOUD_SERVICE_INTERRUPTION",
+    "BOPPR_BI_ELECTRONIC_VANDALISM",
+    "BOPPR_TELEPHONE_FRAUD",
+    "X_COLLISION",
+    "X_COMPREHENSIVE",
+    "X_LIQUOR_LIABILITY",
+    "X_PRIMARY_NONCONTRIBUTORY"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

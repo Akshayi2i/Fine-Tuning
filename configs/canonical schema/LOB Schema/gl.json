@@ -6,7 +6,7 @@
   "fideon:lob": "gl",
   "fideon:lob_code": "GL",
   "fideon:layout_family": "casualty_fleet",
-  "fideon:schema_version": "3.5.0",
+  "fideon:schema_version": "3.6.0",
   "fideon:common_model_version": "1.7.0",
   "fideon:status": "SPEC_21 schema built from real CGL documents and the legacy gl.json; 3.0.0 (8 October 2026) adopts common model 1.1.0: the shared X_ codes for additional insured, primary and noncontributory and waiver of subrogation (CR-GL-03), and fields for the concepts 2.0.0 carried as additional_fields (CR-GL-02, CR-GL-12). Draft for the owner's approval; the CGL seed golds are drafted against it once approved. 3.1.0 (23 October 2026) is additive: two coverage codes (GL_SUPPLEMENTARY_PAYMENTS, GL_OWNERS_CONTRACTORS_PROTECTIVE) and printed-name aliases from the recurring wording of the V3 originals; nothing removed or renamed, no new field (the concepts two or more lines print are requested from the common model, CHANGE_REQUESTS_gl.md CR-GL-22). 3.2.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 3.3.0 (27 October 2026, additive, commercial-line template audit): seven new codes for the property, inland marine and garage rows a contractor package prints (GL_BUILDING, GL_BUSINESS_PERSONAL_PROPERTY, GL_BPP_OFF_PREMISES, GL_LOSS_OF_INCOME, GL_CONTRACTORS_INLAND_MARINE, GL_PROPERTY_ENHANCEMENT, GL_GARAGEKEEPERS_LIABILITY); aliases `Contractor's Tools`, `Blanket Contractor's Equipment` (GL_CONTRACTORS_EQUIPMENT). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 3.4.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: the CGL, commercial package liability and umbrella documents of 23 carriers): seven new codes for coverage rows and endorsement schedules no code named (GL_EQUIPMENT_RENTAL_REIMBURSEMENT, GL_LEASED_RENTED_EQUIPMENT, GL_VOLUNTARY_LOSS, GL_PD_BORROWED_EQUIPMENT, GL_PD_CUSTOMERS_GOODS, GL_EMPLOYERS_LIABILITY, GL_PROPERTY_OF_OTHERS), printed-name aliases on existing codes and envelope and block paths; no field, path, code or alias is removed or renamed. 3.5.0 (29 November 2026, additive; corpus audit, second pass on top of 3.4.0: UAT I&K, 24K GOLD, Source_Data Sorted): four codes for the pollution and technology grants of an environmental CGL + CPL + PL package (GL_TRANSPORTATION_POLLUTION, GL_PREMISES_POLLUTION, GL_NON_OWNED_DISPOSAL_SITE, GL_TECHNOLOGY_LIABILITY), the shared X_PERSONAL_LIABILITY listed for a package's GL part, printed-name aliases for GL_ABUSE_MOLESTATION, GL_CONTRACTORS_POLLUTION_LIABILITY and GL_BI_PD, and the common block participating_insurers (the Lloyd's / Convex shares of a package's GL part); composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
@@ -161,7 +161,9 @@
     "GL_PREMISES_POLLUTION",
     "GL_NON_OWNED_DISPOSAL_SITE",
     "GL_TECHNOLOGY_LIABILITY",
-    "X_PERSONAL_LIABILITY"
+    "X_PERSONAL_LIABILITY",
+    "X_CYBER",
+    "X_PRODUCTS_COMPLETED_OPS"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

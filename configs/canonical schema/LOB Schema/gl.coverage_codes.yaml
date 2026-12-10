@@ -41,7 +41,7 @@
 # printed-name aliases for GL_ABUSE_MOLESTATION, GL_CONTRACTORS_POLLUTION_LIABILITY and GL_BI_PD. Nothing is removed
 # or renamed; existing 'carriers' counts are unchanged.
 lob: gl
-schema_version: 3.5.0
+schema_version: 3.6.0
 common_model_version: 1.7.0
 code_prefix: GL_
 codes:
@@ -1154,3 +1154,30 @@ codes:
   - per_occurrence
   shared: true
   carriers: 2
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: X_CYBER
+  name: Cyber / data breach
+  aliases:
+  - Cyber Liability
+  - Cyber Insurance Endorsement - New York
+  - Cyber Insurance
+  - Cyber
+  default_limit_types:
+  - per_claim
+  - aggregate
+  - sublimit
+  carriers: 2
+  shared: true
+- code: X_PRODUCTS_COMPLETED_OPS
+  name: Products-completed operations (business liability)
+  aliases:
+  - Products-Completed Operations
+  - Cov. N - Products/Completed Operations
+  - Coverage N - Products/Completed Operations
+  - Products and Completed Operations
+  - PRODUCTS-COMPLETED OPERATIONS
+  - Products/Completed Operations
+  default_limit_types:
+  - products_completed_ops_aggregate
+  carriers: 2
+  shared: true

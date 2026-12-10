@@ -1204,15 +1204,15 @@ def _part_answer(line: str, marker: str = "") -> dict[str, Any]:
         out.pop("lob_parts")
         out["additional_fields"] = [{"name": "crime_part_marker", "value": _fv("CRIME-PART", 5)}]
     elif line == "mobile_homeowners":
-        out.pop("document")
-        out["coverages"] = [{"coverage_id": "cov_1", "coverage_code": "X_DWELLING",
+        # Since 2026-12-10 a mobile-home part reads the homeowners file (common.schemas.SHARED_SCHEMA_LINES).
+        out["coverages"] = [{"coverage_id": "cov_1", "coverage_code": "HO_COV_A",
                              "coverage_name": _fv("Coverage A - Dwelling" + marker, 3)}]
     else:
         raise AssertionError(line)
     return out
 
 
-_CODE_LINE = {"GL_BI_PD": "gl", "PR_BUILDING": "property", "X_VEHICLE_LIABILITY": "auto", "X_DWELLING": "mobile_homeowners"}
+_CODE_LINE = {"GL_BI_PD": "gl", "PR_BUILDING": "property", "X_VEHICLE_LIABILITY": "auto", "HO_COV_A": "mobile_homeowners"}
 _UNIT_KEYS = ("locations", "buildings", "vehicles", "drivers")
 
 
@@ -1431,17 +1431,18 @@ def test_read_package_invalid_part_flagged_rest_kept(tmp_path):
     assert {"GL_BI_PD", "X_VEHICLE_LIABILITY"} <= codes, "the valid parts are kept"
 
 
-def test_read_package_no_schema_part_reads_fallback(tmp_path):
+def test_read_package_mobile_home_part_reads_the_homeowners_file(tmp_path):
     reads = _need("serving.package.package_reads")
     out, fake, _, _ = _read(reads, MH_MAP, tmp_path=tmp_path)
     (mh,) = _part_requests(fake, "mobile_homeowners")
-    assert schema_key("policy", None, mh.known_lob) == "policy", "a part of a no-schema line reads _fallback"
+    # Since 2026-12-10 mobile_homeowners reads the homeowners file as a line of its own (SHARED_SCHEMA_LINES).
+    assert schema_key("policy", None, mh.known_lob) == "policy:mobile_homeowners"
     assert mh.hint == render_hint("package_part", line="mobile_homeowners", declarations_page=1)
     assert tuple(mh.read_pages) == MH_MAP.part_pages("mobile_homeowners")
     (pr,) = _part_requests(fake, "property")
     assert schema_key("policy", None, pr.known_lob) == "policy:property"
     parts = {p.line: p for p in out.parts}
-    assert parts["mobile_homeowners"].schema_key == "policy"
+    assert parts["mobile_homeowners"].schema_key == "policy:mobile_homeowners"
     assert parts["property"].schema_key == "policy:property"
     assert out.needs_review and PT.FLAG_PART_INVALID not in out.flags
 
@@ -1483,7 +1484,7 @@ def test_package_settings_defaults_and_refusal(monkeypatch):
         reads.package_settings()
 
 
-@pytest.mark.parametrize("lob", sorted(NO_SCHEMA_LINES) + ["Mobile_Home", "cpl", "LIFE", "comprehensive_personal_Liability"])
+@pytest.mark.parametrize("lob", sorted(NO_SCHEMA_LINES) + ["cpl", "LIFE", "comprehensive_personal_Liability"])
 def test_line_named_hint_for_no_schema_lines(lob):
     reads = _need("serving.package.package_reads")
     line = next(iter(_lines(lob)))
@@ -1491,7 +1492,7 @@ def test_line_named_hint_for_no_schema_lines(lob):
 
 
 @pytest.mark.parametrize("lob", ["gl", "homeowners", "personal_auto", "CGL", None, ["gl", "property"],
-                                 "commercial_package", ["mobile_homeowners", "property"]])
+                                 "commercial_package", "Mobile_Home", ["mobile_homeowners", "property"]])
 def test_line_named_hint_is_none_otherwise(lob):
     reads = _need("serving.package.package_reads")
     assert reads.line_named_hint(lob) is None

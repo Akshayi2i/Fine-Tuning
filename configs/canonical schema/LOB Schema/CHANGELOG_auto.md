@@ -1,5 +1,13 @@
 # Changelog - auto canonical schema (commercial auto)
 
+
+## 2.3.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed.
+
+- **Codes listed (1):**
+  - `X_HIRED_NONOWNED_AUTO` (shared code listed) - printed as `Hired and Non-Owned Auto`; 1 policy.
+
 ## 2.2.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
 
 Source: 31 distinct commercial auto documents of 8 carriers, read in place for printed labels only (no value is kept): the 42

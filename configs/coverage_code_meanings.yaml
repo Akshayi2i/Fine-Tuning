@@ -27,6 +27,7 @@ shared:
     - motorcycle
     - recreational_vehicle
     - ocean_marine
+    - boppr
   X_COMPREHENSIVE:
     meaning: "Physical-damage coverage for loss other than collision (fire, theft, glass, weather)."
     tell_apart: "Other-than-collision; collision is X_COLLISION; named-peril is AU_SPECIFIED_CAUSES_OF_LOSS."
@@ -45,6 +46,7 @@ shared:
     - motorcycle
     - recreational_vehicle
     - ocean_marine
+    - boppr
   X_CYBER:
     meaning: "Coverage for loss, liability, or response costs arising from a cyber incident or data breach."
     tell_apart: "The shared high-level cyber grant; the line-specific split (first-party vs liability) is `*_CYBER_FIRST_PARTY` / `*_CYBER_LIABILITY`."
@@ -59,6 +61,7 @@ shared:
     - homeowners
     - bopgl
     - boppr
+    - gl
   X_EQUIPMENT_BREAKDOWN:
     meaning: "Coverage for sudden mechanical or electrical breakdown of equipment (boiler & machinery)."
     tell_apart: ""
@@ -113,6 +116,7 @@ shared:
     used_by:
     - homeowners
     - dwelling_fire
+    - builders_risk
   X_MED_PAY:
     meaning: "Pays medical expenses for third parties injured on the insured's premises or by its operations, regardless of fault."
     tell_apart: "No-fault med-pay to others; fault-based bodily-injury liability is the line's main liability code."
@@ -149,6 +153,7 @@ shared:
     - gl
     - bopgl
     - boppr
+    - builders_risk
   X_ORDINANCE_LAW:
     meaning: "Added cost from enforcement of building codes after a covered loss (demolition, increased cost of construction)."
     tell_apart: ""
@@ -161,6 +166,7 @@ shared:
     used_by:
     - homeowners
     - boppr
+    - dwelling_fire
   X_PERSONAL_LIABILITY:
     # AI-drafted 2026-12-02 when gl 3.5.0 started using it (pending a coverage expert's review).
     meaning: "Liability for bodily injury or property damage to others for which the insured is legally responsible, printed as personal liability (often Coverage E or L)."
@@ -343,6 +349,7 @@ shared:
     - gl
     - bopgl
     - boppr
+    - auto
   X_ADDITIONAL_INSURED:
     meaning: "Extends the policy to cover another party as an additional insured."
     tell_apart: "The generic additional-insured grant; the specific ones (vendors, owner of leased land, blanket-by-contract) are the line's own `*_ADDITIONAL_INSURED_*` codes."
@@ -373,6 +380,7 @@ shared:
     - Primary and Noncontributory - Other Insurance Condition
     used_by:
     - gl
+    - boppr
   X_WAIVER_OF_SUBROGATION:
     meaning: "The insurer gives up its right to recover from a third party the insured has agreed not to pursue."
     tell_apart: ""
@@ -395,6 +403,53 @@ shared:
     - Certified Terrorism Loss
     used_by:
     - gl
+    - dwelling_fire
+  X_PRODUCTS_COMPLETED_OPS:
+    meaning: Products-completed operations (business liability).
+    tell_apart: ''
+    shown_today: Products-completed operations (business liability)
+    printed_as:
+    - PRODUCTS-COMPLETED OPERATIONS
+    used_by:
+    - bopgl
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  X_LIQUOR_LIABILITY:
+    meaning: Liquor liability.
+    tell_apart: ''
+    shown_today: Liquor liability
+    printed_as:
+    - Liquor Liability
+    used_by:
+    - boppr
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  X_PRODUCTS_COMPLETED_OPS:
+    meaning: Products-completed operations (business liability).
+    tell_apart: ''
+    shown_today: Products-completed operations (business liability)
+    printed_as:
+    - Products and Completed Operations
+    used_by:
+    - dwelling_fire
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  X_PRODUCTS_COMPLETED_OPS:
+    meaning: Products-completed operations (business liability).
+    tell_apart: ''
+    shown_today: Products-completed operations (business liability)
+    printed_as:
+    - Products/Completed Operations
+    used_by:
+    - gl
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  X_DAMAGE_TO_PREMISES_RENTED:
+    meaning: Damage to premises rented to you / fire legal liability.
+    tell_apart: ''
+    shown_today: Damage to premises rented to you / fire legal liability
+    printed_as:
+    - Damage to Premises Rented to You
+    used_by:
+    - pl
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+
 homeowners:
   HO_ADDITIONAL_INSURED:
     meaning: ''
@@ -663,6 +718,30 @@ homeowners:
     shown_today: Workers' Compensation Residence Employee
     printed_as:
     - Workers' Compensation Residence Employee
+  HO_FARMERS_PERSONAL_LIABILITY:
+    meaning: Personal liability for the household's farming activities, added to the homeowners policy.
+    tell_apart: ''
+    shown_today: Farmers personal liability
+    printed_as:
+    - FARMERS PERSONAL LIABILITY
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  HO_JEWELRY_FURS:
+    meaning: Coverage, or a special limit, for jewelry and furs.
+    tell_apart: ''
+    shown_today: Jewelry and furs
+    printed_as:
+    - Jewelry and Furs
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  HO_SECONDARY_HOME_LIMITATION:
+    meaning: An endorsement that limits coverage when the home is a secondary or seasonal residence.
+    tell_apart: ''
+    shown_today: Secondary / seasonal home coverage limitation
+    printed_as:
+    - MM HO 5050 09 19 Secondary Homeowner Coverage Limitation Endorsement
+    - Seasonal/Secondary
+    - Secondary/Seasonal Homeowners Coverage Limitation Endorsem
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+
 dwelling_fire:
   DF_COV_A:
     meaning: "Coverage A: the dwelling (residence) structure."
@@ -861,6 +940,90 @@ dwelling_fire:
     shown_today: Higher Limits - Water Damage Coverage
     printed_as:
     - Higher Limits - Water Damage Coverage
+  DF_BROAD_FORM_MIN_PREM_ADJUSTMENT:
+    meaning: A premium adjustment that brings the broad-form charge up to its minimum premium; a premium item, not a limit.
+    tell_apart: ''
+    shown_today: Broad form minimum premium adjustment
+    printed_as:
+    - Broad Form Min Prem Adjustment
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_CANINE_LIABILITY:
+    meaning: The liability limit for injury or damage caused by the insured's dog.
+    tell_apart: ''
+    shown_today: Canine liability
+    printed_as:
+    - Canine Liability Limit
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_DEBRIS_REMOVAL_EXTENSION:
+    meaning: Extra coverage for the cost of removing debris after a covered loss.
+    tell_apart: ''
+    shown_today: Debris removal extension
+    printed_as:
+    - ML-366 Debris Removal Extensions
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_HAZARDOUS_CONDITIONS_OCCUPANCY:
+    meaning: A rating item (surcharge) for hazardous conditions or the occupancy of the dwelling.
+    tell_apart: ''
+    shown_today: Hazardous conditions - occupancy
+    printed_as:
+    - Hazardous Conditions - Occupancy
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_LEAD_EXCLUSION:
+    meaning: An endorsement that excludes loss or injury caused by lead, such as lead paint.
+    tell_apart: ''
+    shown_today: Lead exclusion
+    printed_as:
+    - FL-59 0697-Lead Exclusion
+    - ML-59 - Lead Exclusion
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_PM_ERRORS_OMISSIONS:
+    meaning: Liability for errors and omissions in managing the rented property.
+    tell_apart: ''
+    shown_today: Property management errors and omissions
+    printed_as:
+    - Property Management Errors & Omissions
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_PROTECTIVE_DEVICE_CREDIT:
+    meaning: A premium credit for protective devices such as a burglar alarm or fire protection system.
+    tell_apart: ''
+    shown_today: Protective devices credit
+    printed_as:
+    - ALARM SYSTEM
+    - ML-216 - Protective Devices
+    - ML-216 Premises Alarm or Fire Protection System
+    - Premises Alarm
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_RELATED_STRUCTURE_EXCLUSION:
+    meaning: An endorsement that excludes related private structures, such as a detached garage, from coverage.
+    tell_apart: ''
+    shown_today: Related private structure exclusion
+    printed_as:
+    - ML-56 - Related Private Structure Exclusion
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_TENANT_PROTECTOR_CONTENTS:
+    meaning: The tenant protector plan's coverage for the tenant's own belongings.
+    tell_apart: ''
+    shown_today: Tenant protector plan - tenant contents
+    printed_as:
+    - Tenant Protector Plan – Tenant Contents
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_TENANT_PROTECTOR_LIABILITY:
+    meaning: The tenant protector plan's limit of liability.
+    tell_apart: ''
+    shown_today: Tenant protector plan - limit of liability
+    printed_as:
+    - Tenant Protector Plan – Limit of Liability
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+  DF_TRAMPOLINE_EXCLUSION:
+    meaning: An endorsement that excludes injury or damage caused by a trampoline.
+    tell_apart: ''
+    shown_today: Trampoline exclusion
+    printed_as:
+    - FL-52A 1298-Trampoline Exclusion
+    - FL-52A Trampoline Exclusion
+    - Trampoline Exclusion
+    note: Added 2026-12-10 from the cycle-3 answer keys (decision Akshay); meaning AI-drafted, pending a coverage expert's check.
+
 personal_auto:
   PA_ADDITIONAL_DEATH_BENEFITS:
     meaning: ''
@@ -2079,6 +2242,7 @@ gl:
     - Voluntary Loss Coverage
     - Voluntary Loss Coverage Per Loss Limit
     - Voluntary Loss Aggregate Limit
+
 bopgl:
   BOPGL_ACCOUNTS_RECEIVABLE:
     meaning: "Coverage for sums owed to the insured when receivable records are damaged or destroyed."
@@ -4408,3 +4572,61 @@ health:
     meaning: "Optional benefit covering off-duty (non-occupational) accidents."
     tell_apart: ""
     shown_today: "Off-duty accident benefit (optional)"
+
+builders_risk:
+  DF_COV_A:
+    meaning: 'Coverage A: the dwelling (residence) structure.'
+    tell_apart: The dwelling; other structures are DF_COV_B; contents are DF_COV_C.
+    shown_today: Coverage A - Dwelling / Residence
+    printed_as:
+    - Coverage A - Maximum Amount of Insurance
+    note: Copied from dwelling_fire on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  DF_COV_B:
+    meaning: 'Coverage B: other private structures on the premises (detached garage, shed, fence).'
+    tell_apart: ''
+    shown_today: Coverage B - Other / Related Private Structures
+    printed_as:
+    - Coverage B - Other Structures
+    note: Copied from dwelling_fire on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  DF_COV_C:
+    meaning: 'Coverage C: the insured''s personal property.'
+    tell_apart: ''
+    shown_today: Coverage C - Personal Property
+    printed_as:
+    - Coverage C - Personal Property of Insured Only
+    note: Copied from dwelling_fire on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  DF_MOLD:
+    meaning: A limited amount of coverage for mold that results from a covered loss.
+    tell_apart: ''
+    shown_today: Limited mold coverage
+    printed_as:
+    - Limit for Mold when it is related to an Insured Loss
+    note: Copied from dwelling_fire on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  GL_BI_PD:
+    meaning: 'Coverage A: pays damages the insured is legally liable to pay for third-party bodily injury or property damage caused by a covered occurrence.'
+    tell_apart: Coverage A (BI/PD); Coverage B personal & advertising injury is GL_PERSONAL_ADVERTISING_INJURY.
+    shown_today: 'Coverage A - Bodily injury and property damage liability (its limits: Each Occurrence Limit, General Aggregate Limit)'
+    printed_as:
+    - EACH OCCURRENCE LIMIT
+    note: Copied from gl on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  GL_DAMAGE_TO_PREMISES_RENTED:
+    meaning: Liability for fire (sometimes other perils) damage to premises the insured rents or temporarily occupies.
+    tell_apart: Fire/rented-premises specific; a tenant's broader liability for the rented premises is GL_TENANTS_LEGAL_LIABILITY.
+    shown_today: Damage to premises rented to you, or fire legal liability (Damage To Premises Rented To You Limit, Fire Damage Limit)
+    printed_as:
+    - FIRE LEGAL LIABILITY LIMIT
+    note: Copied from gl on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  GL_PERSONAL_ADVERTISING_INJURY:
+    meaning: 'Coverage B: liability for offenses such as libel, slander, false arrest, wrongful eviction, and advertising infringement.'
+    tell_apart: Coverage B; the BI/PD Coverage A is GL_BI_PD.
+    shown_today: Coverage B - Personal and advertising injury liability (Personal and Advertising Injury Limit)
+    printed_as:
+    - PERSONAL & ADVERTISING INJURY LIMIT
+    note: Copied from gl on 2026-12-10 (cycle-3 answer keys, decision Akshay).
+  GL_PRODUCTS_COMPLETED_OPS:
+    meaning: The separate aggregate limit for BI/PD arising from the insured's products or completed work, away from its premises.
+    tell_apart: A Coverage-A aggregate tracked apart from the General Aggregate.
+    shown_today: Products-completed operations (Products-Completed Operations Aggregate Limit)
+    printed_as:
+    - PRODUCTS/COMPLETED OPERATIONS AGGREGATE LIMIT
+    note: Copied from gl on 2026-12-10 (cycle-3 answer keys, decision Akshay).

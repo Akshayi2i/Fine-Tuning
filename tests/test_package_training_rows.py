@@ -176,6 +176,7 @@ def test_a_delivered_no_schema_or_package_folder_reads_as_its_line():
     assert delivery_line("CPL") == "comprehensive_personal_liability"
     assert delivery_line("life") == "life" and delivery_line("other") == "other"
     assert delivery_line("cgl") == "gl" and delivery_line("motorcyle") == "motorcycle"
+    assert delivery_line("D-FIRE") == delivery_line("dfire") == "dwelling_fire"   # the cycle-3 spec files
 
 
 def test_bundling_finds_a_packages_part_golds_and_map(tmp_path):
@@ -259,16 +260,17 @@ def test_a_package_in_the_corpus_keeps_one_row_per_read_and_epoch_and_sorts_stab
 
 
 def test_a_no_schema_line_is_told_its_line_and_a_line_with_a_schema_is_not():
-    document = SourceDocument(source_id="mh_1", doc_type="policy", golden_label=common_gold(),
+    document = SourceDocument(source_id="cpl_1", doc_type="policy", golden_label=common_gold(),
                               ocr_pages=list(TEXTS[:2]),
-                              image_paths=[f"processed/default/policy/mh_1/page_{p}.png" for p in (1, 2)],
-                              lob="mobile_home", tenant_id="default")
+                              image_paths=[f"processed/default/policy/cpl_1/page_{p}.png" for p in (1, 2)],
+                              lob="cpl", tenant_id="default")
     rows = _rows(document)
     assert rows and all(row["read"] == "line_named" for row in rows)
-    assert {_hint_of(row) for row in rows} == {render_hint("line_named", line="mobile_homeowners")}
+    assert {_hint_of(row) for row in rows} == {render_hint("line_named", line="comprehensive_personal_liability")}
     assert R.line_named_hint("commercial_package") is None and R.line_named_hint("gl") is None
+    assert R.line_named_hint("mobile_homeowners") is None     # the homeowners file, a line of its own (2026-12-10)
     assert R.line_named_hint(["life", "gl"]) is None and R.line_named_hint(None) is None
-    for line in ("mobile_homeowners", "comprehensive_personal_liability", "life", "other"):
+    for line in ("comprehensive_personal_liability", "life", "other"):
         assert R.line_named_hint(line) == render_hint("line_named", line=line)
     gl = SourceDocument(source_id="gl_1", doc_type="policy", golden_label=PART_GOLDS["gl"],
                         ocr_pages=list(TEXTS[2:4]),
@@ -391,12 +393,12 @@ def test_a_common_read_s_prompts_are_byte_identical_to_serving_s():
 
 
 def test_a_line_named_read_s_prompts_are_byte_identical_to_serving_s():
-    document = SourceDocument(source_id="mh_1", doc_type="policy", golden_label=common_gold(),
+    document = SourceDocument(source_id="cpl_1", doc_type="policy", golden_label=common_gold(),
                               ocr_pages=list(TEXTS[:2]),
-                              image_paths=[f"processed/default/policy/mh_1/page_{p}.png" for p in (1, 2)],
-                              lob="mobile_homeowners", tenant_id="default")
+                              image_paths=[f"processed/default/policy/cpl_1/page_{p}.png" for p in (1, 2)],
+                              lob="comprehensive_personal_liability", tenant_id="default")
     rows = _rows(document)
-    sent = _serve(rows, document, lob="mobile_homeowners", hint=render_hint("line_named", line="mobile_homeowners"),
+    sent = _serve(rows, document, lob="comprehensive_personal_liability", hint=render_hint("line_named", line="comprehensive_personal_liability"),
                   read_pages=None)
     _assert_identical(sent, rows)
 
@@ -417,18 +419,18 @@ def test_image_only_part_rows_match_serving_too():
 def test_the_adapter_view_trains_package_and_no_schema_rows_under_their_lines():
     from training.corpus_view import _filter_rows, _line_of, examples_by_line
 
-    mobile = SourceDocument(source_id="mh_1", doc_type="policy", golden_label=common_gold(), ocr_pages=list(TEXTS[:2]),
-                            image_paths=[f"processed/default/policy/mh_1/page_{p}.png" for p in (1, 2)],
-                            lob="mobile_homeowners", tenant_id="default")
+    mobile = SourceDocument(source_id="cpl_1", doc_type="policy", golden_label=common_gold(), ocr_pages=list(TEXTS[:2]),
+                            image_paths=[f"processed/default/policy/cpl_1/page_{p}.png" for p in (1, 2)],
+                            lob="comprehensive_personal_liability", tenant_id="default")
     rows = _rows() + _rows(mobile)
     text = "\n".join(json.dumps(row) for row in rows)
     kept, dropped = _filter_rows(text)
     assert dropped == 0 and len(kept) == len(rows)
     lines = {row["read"]: _line_of(row) for _, row in kept}
     assert lines == {"package_common": "commercial_package", "package_part:gl": "gl",
-                     "package_part:property": "property", "line_named": "mobile_homeowners"}
+                     "package_part:property": "property", "line_named": "comprehensive_personal_liability"}
     counts = examples_by_line([row for _, row in kept])
-    assert set(counts) == {"commercial_package", "gl", "property", "mobile_homeowners"}
+    assert set(counts) == {"commercial_package", "gl", "property", "comprehensive_personal_liability"}
     assert counts["gl"]["documents"] == counts["commercial_package"]["documents"] == 1
     # A package row that names no line of its own still drops, as before.
     assert _filter_rows(json.dumps({"doc_type": "policy", "lob": ["gl", "property"]}))[1] == 1

@@ -6,7 +6,7 @@
   "fideon:lob": "bopgl",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "property_pkg",
-  "fideon:schema_version": "2.7.0",
+  "fideon:schema_version": "2.8.0",
   "fideon:common_model_version": "1.7.0",
   "fideon:status": "SPEC_21 Phase 2 schema (10 October 2026), built from 8 native seed documents of 2 carriers; replaces the pre-SPEC_21 bopgl.json (_common-shaped). Draft for the project owner's approval; the seed golds drafted against it are DRAFT, pending reviewer sign-off. 2.1.0 (23 October 2026, additive, DECISIONS row 114/115): composes common model 1.4.0; adds Section I coverage codes that businessowners declarations print and the line lacked (collapse, glass expense, lease assessment, theft damage to building, spoilage, utility services, water damage, the two percentage increases), cross-copies printed row names between bopgl and boppr, and four field captions. No path, code or alias is removed or renamed, so the 2.0.0 golds, varmaps and readers keep working; each seed's review stamp is for the seed reviewer to renew. 2.2.0 (25 October 2026, additive, G1/bop folder): coverage-code names printed by the Utica First Businessowners Special Policy (with its Maximizer package endorsement) and the NYCM BP 00 03 declarations become aliases of the existing codes, ten concepts no code covered get a code on both lines, bopgl gets the counterparts of fifteen boppr codes, and distinctive field captions are added. No path, code or alias is removed or renamed, so the 2.1.0 golds, varmaps and readers keep working. 2.3.0 (26 October 2026, additive): coverage-code names and codes for the coverage rows printed by the G1 scanned and hybrid seed documents (change request approved by the project owner). No path, code or alias is removed or renamed. 2.4.0 (26 October 2026, additive): aliases and twelve codes for rows printed by the Leatherstocking, Madison Mutual, Utica First, NYCM and CNA registry entries. No path, code or alias is removed or renamed. 2.5.0 (27 October 2026, additive, commercial-line template audit): six new codes with boppr counterparts (BOPGL_CONTRACTORS_INSTALLATION, BOPGL_CONTRACTORS_TOOLS_UNSCHEDULED, BOPGL_COMPUTER_FRAUD, BOPGL_EPL_FIDUCIARY, BOPGL_ERISA_COMPLIANCE, BOPGL_MONEY_SECURITIES_OFF_PREMISES); aliases `General Aggregate` (BOPGL_LIABILITY), `Sewer or Drain Back Up`, `Business Income for Interruption of Practice`, `Enhanced Replacement Cost`, the two `Motel Guests Property Liability Coverage (...)` rows and `Money And Securities (Inside Premises)`; the alias `Money and Securities - Off Premise` MOVED from BOPGL_MONEY_SECURITIES to the new BOPGL_MONEY_SECURITIES_OFF_PREMISES (a name two codes claim is read by neither); the block `rating_exposures` is adopted (CNA rating worksheet, Leatherstocking rating information). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.6.0 (29 November 2026, additive, source data Final and UAT I&K Final businessowners documents): printed names become aliases of existing codes (Hartford Spectrum liability limits, Leatherstocking, Madison Mutual, Merchants, Travelers and CNA rows), six counterparts of boppr codes, three cyber endorsement sublimit codes and the shared X_TERRORISM code are added, field captions are added, and the blocks countersignature and claims_made_terms are adopted (Hartford and Merchants employment practices and cyber retroactive dates; countersigned declarations). Nothing is removed or renamed. 2.7.0 (29 November 2026, additive, corpus audit second pass on top of 2.6.0): new codes BOPGL_TENANT_MOVE_BACK, BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY, BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY, BOPGL_AWNINGS, BOPGL_BI_CLOUD_SERVICE_INTERRUPTION, BOPGL_BI_ELECTRONIC_VANDALISM, BOPGL_TELEPHONE_FRAUD (Nor-Guard apartment buildings coverage rows; Hartford Property Coverages Added), with boppr counterparts, and the counterpart key BOPGL_BPP_ENHANCEMENT -> BOPPR_BPP_ENHANCEMENT; three aliases on BOPGL_SPOILAGE, BOPGL_SUMP_BACKUP and BOPGL_THEFT_DAMAGE_BUILDING. Composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
@@ -196,7 +196,15 @@
     "X_HIRED_NONOWNED_AUTO",
     "X_MED_PAY",
     "X_TERRORISM",
-    "X_WAIVER_OF_SUBROGATION",    "BOPGL_TENANT_MOVE_BACK",    "BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY",    "BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY",    "BOPGL_AWNINGS",    "BOPGL_BI_CLOUD_SERVICE_INTERRUPTION",    "BOPGL_BI_ELECTRONIC_VANDALISM",    "BOPGL_TELEPHONE_FRAUD"
+    "X_WAIVER_OF_SUBROGATION",
+    "BOPGL_TENANT_MOVE_BACK",
+    "BOPGL_TENANTS_PROPERTY_LEGAL_LIABILITY",
+    "BOPGL_LOCKOUT_SALE_REMOVAL_LIABILITY",
+    "BOPGL_AWNINGS",
+    "BOPGL_BI_CLOUD_SERVICE_INTERRUPTION",
+    "BOPGL_BI_ELECTRONIC_VANDALISM",
+    "BOPGL_TELEPHONE_FRAUD",
+    "X_PRODUCTS_COMPLETED_OPS"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

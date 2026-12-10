@@ -1,5 +1,26 @@
 # Changelog - dwelling_fire canonical schema
 
+
+## 1.4.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed.
+
+- **Codes listed (14):**
+  - `DF_BROAD_FORM_MIN_PREM_ADJUSTMENT` (new code) - printed as `Broad Form Min Prem Adjustment`; 2 policies.
+  - `DF_CANINE_LIABILITY` (new code) - printed as `Canine Liability Limit`; 2 policies.
+  - `DF_DEBRIS_REMOVAL_EXTENSION` (new code) - printed as `ML-366 Debris Removal Extensions`; 2 policies.
+  - `DF_HAZARDOUS_CONDITIONS_OCCUPANCY` (new code) - printed as `Hazardous Conditions - Occupancy`; 9 policies.
+  - `DF_LEAD_EXCLUSION` (new code) - printed as `FL-59 0697-Lead Exclusion`, `ML-59 - Lead Exclusion`; 15 policies.
+  - `DF_PM_ERRORS_OMISSIONS` (new code) - printed as `Property Management Errors & Omissions`; 2 policies.
+  - `DF_PROTECTIVE_DEVICE_CREDIT` (new code) - printed as `ALARM SYSTEM`, `ML-216 - Protective Devices`, `ML-216 Premises Alarm or Fire Protection System`, `Premises Alarm`; 12 policies.
+  - `DF_RELATED_STRUCTURE_EXCLUSION` (new code) - printed as `ML-56 - Related Private Structure Exclusion`; 1 policy.
+  - `DF_TENANT_PROTECTOR_CONTENTS` (new code) - printed as `Tenant Protector Plan – Tenant Contents`; 2 policies.
+  - `DF_TENANT_PROTECTOR_LIABILITY` (new code) - printed as `Tenant Protector Plan – Limit of Liability`; 2 policies.
+  - `DF_TRAMPOLINE_EXCLUSION` (new code) - printed as `FL-52A 1298-Trampoline Exclusion`, `FL-52A Trampoline Exclusion`, `Trampoline Exclusion`; 8 policies.
+  - `X_ORDINANCE_LAW` (shared code listed) - printed as `Ordinance Law - Coverage A`, `Ordinance Law - Coverage B`, `Ordinance Law - Coverage C`; 2 policies.
+  - `X_PRODUCTS_COMPLETED_OPS` (shared code listed) - printed as `Products and Completed Operations`; 2 policies.
+  - `X_TERRORISM` (shared code listed) - printed as `CERTIFIED TERRORISM LOSS`, `Terrorism & Political Violence Coverage`; 4 policies.
+
 ## 1.3.0 - 29 November 2026 (additive; corpus audit, second pass on top of 1.6.0)
 
 Second pass of the corpus audit (UAT I&K, 24K GOLD, Source_Data Sorted), applied on top of 1.2.0. Each item was checked against 1.2.0 first; only true gaps are added. Nothing is removed, renamed, retyped or made required.

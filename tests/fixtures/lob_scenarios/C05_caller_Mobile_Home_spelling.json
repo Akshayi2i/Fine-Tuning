@@ -2,7 +2,7 @@
  "id": "C05_caller_Mobile_Home_spelling",
  "category": "caller",
  "situation": "Caller sends lob='Mobile_Home' (mixed case, other spelling) on a manufactured home policy.",
- "why": "Mobile_Home is mobile_homeowners: no schema of its own, so _fallback with the line_named hint; no caller flag.",
+ "why": "Mobile_Home is mobile_homeowners: since 2026-12-10 it reads the homeowners file as a line of its own (common.schemas.SHARED_SCHEMA_LINES), so no line_named hint; no caller flag.",
  "pages": [
   "Prairie Manufactured Housing Insurance Company\nPolicy Number: MH 0041872\nPolicy Period: From 01/01/2026 To 01/01/2027 12:01 A.M. Standard Time\nNamed Insured: Carla Jenkins\n# MANUFACTURED HOME POLICY DECLARATIONS\nLocation: Lot 14, Shady Acres Park, Amarillo, TX 79118\nManufactured Home: Year 2004  Make Clayton  Serial Number CLH020123TXAB  Width 16 ft  Length 76 ft\nTie-downs: Yes   Skirting: Vinyl\n<table><tr><td>Coverage A - Dwelling</td><td>$64,000</td></tr><tr><td>Coverage C - Personal Property</td><td>$25,000</td></tr><tr><td>Coverage E - Personal Liability</td><td>$100,000</td></tr></table>\nForm MH 00 03 06 17",
   "# DISCLOSURE PURSUANT TO TERRORISM RISK INSURANCE ACT\nYou are hereby notified that under the Terrorism Risk Insurance Act, as amended, you have a right to purchase insurance coverage for losses resulting from acts of terrorism. The United States Government will pay a share of insured losses.\nReference 1001. Page intentionally kept for your records."
@@ -28,8 +28,7 @@
     "lob:caller_disagrees"
    ]
   },
-  "schema_key": "policy",
-  "line_named_hint": "mobile_homeowners",
+  "schema_key": "policy:mobile_homeowners",
   "model_not_called": true
  }
 }

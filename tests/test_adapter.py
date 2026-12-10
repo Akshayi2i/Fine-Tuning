@@ -190,14 +190,20 @@ def test_enum_and_schema_spellings_are_one_line():
 
 
 def test_the_known_lines_are_the_canonical_policy_schemas_on_disk():
-    from common.schemas import _CANONICAL_NOT_REGISTERED, CANONICAL_DIR, LOB_SCHEMA_ALIASES
-
     # classic_auto.json is on disk but read as personal auto, so it is no line;
     # statutory_disability.json likewise, read as health (fix A1, 2026-12-04).
+    from common.schemas import (
+        _CANONICAL_NOT_REGISTERED,
+        CANONICAL_DIR,
+        LOB_SCHEMA_ALIASES,
+        SHARED_SCHEMA_LINES,
+    )
+
     on_disk = {p.stem for p in CANONICAL_DIR.glob("*.json")
                if not p.stem.startswith("_") and p.stem not in _CANONICAL_NOT_REGISTERED
                and p.stem not in LOB_SCHEMA_ALIASES}
-    assert known_lines() == on_disk
+    # mobile_homeowners reads homeowners.json as a line of its own (2026-12-10).
+    assert known_lines() == on_disk | set(SHARED_SCHEMA_LINES)
     assert "classic_auto" not in known_lines()
     assert "statutory_disability" not in known_lines()
 

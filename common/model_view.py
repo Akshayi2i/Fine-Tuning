@@ -217,8 +217,10 @@ def code_meaning(code: str, lob: str | None) -> str | None:
     shared one, field by field - with its ``tell_apart`` after it; None while the
     meaning is empty. A line entry that gives only ``tell_apart`` still takes the
     shared meaning (review P2)."""
+    from common.schemas import SHARED_SCHEMA_LINES
+
     meanings = coverage_code_meanings()
-    line = _code_entry(meanings, lob, code)
+    line = _code_entry(meanings, SHARED_SCHEMA_LINES.get(lob, lob) if lob else lob, code)
     shared = _code_entry(meanings, "shared", code)
     meaning = str(line.get("meaning") or shared.get("meaning") or "").strip()
     if not meaning:
@@ -284,9 +286,9 @@ def _part_line(lob: str) -> dict[str, Any]:
     gold of those lines was refused at training, and a package's common read
     named no part the merge could find. It is held to the real line names
     instead, each as training and scoring spell it (``common.lob.schema_line``)."""
-    from common.schemas import CANONICAL_FALLBACK
+    from common.schemas import CANONICAL_FALLBACK, MULTI_PART_LINES
 
-    if lob != CANONICAL_FALLBACK:
+    if lob != CANONICAL_FALLBACK and lob not in MULTI_PART_LINES:
         return {"const": lob, "description": "Line of business of the part."}
     from common.lob import adapter_lines
 

@@ -735,7 +735,7 @@ def test_a_canonical_schema_version_comes_from_fideon_source():
     `fideon:source`. A common-model overlay's is the pair: its own and the common
     model's, written onto the bundle. General liability and the fallback are
     overlays since common model 1.1.0; property and the other commercial lines
-    since common model 1.4.0. Versions as released with common model 1.7.0 (2026-12-02).
+    since common model 1.4.0. Versions as released with common model 1.7.0 (2026-12-02), homeowners 1.5.0 and gl 3.6.0 with the cycle-3 codes (2026-12-10).
 
     `schema_version` is called for every registered schema when a corpus manifest
     is written, so reading the wrong path fails the whole build.
@@ -744,8 +744,8 @@ def test_a_canonical_schema_version_comes_from_fideon_source():
 
     assert schema_version("policy", None, ["equipment_breakdown"]) == "1.5.0"
     assert schema_version("policy", None, ["management_liability"]) == "3.1.0"
-    assert schema_version("policy", None, ["homeowners"]) == f"1.4.0+common.{COMMON_VERSION}"
-    assert schema_version("policy", None, ["gl"]) == f"3.5.0+common.{COMMON_VERSION}"
+    assert schema_version("policy", None, ["homeowners"]) == f"1.5.0+common.{COMMON_VERSION}"
+    assert schema_version("policy", None, ["gl"]) == f"3.6.0+common.{COMMON_VERSION}"
     assert schema_version("policy", None, ["property"]) == f"2.3.0+common.{COMMON_VERSION}"
     assert schema_version("policy") == f"1.7.0+common.{COMMON_VERSION}"
     # A line with no file of its own reads the fallback's.
@@ -866,9 +866,9 @@ def test_the_corpus_drift_check_reads_the_key_the_manifest_writes():
     from inference_core.input_builder import InputBuilderError, build_messages
 
     built = build_messages("policy", ["p1.png"], ["text"], "ocr_plus_image", lob="homeowners")
-    assert built.schema_version == f"1.4.0+common.{COMMON_VERSION}"
+    assert built.schema_version == f"1.5.0+common.{COMMON_VERSION}"
 
-    built.assert_matches_corpus({"schema_versions": {"policy:homeowners": f"1.4.0+common.{COMMON_VERSION}"}})
+    built.assert_matches_corpus({"schema_versions": {"policy:homeowners": f"1.5.0+common.{COMMON_VERSION}"}})
     with pytest.raises(InputBuilderError, match="drift"):
         built.assert_matches_corpus({"schema_versions": {"policy:homeowners": "0.0.1"}})
     # A pin for a different line says nothing about this row.

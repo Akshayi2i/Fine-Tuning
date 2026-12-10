@@ -14,7 +14,7 @@
 # (Spinnakar landlord binder, printed Excluded), DF_MOLD (Fortegra); printed-name aliases from Spinnakar and USLI
 # (Spinnakar `Service Line Coverage` is an alias of DF_UNDERGROUND_UTILITY_LINE). Common model 1.7.0.
 lob: dwelling_fire
-schema_version: 1.3.0
+schema_version: 1.4.0
 common_model_version: 1.7.0
 code_prefix: DF_
 codes:
@@ -335,9 +335,129 @@ codes:
   - sublimit
   shared: true
   carriers: 1
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: DF_BROAD_FORM_MIN_PREM_ADJUSTMENT
+  name: Broad form minimum premium adjustment
+  aliases:
+  - Broad Form Min Prem Adjustment
+  default_limit_types: []
+  carriers: 1
+- code: DF_CANINE_LIABILITY
+  name: Canine liability
+  aliases:
+  - Canine Liability Limit
+  default_limit_types: []
+  carriers: 1
+- code: DF_DEBRIS_REMOVAL_EXTENSION
+  name: Debris removal extension
+  aliases:
+  - ML-366 Debris Removal Extensions
+  default_limit_types: []
+  carriers: 1
+- code: DF_HAZARDOUS_CONDITIONS_OCCUPANCY
+  name: Hazardous conditions - occupancy
+  aliases:
+  - Hazardous Conditions - Occupancy
+  default_limit_types: []
+  carriers: 1
+- code: DF_LEAD_EXCLUSION
+  name: Lead exclusion
+  aliases:
+  - FL-59 0697-Lead Exclusion
+  - ML-59 - Lead Exclusion
+  default_limit_types: []
+  carriers: 2
+- code: DF_PM_ERRORS_OMISSIONS
+  name: Property management errors and omissions
+  aliases:
+  - Property Management Errors & Omissions
+  default_limit_types: []
+  carriers: 1
+- code: DF_PROTECTIVE_DEVICE_CREDIT
+  name: Protective devices credit
+  aliases:
+  - ALARM SYSTEM
+  - ML-216 - Protective Devices
+  - ML-216 Premises Alarm or Fire Protection System
+  - Premises Alarm
+  default_limit_types: []
+  carriers: 3
+- code: DF_RELATED_STRUCTURE_EXCLUSION
+  name: Related private structure exclusion
+  aliases:
+  - ML-56 - Related Private Structure Exclusion
+  default_limit_types: []
+  carriers: 1
+- code: DF_TENANT_PROTECTOR_CONTENTS
+  name: Tenant protector plan - tenant contents
+  aliases:
+  - Tenant Protector Plan – Tenant Contents
+  default_limit_types: []
+  carriers: 1
+- code: DF_TENANT_PROTECTOR_LIABILITY
+  name: Tenant protector plan - limit of liability
+  aliases:
+  - Tenant Protector Plan – Limit of Liability
+  default_limit_types: []
+  carriers: 1
+- code: DF_TRAMPOLINE_EXCLUSION
+  name: Trampoline exclusion
+  aliases:
+  - FL-52A 1298-Trampoline Exclusion
+  - FL-52A Trampoline Exclusion
+  - Trampoline Exclusion
+  default_limit_types: []
+  carriers: 3
+- code: X_ORDINANCE_LAW
+  name: Ordinance or law (increased cost of construction)
+  aliases:
+  - Increased Costs - Ordinance Or Law
+  - Ordinance and Law Coverage
+  - Building Ordinance or Law Coverage
+  - Increased Cost of Construction
+  - Increased Cost - Ordinance or Law
+  - Ordinance or Law - Demolition Cost, Increased Cost of Construction
+  - ORDINANCE OR LAW COVERAGE - NEW YORK
+  - ORDINANCE OR LAW COVERAGE
+  - Ordinance Law - Coverage A
+  - Ordinance Law - Coverage B
+  - Ordinance Law - Coverage C
+  default_limit_types:
+  - per_occurrence
+  carriers: 1
+  shared: true
+- code: X_PRODUCTS_COMPLETED_OPS
+  name: Products-completed operations (business liability)
+  aliases:
+  - Products-Completed Operations
+  - Cov. N - Products/Completed Operations
+  - Coverage N - Products/Completed Operations
+  - Products and Completed Operations
+  - PRODUCTS-COMPLETED OPERATIONS
+  default_limit_types:
+  - products_completed_ops_aggregate
+  carriers: 1
+  shared: true
+- code: X_TERRORISM
+  name: Terrorism (TRIA)
+  aliases:
+  - Terrorism Premium
+  - Terrorism Premium (Certified Acts)
+  - Terrorism Risk Insurance Act Premium
+  - Includes Terrorism Risk Insurance Act Premium Of
+  - Terrorism Coverage
+  - CERTIFIED TERRORISM LOSS
+  - Terrorism & Political Violence Coverage
+  default_limit_types:
+  - other
+  carriers: 2
+  shared: true
 shared_codes_used:
 - X_ADDITIONAL_INSURED
 - X_EQUIPMENT_BREAKDOWN
 - X_LOSS_OF_USE
 - X_MED_PAY
+- X_ORDINANCE_LAW
+- X_PRODUCTS_COMPLETED_OPS
+- X_TERRORISM
 - X_WATER_BACKUP

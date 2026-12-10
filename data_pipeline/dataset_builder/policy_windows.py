@@ -580,13 +580,13 @@ def with_own_part(label: dict[str, Any], lob: str | list[str] | None) -> dict[st
     rewritten; ``label`` itself otherwise.
     """
     from common.lob import schema_line
-    from common.schemas import line_of_key, schema_key
+    from common.schemas import MULTI_PART_LINES, line_of_key, schema_key
 
     parts = label.get("lob_parts")
     if not isinstance(parts, list) or not parts:
         return label
     line = line_of_key(schema_key("policy", None, lob))
-    if line is None:
+    if line is None or line in MULTI_PART_LINES:
         # The fallback: a package policy lists every one of its lines, each
         # written in the spelling the model view holds it to
         # (common.canonical._parts_as_line); one it cannot write is refused by

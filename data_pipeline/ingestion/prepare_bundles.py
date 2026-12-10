@@ -186,6 +186,8 @@ DELIVERY_SPELLINGS = {
     "motorcyle": "motorcycle",
     "cpkge": "commercial_package", "policy_pdfs_cpkge": "commercial_package",
     "mhome": "mobile_homeowners", "cpl": "comprehensive_personal_liability",
+    # The cycle-3 delivery's spec files name dwelling fire "D-FIRE" (common.lob reads "dfire").
+    "d-fire": "dwelling_fire",
 }
 #: A package policy's per-part gold beside its common gold (spec
 #: Documentation/LOB_DETECTION_AND_PACKAGE_READ.md §5): ``<name>.part.<line>.gold.json``
@@ -1332,12 +1334,22 @@ def own_line_gold(gold: dict, line: str) -> tuple[dict, list[tuple[str, str]]]:
       commercial set);
     * **coverages missing**: an empty ``coverages`` table, which the schema
       requires; a document that prints no coverage has none.
+    * **a coverage's insurer**: a coverage row's ``carrier_name`` - a coverage
+      another insurer writes (Spinnakar's premises liability, written by Evanston)
+      - has no home in a coverage row; it becomes an extra field captioned by the
+      coverage's printed name, so the printed value is kept, not dropped.
+    * **a building's update years**: ``electrical_year_updated`` and
+      ``plumbing_year_updated`` (the building block holds only the heating one)
+      become extra fields captioned as printed (:data:`_BUILDING_FIELD_CAPTIONS`).
     """
     import copy
 
+    from common.schemas import MULTI_PART_LINES
+
     notes: list[tuple[str, str]] = []
     parts = gold.get("lob_parts")
-    if isinstance(parts, list) and parts:
+    # A package's schema holds every part, each of its own line (MULTI_PART_LINES): none is dropped.
+    if isinstance(parts, list) and parts and line not in MULTI_PART_LINES:
         named = [part.get("lob") if isinstance(part, dict) else None for part in parts]
         if len(parts) > 1 or delivery_line(str(named[0] or line)) != line:
             gold = copy.deepcopy(gold)
@@ -1354,7 +1366,46 @@ def own_line_gold(gold: dict, line: str) -> tuple[dict, list[tuple[str, str]]]:
     if "coverages" not in gold:
         gold = {**gold, "coverages": []}
         notes.append(("coverages missing", "coverages = [] (the document prints no coverage table)"))
+    rows = gold.get("coverages")
+    if isinstance(rows, list) and any(isinstance(row, dict) and "carrier_name" in row for row in rows):
+        gold = copy.deepcopy(gold)
+        moved = []
+        for row in gold["coverages"]:
+            insurer = row.pop("carrier_name", None) if isinstance(row, dict) else None
+            if not isinstance(insurer, dict) or not _printed(insurer):
+                continue
+            caption = _printed(row.get("coverage_name")) or str(row.get("coverage_code") or "Coverage")
+            entry = {"label": f"{caption} - Insurer", "value": insurer, "section_hint": "coverages"}
+            if insurer.get("page_ref"):
+                entry["page_ref"] = list(insurer["page_ref"])
+            moved.append(entry)
+        gold["additional_fields"] = [*(gold.get("additional_fields") or []), *moved]
+        notes.append(("coverage insurer", f"{len(moved)} coverage insurer name(s) kept as extra fields"))
+    buildings = gold.get("buildings")
+    if isinstance(buildings, list) and any(isinstance(row, dict) and set(row) & set(_BUILDING_FIELD_CAPTIONS)
+                                           for row in buildings):
+        gold = copy.deepcopy(gold)
+        moved = []
+        for row in gold["buildings"]:
+            for field, caption in _BUILDING_FIELD_CAPTIONS.items():
+                value = row.pop(field, None) if isinstance(row, dict) else None
+                if not isinstance(value, dict) or not _printed(value):
+                    continue
+                entry = {"label": caption, "value": value, "section_hint": "buildings"}
+                if value.get("page_ref"):
+                    entry["page_ref"] = list(value["page_ref"])
+                moved.append(entry)
+        gold["additional_fields"] = [*(gold.get("additional_fields") or []), *moved]
+        notes.append(("building update years", f"{len(moved)} value(s) kept as extra fields"))
     return gold, notes
+
+
+#: Building fields the common model's building block does not hold, kept as extra
+#: fields under the caption the policy prints (Spinnakar dwelling fire, page 6:
+#: "Electric Last Updated 1998 | Plumbing Last Updated 1996 | HVAC Last Updated
+#: 2007" - the HVAC year is the block's own heating_year_updated).
+_BUILDING_FIELD_CAPTIONS = {"electrical_year_updated": "Electric Last Updated",
+                            "plumbing_year_updated": "Plumbing Last Updated"}
 
 
 #: A dropped package part's printed values, and the caption each is kept under

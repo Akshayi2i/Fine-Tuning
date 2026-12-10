@@ -6,7 +6,7 @@
   "fideon:lob": "dwelling_fire",
   "fideon:lob_code": "DF",
   "fideon:layout_family": "personal_lines",
-  "fideon:schema_version": "1.3.0",
+  "fideon:schema_version": "1.4.0",
   "fideon:common_model_version": "1.7.0",
   "fideon:status": "SPEC_21 Phase 2 schema, built from 16 seed golds of 4 carriers; field list awaiting project-owner approval 1.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 31 dwelling fire documents of 5 carriers): printed-label aliases of envelope, location, building, valuation, limit and interested-party fields, aliases of 5 coverage codes and nine new codes (DF_AUTOMATIC_INCREASE, DF_DISAPPEARING_DEDUCTIBLE, DF_PERSONAL_PROPERTY_REPLACEMENT_COST, DF_PREMISES_LIABILITY_ENDORSEMENT, DF_PRIVATE_STRUCTURES_SPECIFIED, DF_UNDERGROUND_UTILITY_LINE, DF_VIP_ENDORSEMENT, DF_WATER_DAMAGE_HIGHER_LIMITS and the shared X_ADDITIONAL_INSURED); nothing is removed or renamed. 1.3.0 (29 November 2026, additive, corpus audit second pass: UAT I&K, 24K GOLD, Source_Data Sorted): the common rating_exposures block (the USLI CPL 150 premium computation table), DF_FLOOD and DF_EARTH_MOVEMENT (Spinnakar, printed Excluded), DF_MOLD (Fortegra) and printed-name aliases (Spinnakar, USLI); common model 1.7.0; nothing is removed or renamed.",
   "fideon:built_from": {
@@ -61,7 +61,21 @@
     "X_WATER_BACKUP",
     "DF_FLOOD",
     "DF_EARTH_MOVEMENT",
-    "DF_MOLD"
+    "DF_MOLD",
+    "DF_BROAD_FORM_MIN_PREM_ADJUSTMENT",
+    "DF_CANINE_LIABILITY",
+    "DF_DEBRIS_REMOVAL_EXTENSION",
+    "DF_HAZARDOUS_CONDITIONS_OCCUPANCY",
+    "DF_LEAD_EXCLUSION",
+    "DF_PM_ERRORS_OMISSIONS",
+    "DF_PROTECTIVE_DEVICE_CREDIT",
+    "DF_RELATED_STRUCTURE_EXCLUSION",
+    "DF_TENANT_PROTECTOR_CONTENTS",
+    "DF_TENANT_PROTECTOR_LIABILITY",
+    "DF_TRAMPOLINE_EXCLUSION",
+    "X_ORDINANCE_LAW",
+    "X_PRODUCTS_COMPLETED_OPS",
+    "X_TERRORISM"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

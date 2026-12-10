@@ -286,8 +286,7 @@ def test_settings_refuse_an_unknown_mode_when_built_directly():
         PackageSettings(read="hinted", part_model="large")
 
 
-@pytest.mark.parametrize(("lob", "line"), [("mobile_homeowners", "mobile_homeowners"),
-                                           ("cpl", "comprehensive_personal_liability"),
+@pytest.mark.parametrize(("lob", "line"), [("cpl", "comprehensive_personal_liability"),
                                            ("comprehensive_personal_liability", "comprehensive_personal_liability"),
                                            ("life", "life"), ("other", "other"), (["life"], "life")])
 def test_line_named_hint_for_a_line_with_no_schema(lob, line):
@@ -296,7 +295,7 @@ def test_line_named_hint_for_a_line_with_no_schema(lob, line):
     assert f"({line})" in hint
 
 
-@pytest.mark.parametrize("lob", ["gl", "commercial_package", "property", None, ["gl", "property"],
+@pytest.mark.parametrize("lob", ["gl", "commercial_package", "mobile_homeowners", "property", None, ["gl", "property"],
                                  ["life", "other"], "not_a_line"])
 def test_no_line_named_hint_otherwise(lob):
     assert line_named_hint(lob) is None

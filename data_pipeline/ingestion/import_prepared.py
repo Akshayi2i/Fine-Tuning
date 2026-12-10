@@ -220,27 +220,13 @@ def _checksum(doc: PreparedDocument) -> str:
     return digest.hexdigest()
 
 
-def import_document(
-    doc: PreparedDocument,
-    doc_type: str,
-    client: BlobClient,
-    *,
-    mineru_version: str,
-    tenant_id: str | None = None,
-    source_id: str | None = None,
-    ocr_device: str = "unknown",
-) -> str:
-    """Place one prepared document where the pipeline reads it. Returns its id."""
-    if doc_type not in ACTIVE_DOC_TYPES:
-        raise ImportError_(f"unknown doc_type {doc_type!r}; active: {list(ACTIVE_DOC_TYPES)}")
-    if not mineru_version:
-        raise ImportError_(
-            "an import must record the MinerU version that produced its markdown. The model "
-            "learns how MinerU formats its output (arch §8a), and serving refuses to start when "
-            "its OCR version does not match the corpus pin — a blank pin makes that check "
-            "unverifiable rather than satisfied."
-        )
+def check_document(doc: PreparedDocument, doc_type: str) -> tuple[Any, Any]:
+    """Every check an import makes before it writes: the line, a package's page map and part golds, the gold
+    against its schema, the form-edition rule and the review record. Returns ``(lob, package)`` - the package
+    ``None`` for any other document - or raises :class:`ImportError_` naming the first problem.
 
+    :func:`import_document` runs it first; ``--check-only`` runs it alone, so a delivery is checked before any
+    storage is touched, by the same code the import uses."""
     acord_form = doc.metadata.get("acord_form")
     from common.lob import merge_line
 
@@ -277,11 +263,39 @@ def import_document(
         log.warning("%s: %s", doc.directory.name, warning)
 
     # Every gold needs a review record to train or score (decision 2026-10-22).
-    from data_pipeline.labeling.export_golden_labels import review_problem, review_record
+    from data_pipeline.labeling.export_golden_labels import review_problem
 
     problem = review_problem(doc.golden, doc.metadata)
     if problem:
         raise ImportError_(f"{doc.directory.name}: {problem}")
+    return lob, package
+
+
+def import_document(
+    doc: PreparedDocument,
+    doc_type: str,
+    client: BlobClient,
+    *,
+    mineru_version: str,
+    tenant_id: str | None = None,
+    source_id: str | None = None,
+    ocr_device: str = "unknown",
+) -> str:
+    """Place one prepared document where the pipeline reads it. Returns its id."""
+    if doc_type not in ACTIVE_DOC_TYPES:
+        raise ImportError_(f"unknown doc_type {doc_type!r}; active: {list(ACTIVE_DOC_TYPES)}")
+    if not mineru_version:
+        raise ImportError_(
+            "an import must record the MinerU version that produced its markdown. The model "
+            "learns how MinerU formats its output (arch §8a), and serving refuses to start when "
+            "its OCR version does not match the corpus pin — a blank pin makes that check "
+            "unverifiable rather than satisfied."
+        )
+
+    from data_pipeline.labeling.export_golden_labels import review_record
+
+    acord_form = doc.metadata.get("acord_form")
+    lob, package = check_document(doc, doc_type)
 
     # The next id unused ANYWHERE - raw PDFs, processed pages, labels - so an
     # imported document cannot take the id of one that was ingested as a PDF
@@ -504,22 +518,45 @@ def import_batch(
     return report
 
 
+def check_batch(input_dir: Path, doc_type: str) -> ImportReport:
+    """What :func:`import_batch` would import from ``input_dir`` and why it would skip the rest, writing nothing:
+    each directory read (:func:`read_prepared`: pages numbered 1..N, text pages matching image pages) and checked
+    (:func:`check_document`). ``imported`` lists the directories that would import."""
+    if doc_type not in ACTIVE_DOC_TYPES:
+        raise ImportError_(f"unknown doc_type {doc_type!r}; active: {list(ACTIVE_DOC_TYPES)}")
+    report = ImportReport()
+    for directory in sorted(p for p in input_dir.iterdir() if p.is_dir()):
+        try:
+            check_document(read_prepared(directory), doc_type)
+            report.imported.append(directory.name)
+        except (ImportError_, ValueError) as exc:
+            report.skipped.append((directory.name, str(exc)))
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     parser = argparse.ArgumentParser(
         description="Import prepared documents (page images + markdown + golden JSON)"
     )
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--doc-type", required=True, choices=list(ACTIVE_DOC_TYPES))
-    parser.add_argument("--mineru-version", required=True,
-                        help="the MinerU version that produced the markdown (arch §8a)")
+    parser.add_argument("--mineru-version", default=None,
+                        help="the MinerU version that produced the markdown (arch §8a); required to import")
     parser.add_argument("--tenant", default=None)
+    parser.add_argument("--check-only", action="store_true",
+                        help="run every check the import makes and write nothing (no storage needed)")
     args = parser.parse_args(argv)
+    if not args.check_only and not args.mineru_version:
+        parser.error("--mineru-version is required to import (arch §8a)")
     # On the pod, run detached in tmux: a closed laptop must not stop this job.
     from orchestration.detach import detach_module_if_needed
 
     if detach_module_if_needed('data_pipeline.ingestion.import_prepared', argv):
         return 0
-
+    if args.check_only:
+        report = check_batch(args.input, args.doc_type)
+        print(report.describe().replace("imported", "would import", 1))
+        return 1 if report.skipped else 0
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
                         datefmt="%Y-%m-%d %H:%M:%S")
     report = import_batch(

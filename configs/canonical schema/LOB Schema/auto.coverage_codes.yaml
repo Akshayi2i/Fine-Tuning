@@ -10,7 +10,7 @@
 # carriers): three new codes (AU_NY_MUTUAL_AID, AU_PROPERTY_PROTECTION_INSURANCE, AU_MEDICAL_EXPENSE_INCOME_LOSS) and
 # printed-name aliases of eight existing codes. Nothing is removed or renamed.
 lob: auto
-schema_version: 2.2.0
+schema_version: 2.3.0
 common_model_version: 1.6.0
 code_prefix: AU_
 codes:
@@ -368,3 +368,21 @@ codes:
   default_limit_types:
   - per_person
   carriers: 2
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: X_HIRED_NONOWNED_AUTO
+  name: Hired and non-owned auto liability
+  aliases:
+  - Hired/Non-Owned Auto Liability (per occurrence/aggregate)
+  - Hired/Non-Owned Auto Liability
+  - Nonowned Hired Auto Liability
+  - HIRED AUTO AND NON-OWNED AUTO LIABILITY - NEW YORK
+  - HIRED AUTO AND NON-OWNED AUTO LIABILITY
+  - Hired Auto Liability
+  - Nonowned Auto Liability
+  - Hired Auto & Non-Owned Auto Liability
+  - Hired and Non-Owned Auto
+  default_limit_types:
+  - per_occurrence
+  - aggregate
+  carriers: 1
+  shared: true

@@ -620,12 +620,14 @@ def _parts_as_line(
     it to (``cgl`` is ``gl``, ``cpkge`` is ``commercial_package``): training
     and scoring both start here, so they spell a part's line alike."""
     from common.lob import schema_line
-    from common.schemas import line_of_key, schema_key
+    from common.schemas import MULTI_PART_LINES, line_of_key, schema_key
 
     parts = label.get("lob_parts")
     if not isinstance(parts, list):
         return label
     line = line_of_key(schema_key(doc_type, acord_form, lob))
+    if line in MULTI_PART_LINES:
+        line = None                       # a package's schema names each part by its own line, as the fallback does
 
     def own(part: Any) -> Any:
         name = part.get("lob") if isinstance(part, dict) else None

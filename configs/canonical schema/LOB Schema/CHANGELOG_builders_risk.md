@@ -1,5 +1,22 @@
 # Changelog - builders_risk canonical schema
 
+
+## 3.4.0 - 10 December 2026 (additive; cycle-3 answer keys)
+
+The cycle-3 delivery's answer keys code coverages this line's list did not hold; the project owner confirmed the answer keys correct and decided the codes join the list (Akshay, 2026-12-10). Nothing is removed or renamed.
+
+- **Codes listed (10):**
+  - `DF_COV_A` (copied from dwelling_fire) - printed as `Coverage A - Maximum Amount of Insurance`; 5 policies.
+  - `DF_COV_B` (copied from dwelling_fire) - printed as `Coverage B - Other Structures`; 5 policies.
+  - `DF_COV_C` (copied from dwelling_fire) - printed as `Coverage C - Personal Property of Insured Only`; 5 policies.
+  - `DF_MOLD` (copied from dwelling_fire) - printed as `Limit for Mold when it is related to an Insured Loss`; 5 policies.
+  - `GL_BI_PD` (copied from gl) - printed as `EACH OCCURRENCE LIMIT`; 5 policies.
+  - `GL_DAMAGE_TO_PREMISES_RENTED` (copied from gl) - printed as `FIRE LEGAL LIABILITY LIMIT`; 5 policies.
+  - `GL_PERSONAL_ADVERTISING_INJURY` (copied from gl) - printed as `PERSONAL & ADVERTISING INJURY LIMIT`; 5 policies.
+  - `GL_PRODUCTS_COMPLETED_OPS` (copied from gl) - printed as `PRODUCTS/COMPLETED OPERATIONS AGGREGATE LIMIT`; 5 policies.
+  - `X_LOSS_OF_USE` (shared code listed) - printed as `Coverage D - Loss of Rental Income`; 5 policies.
+  - `X_MED_PAY` (shared code listed) - printed as `MEDICAL EXPENSE LIMIT`; 5 policies.
+
 ## 3.3.0 - 29 November 2026 (additive; source data Final and UAT I&K Final documents)
 
 Read: the builders risk folder (1 document, Zurich: the builders risk coverage declarations and the New York supplemental declarations, forms U-GU / HBIS). Every coverage row already codes. Nothing is removed or renamed; common model 1.5.0 unchanged (the lead re-pins it).

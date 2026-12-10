@@ -6,7 +6,7 @@
   "fideon:lob": "auto",
   "fideon:lob_code": "AU",
   "fideon:layout_family": "casualty_fleet",
-  "fideon:schema_version": "2.2.0",
+  "fideon:schema_version": "2.3.0",
   "fideon:common_model_version": "1.6.0",
   "fideon:status": "SPEC_21 schema (10 October 2026) replacing the generated pre-SPEC_21 auto.json 1.5.0; draft for the project owner's approval. The 11 seed golds are drafted against it (DRAFT, pending reviewer sign-off). 2.1.0 (27 October 2026, additive, commercial-line template audit): new code AU_MANDATORY_BASIC_ECONOMIC_LOSS (default per_person); aliases `Mandatory PIP`, `Mandatory Personal Injury Protection`, `Other Necessary Expenses (per day)` (X_PIP), `Business Auto Enhancement Endorsement` (AU_COVERAGE_EXTENSION), `Combined Single Limit` (X_VEHICLE_LIABILITY). Composes common model 1.5.0 (optional fields on existing blocks). Nothing else is removed or renamed. 2.2.0 (29 November 2026, additive, source data Final and UAT I&K Final documents: 31 distinct commercial auto documents of 8 carriers, the business auto part of one package policy included): new codes AU_NY_MUTUAL_AID, AU_PROPERTY_PROTECTION_INSURANCE, AU_MEDICAL_EXPENSE_INCOME_LOSS; printed-name aliases of eight existing codes; printed labels of the Vehicle fields common model 1.5.0 added (class code, size class, GVW, seating capacity, radius, age group, rating factors, vehicle total premium, garaging address) and of envelope fields. Nothing is removed or renamed.",
   "fideon:built_from": {
@@ -69,7 +69,8 @@
     "AU_MANDATORY_BASIC_ECONOMIC_LOSS",
     "AU_NY_MUTUAL_AID",
     "AU_PROPERTY_PROTECTION_INSURANCE",
-    "AU_MEDICAL_EXPENSE_INCOME_LOSS"
+    "AU_MEDICAL_EXPENSE_INCOME_LOSS",
+    "X_HIRED_NONOWNED_AUTO"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

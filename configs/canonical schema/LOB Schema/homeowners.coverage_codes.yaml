@@ -13,7 +13,7 @@
 # aliases of 13 existing codes (State Farm, Lloyd's HomeGuard). Common model 1.7.0. Nothing is removed or renamed.
 # 1.4.0 (30 November 2026, additive; State Farm Dec_01): one printed-name alias (Option JF Jewelry and Furs) on HO_SPECIAL_LIMITS.
 lob: homeowners
-schema_version: 1.4.0
+schema_version: 1.5.0
 common_model_version: 1.7.0
 code_prefix: HO_
 codes:
@@ -595,6 +595,27 @@ codes:
   carriers: 3
   replaces_draft_codes:
   - HO_HO_2708_07_11_WATER_BACK_UP_AND_SUMP_DIS
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: HO_FARMERS_PERSONAL_LIABILITY
+  name: Farmers personal liability
+  aliases:
+  - FARMERS PERSONAL LIABILITY
+  default_limit_types: []
+  carriers: 1
+- code: HO_JEWELRY_FURS
+  name: Jewelry and furs
+  aliases:
+  - Jewelry and Furs
+  default_limit_types: []
+  carriers: 1
+- code: HO_SECONDARY_HOME_LIMITATION
+  name: Secondary / seasonal home coverage limitation
+  aliases:
+  - MM HO 5050 09 19 Secondary Homeowner Coverage Limitation Endorsement
+  - Seasonal/Secondary
+  - Secondary/Seasonal Homeowners Coverage Limitation Endorsem
+  default_limit_types: []
+  carriers: 3
 shared_codes_used:
 - X_CYBER
 - X_EQUIPMENT_BREAKDOWN

@@ -10,7 +10,7 @@
 # 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.1.0): PL_DISCRIMINATION, added with professional_eo
 # 2.2.0 so the two tables keep the code alike until CR-PLL-01 (CNA's `B. Discrimination Limits of Liability` sublimit).
 lob: pl
-schema_version: 1.2.0
+schema_version: 1.3.0
 common_model_version: 1.7.0
 code_prefix: PL_
 codes:
@@ -226,3 +226,14 @@ codes:
   - sublimit
   - aggregate
   carriers: 1
+# 10 December 2026 (cycle-3 answer keys, decision Akshay): codes the delivered answer keys use
+- code: X_DAMAGE_TO_PREMISES_RENTED
+  name: Damage to premises rented to you / fire legal liability
+  aliases:
+  - Damage to Premises Rented to You
+  - Fire Legal Liability
+  default_limit_types:
+  - per_occurrence
+  - per_location
+  carriers: 1
+  shared: true

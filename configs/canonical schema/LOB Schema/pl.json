@@ -6,7 +6,7 @@
   "fideon:lob": "pl",
   "fideon:lob_code": "TBD",
   "fideon:layout_family": "exec_specialty",
-  "fideon:schema_version": "1.2.0",
+  "fideon:schema_version": "1.3.0",
   "fideon:common_model_version": "1.7.0",
   "fideon:status": "SPEC_21 schema built 21 October 2026 (DECISIONS_2026-10-19 row 48) from professional_eo.json 2.0.0, for the Professional Liability line on its own. Draft for the project owner's approval; no seed gold is drafted against it yet (the pl folder's golds are under seeds/professional_eo). Change requests: CHANGE_REQUESTS_pl.md. 1.1.0 (29 November 2026, additive; source data Final and UAT I&K Final documents): the code PL_POLICY_AGGREGATE (Hartford's aggregate limit for all liability claims), aliases on envelope paths (Coterie on Benchmark and Providence Washington paper, CNA, Hartford, Mount Vernon, Scottsdale, Travelers), and the block countersignature is adopted. 1.2.0 (29 November 2026, additive; corpus audit, second pass on top of 1.1.0: UAT I&K, 24K GOLD, Source_Data Sorted): code PL_DISCRIMINATION (CNA's `B. Discrimination Limits of Liability` sublimit), as professional_eo 2.2.0; composes common model 1.7.0. Nothing is removed or renamed.",
   "fideon:built_from": {
@@ -58,7 +58,8 @@
     "X_CYBER",
     "X_TERRORISM",
     "PL_POLICY_AGGREGATE",
-    "PL_DISCRIMINATION"
+    "PL_DISCRIMINATION",
+    "X_DAMAGE_TO_PREMISES_RENTED"
   ],
   "fideon:mandatory_fields": [
     "carrier.name",

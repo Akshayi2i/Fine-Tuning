@@ -34,14 +34,14 @@ def test_a_callers_no_schema_line_is_read_byte_identical_to_its_training_rows():
     from data_pipeline.dataset_builder.build_jsonl import SourceDocument
     from tests.test_package_training_rows import TEXTS, _assert_identical, _rows, _serve, common_gold
 
-    document = SourceDocument(source_id="mh_1", doc_type="policy", golden_label=common_gold(),
+    document = SourceDocument(source_id="cpl_1", doc_type="policy", golden_label=common_gold(),
                               ocr_pages=list(TEXTS[:2]),
-                              image_paths=[f"processed/default/policy/mh_1/page_{p}.png" for p in (1, 2)],
-                              lob="mobile_homeowners", tenant_id="default")
+                              image_paths=[f"processed/default/policy/cpl_1/page_{p}.png" for p in (1, 2)],
+                              lob="comprehensive_personal_liability", tenant_id="default")
     rows = _rows(document)
-    sent = _serve(rows, document, lob="mobile_homeowners", hint=None, read_pages=None)
+    sent = _serve(rows, document, lob="comprehensive_personal_liability", hint=None, read_pages=None)
     _assert_identical(sent, rows)
-    assert set(_hints(sent)) == {render_hint("line_named", line="mobile_homeowners")}
+    assert set(_hints(sent)) == {render_hint("line_named", line="comprehensive_personal_liability")}
 
 
 @pytest.mark.parametrize("mode", ["off", "shadow"])
@@ -58,11 +58,11 @@ def test_the_extraction_server_tells_a_callers_no_schema_line_its_line(tmp_path,
     model = load_model("base", BlobClient(backend=InMemoryBackend(), container="main", raw_container="raw"),
                        backend_impl=backend)
     service = ExtractService(model, fake_ocr(), tmp_path, start=False)
-    job = service.submit(PDF, name="mh.pdf", lob="mobile_homeowners")
+    job = service.submit(PDF, name="cpl.pdf", lob="comprehensive_personal_liability")
     service.run(job)
     assert job.status == "done", job.error
     assert backend.calls
-    assert set(_hints([c["messages"] for c in backend.calls])) == {render_hint("line_named", line="mobile_homeowners")}
+    assert set(_hints([c["messages"] for c in backend.calls])) == {render_hint("line_named", line="comprehensive_personal_liability")}
 
     backend.calls.clear()
     job = service.submit(PDF, name="pa.pdf", lob="personal_auto")             # a line with its own schema
@@ -74,14 +74,14 @@ def test_the_extraction_server_tells_a_callers_no_schema_line_its_line(tmp_path,
 def test_the_azure_worker_tells_a_callers_no_schema_line_its_line(tmp_path):
     from tests.test_azure_service import Service
 
-    service = Service(tmp_path, lines=("mobile_homeowners",))
-    job_id = service.submit(lob="mobile_homeowners")["job_id"]
+    service = Service(tmp_path, lines=("comprehensive_personal_liability",))
+    job_id = service.submit(lob="comprehensive_personal_liability")["job_id"]
     worker = service.worker()
     assert worker.poll_once()
     assert service.status(job_id)["status"] == "fields_ready"
     assert service.backend.calls
     assert set(_hints([c["messages"] for c in service.backend.calls])) == {
-        render_hint("line_named", line="mobile_homeowners")}
+        render_hint("line_named", line="comprehensive_personal_liability")}
 
 
 # --------------------------------------------------------------------------
