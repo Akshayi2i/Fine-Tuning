@@ -9,6 +9,15 @@
   §7; the schema-in-prompt design (`common/aliases.py` glosses, arch §0c); the cold-start prompt-hash
   guard (`serving/vllm_entrypoint.py`); the training config (`configs/training/unified.yaml`).
 
+## Objective (user, 2026-12-10)
+
+**Train the model to be schema-following, not schema-memorizing.** The model should read the canonical
+schema from the system prompt and map the document onto *whatever* keys that schema defines — so a key
+that is renamed, moved, or newly added is handled by *reading the prompt*, not by reproducing a fixed
+set of keys memorized in training. Step 2 (schema dropout) is the training mechanism for this. The
+objective is pursued **only** within the accuracy rule below — a more schema-following model is not
+worth one point of known-field accuracy.
+
 ## The decision
 
 Pursue the capability in ordered steps, **cheapest and safest first**, with a measured gate at each.
@@ -17,12 +26,15 @@ trained schema, measured against the v4 gate. If it costs any accuracy, skip it.
 
 Each step is tagged by its accuracy risk.
 
-**Step 0 — Measure what v4 already does. [ACCURACY-SAFE: read-only, changes no model.]**
-Add one clearly-described new field, run the existing v4 adapter offline on documents that print its
-value, and measure how often v4 places it in the new key. v4 never trained on it, so any success is
-pure prompt-following. If v4 already does this well, most of the steps below are unnecessary. This is
-a probe of v4's behaviour — it does not retrain or change the served model, so it carries no accuracy
-risk. Runbook: pod checklist §7.
+**Step 0 — Measure whether v4 is already schema-following. [ACCURACY-SAFE: read-only, changes no model.]**
+Primary test: take fields v4 extracts reliably (`naic_code`, `producer_code`, `web_address` — all
+objective and populated in many golds), **rename** each key in the probe schema (e.g. `naic_code` ->
+`carrier_naic_identifier`) with an equivalent gloss, run v4 offline, and measure how often the value
+lands under the new key name. Value under the new key = schema-following; empty/absent = memorizing.
+The gold's existing value is the answer key (free). Optional secondary test: a genuinely new, printed,
+unmodelled field. If v4 already follows the renamed keys well, most steps below are unnecessary. This
+probes v4's behaviour only — it does not retrain or change the served model, so no accuracy risk.
+Runbook: pod checklist §7.
 
 **Step 1 — Harden gloss quality. [ACCURACY-SAFE for the trained model; lands with the next cycle.]**
 A new field's description is its only extraction rule, so require every field to carry a clear,

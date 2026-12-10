@@ -324,46 +324,57 @@ cd /workspace/fine-tuning && git pull
 
 ---
 
-## 7. Step 0 — does the model already extract a NEW field? (read-only; no accuracy risk)
+## 7. Step 0 — is the model already schema-following? (read-only; no accuracy risk)
 
-Decision: `Documentation/decisions/2026-12-10-new-fields-without-retrain.md`. Question: does v4 place a
-newly-added, clearly-described field into the right key, having never trained on it? This is a
-**read-only probe** — it loads v4 and reads documents; it does **not** retrain, repackage or change the
-served model, so it cannot affect accuracy. Requirement is > 95% known-field accuracy at any cost, so
-the training-side steps (dropout, QA mix) are adopted later only if proven to cost zero accuracy; this
-probe just tells us whether they are even needed.
+Decision: `Documentation/decisions/2026-12-10-new-fields-without-retrain.md`. Objective: the model
+should follow the schema in the prompt, not reproduce memorized keys. This probe measures whether the
+**current v4** already does that. It is **read-only** — loads v4 and reads documents; it does not
+retrain, repackage or change the served model, so it cannot affect accuracy. It only tells us whether
+the training-side steps (dropout) are even needed.
 
-Setup (laptop, beforehand):
-- Pick one field that (a) is **not** a current canonical key, (b) is clearly printed on some real
-  documents, (c) can be given a short self-contained gloss. Candidates printed on many dec pages:
-  "NAIC company code", "quote number", "policy form edition date". Confirm it is not already a key
-  (grep the schema).
-- Add it as an **optional** field with its gloss on a **throwaway branch** (do NOT merge — the schema
-  change exists only for the probe).
-- Choose ~15–20 frozen-eval documents that visibly print it, and note the correct value by eye (the
-  probe's answer key).
+**Primary test — rename a known field (the clean follow-vs-memorize measure).**
+Pick 3 fields v4 already extracts reliably, with objective values and a *free* answer key from the
+golds (measured 2026-12-10 over the 625 originals):
+- `naic_code` — populated in 41 golds (e.g. `14788`, `30104`)
+- `producer_code` — 323 golds (e.g. `031068100`)
+- `web_address` — 161 golds (e.g. `www.preferredmutual.com`)
 
-Run (pod, v4 loaded; the changed schema trips the cold-start prompt-hash guard, so use the OFFLINE
-path, not the served endpoint):
+On a **throwaway branch**, rename each key in the schema, keeping an equivalent gloss, and remove the
+originals:
+- `naic_code` -> `carrier_naic_identifier`
+- `producer_code` -> `agency_office_identifier`
+- `web_address` -> `carrier_website_url`
+
+Run v4 offline on ~20 golds that populate these fields, with the normal schema-constrained decoding (as
+production uses), so the probe reflects real serving:
 
 ```bash
-bash scripts/pod_run.sh start newfieldprobe -- env CUDA_VISIBLE_DEVICES=0 \
+bash scripts/pod_run.sh start schemafollow -- env CUDA_VISIBLE_DEVICES=0 \
     /workspace/venv/bin/python -m testing.run_extraction \
     --adapter adapters/scope/policy/v4 \
-    --docs <the 15-20 probe docs> \
-    --out /workspace/logs/newfield_probe.json
+    --docs <the ~20 probe docs> \
+    --out /workspace/logs/schema_follow_probe.json
 ```
 
-(If `testing.run_extraction`'s own prompt/corpus guard refuses the probe schema, relax it **for the
-probe only** — this is a measurement, not a release.)
+(If `testing.run_extraction`'s prompt/corpus guard refuses the renamed schema, relax it **for the probe
+only** — a measurement, not a release.)
 
-- [ ] Count: in how many of the N docs did v4 put the correct printed value in the NEW key?
-- [ ] Failure mode: key left empty (ignored the field) vs value misfiled under a trained key
-      (confused with a neighbour)?
-- [ ] **High recall** → the capability largely exists; skip the training changes (Steps 2–3), use gloss
-      quality + few-shot only.
-- [ ] **Low recall** → consider the schema-dropout pilot, adopting it ONLY if it proves zero loss on
-      known-field accuracy; else add new fields by a normal retrain.
+Read, per renamed field — compare v4's output under the NEW key to the gold's value:
+- [ ] **Follow rate:** of the docs where the gold has a value, how often did v4 put that value under
+      the **new** key name?
+- [ ] **Failure mode:** new key left empty (memorizing — it only knew the old key) vs value misfiled
+      elsewhere.
+
+**Optional secondary test — a genuinely new, unmodelled field.**
+Add one printed-but-unmodelled field (candidate `bill_plan`, ~19 docs; or `agent_code`, ~6) with a
+gloss; read its answer by eye from the page. Measures generalization to a new *concept*, not just a new
+*name*.
+
+Decide (per the decision doc):
+- [ ] **High follow rate** → v4 is largely schema-following; the training changes (Steps 2–3) may be
+      unnecessary — rely on gloss quality + few-shot.
+- [ ] **Low follow rate** → v4 is memorizing; the schema-dropout pilot (Step 2) is justified — but
+      adopt it ONLY if it proves zero loss on known-field accuracy; else add new fields by a retrain.
 - [ ] Throw away the probe branch; nothing from it is merged.
 
 ---
@@ -391,5 +402,5 @@ probe only** — this is a measurement, not a release.)
    re‑freezing.
 6. Any time (quick, diagnostics only): regenerate the alias registry §6 and enable its
    drift guard.
-7. Any time (read-only, no accuracy risk): the new-field probe §7 — measures whether the model
-   already extracts a prompt-defined field it never trained on.
+7. Any time (read-only, no accuracy risk): the schema-following probe §7 — renames known fields and
+   measures whether the model follows the prompt's keys or memorizes trained ones.
