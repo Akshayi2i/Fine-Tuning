@@ -14,9 +14,34 @@
 **Train the model to be schema-following, not schema-memorizing.** The model should read the canonical
 schema from the system prompt and map the document onto *whatever* keys that schema defines — so a key
 that is renamed, moved, or newly added is handled by *reading the prompt*, not by reproducing a fixed
-set of keys memorized in training. Step 2 (schema dropout) is the training mechanism for this. The
+set of keys memorized in training. Step 2 (schema perturbation) is the training mechanism for this. The
 objective is pursued **only** within the accuracy rule below — a more schema-following model is not
 worth one point of known-field accuracy.
+
+## What "schema-following" must cover (locked by the user, 2026-12-10)
+
+Three choices fix the scope and how it is judged:
+
+1. **The target is measured on a generalization test, not the frozen test set.** The > 95% bar is
+   scored on documents the model never trained on **and** on schema changes it never trained on. On
+   that surface a memorizing model scores low, so "maximize accuracy" and "do not memorize" become the
+   same objective instead of competing ones. This replaces "score the fixed schema on the fixed set" as
+   the acceptance surface for every gated step below.
+
+2. **The schema changes to follow are broad:** add new optional fields, rename / move keys, remove /
+   reorder keys, nested / structural changes — and more as real documents demand. Step 2 must therefore
+   train renames and moves, not only optional-key dropout. The earlier "no key shuffling" caution was a
+   design worry about the pipeline's fixed prompt fingerprint; it is **superseded** by this requirement.
+   The fingerprint / parity impact of per-sample schema perturbation is now something to **verify in the
+   Step 2 design before the pilot**, not to assume away.
+
+3. **New documents span both** unseen layouts of **known lines** and genuinely **new lines / document
+   types.** Honest limit on the number: 95% on the generalization test is a realistic target for *known
+   lines* (new carriers/layouts + schema changes). A **new line or document type with zero training
+   data is extrapolation** — schema-following training does not guarantee 95% there. So the target is
+   **95% on the generalization test for known lines; new lines/types are tracked directionally and are
+   not promised at 95% until they have training data** (the always-safe fallback covers them: add the
+   line's data in a normal cycle).
 
 ## The decision
 
@@ -41,16 +66,27 @@ A new field's description is its only extraction rule, so require every field to
 self-contained gloss and block empty/placeholder descriptions. This does not change the trained model
 (a gloss edit only takes effect when a cycle is built on it), so it cannot lower current accuracy.
 
-**Step 2 — Schema-dropout training. [ACCURACY-GATED: pilot, adopt ONLY if proven zero regression.]**
-On each training sample, randomly drop ~15% of the *optional* keys from both the prompt schema and the
-target JSON; hold ~5 fields out of training entirely as the generalization test. Keep identity/required
-fields always present. **No key shuffling** — it fights the pipeline's fixed prompt fingerprint and
-parity tests. Hooks: prompt rendering (`common/prompts` `resolved_schema`), the target builder
-(`inference_core/input_builder.build_training_row`), scoring (ignore held-out keys), and the corpus
-manifest (record the dropout regime like `modality_mix`).
-**Gate (both required):** held-out-field recall rises, AND known-field accuracy does not fall versus
-the v4 gate. **If known-field accuracy drops at all, this step is skipped** — the accuracy constraint
-wins over the no-retrain convenience.
+**Step 2 — Schema-perturbation training. [ACCURACY-GATED: pilot, adopt ONLY if proven zero regression.]**
+On each training sample, perturb the schema while keeping the prompt schema and the target JSON in exact
+agreement, covering every change type the user requires: (a) drop ~15% of the *optional* keys; (b)
+rename / move some keys to an equivalent name or location; (c) remove or reorder keys; (d) vary nested
+structures (sub-objects / arrays). Keep identity / required fields present and correct. Hold a set of
+perturbations out of training entirely — renamed keys and one or two optional fields the model never
+sees perturbed — as the generalization test. Hooks: prompt rendering (`common/prompts`
+`resolved_schema`), the target builder (`inference_core/input_builder.build_training_row`), scoring
+(score against the perturbed schema, ignore truly-dropped keys), and the corpus manifest (record the
+perturbation regime like `modality_mix`). **Verify first, do not assume:** all perturbation must flow
+through the single build/eval/serve assembly path so the parity tests still hold; the serving cold-start
+fingerprint guard is a separate check relaxed only in Step 5. Confirm the parity/fingerprint impact
+before the pilot runs.
+**Gate (both required), measured on the generalization test:** on held-out carriers/templates AND
+held-out schema changes (renamed / added / removed keys the model never trained on), (1) the model
+follows the changed schema — values land under the renamed/new key, removed keys are not emitted — AND
+(2) known-field accuracy on that same generalization test does not fall versus the v4 gate. **If
+known-field accuracy drops at all, this step is skipped** — the accuracy constraint wins over the
+no-retrain convenience.
+Detailed design (hooks, recipe, held-out set, scoring, parity/fingerprint risks, rollout):
+[`Documentation/designs/2026-12-10-schema-perturbation-training.md`](../designs/2026-12-10-schema-perturbation-training.md).
 
 **Step 3 — Fine-tuning strength. [epochs/rank MEASURED; general-QA mix SKIP-unless-proven.]**
 Current baseline is 3 epochs / LoRA rank 64 (`configs/training/unified.yaml`), with sweep machinery
