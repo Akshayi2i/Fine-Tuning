@@ -324,6 +324,50 @@ cd /workspace/fine-tuning && git pull
 
 ---
 
+## 7. Step 0 — does the model already extract a NEW field? (read-only; no accuracy risk)
+
+Decision: `Documentation/decisions/2026-12-10-new-fields-without-retrain.md`. Question: does v4 place a
+newly-added, clearly-described field into the right key, having never trained on it? This is a
+**read-only probe** — it loads v4 and reads documents; it does **not** retrain, repackage or change the
+served model, so it cannot affect accuracy. Requirement is > 95% known-field accuracy at any cost, so
+the training-side steps (dropout, QA mix) are adopted later only if proven to cost zero accuracy; this
+probe just tells us whether they are even needed.
+
+Setup (laptop, beforehand):
+- Pick one field that (a) is **not** a current canonical key, (b) is clearly printed on some real
+  documents, (c) can be given a short self-contained gloss. Candidates printed on many dec pages:
+  "NAIC company code", "quote number", "policy form edition date". Confirm it is not already a key
+  (grep the schema).
+- Add it as an **optional** field with its gloss on a **throwaway branch** (do NOT merge — the schema
+  change exists only for the probe).
+- Choose ~15–20 frozen-eval documents that visibly print it, and note the correct value by eye (the
+  probe's answer key).
+
+Run (pod, v4 loaded; the changed schema trips the cold-start prompt-hash guard, so use the OFFLINE
+path, not the served endpoint):
+
+```bash
+bash scripts/pod_run.sh start newfieldprobe -- env CUDA_VISIBLE_DEVICES=0 \
+    /workspace/venv/bin/python -m testing.run_extraction \
+    --adapter adapters/scope/policy/v4 \
+    --docs <the 15-20 probe docs> \
+    --out /workspace/logs/newfield_probe.json
+```
+
+(If `testing.run_extraction`'s own prompt/corpus guard refuses the probe schema, relax it **for the
+probe only** — this is a measurement, not a release.)
+
+- [ ] Count: in how many of the N docs did v4 put the correct printed value in the NEW key?
+- [ ] Failure mode: key left empty (ignored the field) vs value misfiled under a trained key
+      (confused with a neighbour)?
+- [ ] **High recall** → the capability largely exists; skip the training changes (Steps 2–3), use gloss
+      quality + few-shot only.
+- [ ] **Low recall** → consider the schema-dropout pilot, adopting it ONLY if it proves zero loss on
+      known-field accuracy; else add new fields by a normal retrain.
+- [ ] Throw away the probe branch; nothing from it is merged.
+
+---
+
 ## Reminders that keep costing money if forgotten
 
 - [ ] Always add `--keep-staging` to `package` — otherwise it deletes the pod's
@@ -347,3 +391,5 @@ cd /workspace/fine-tuning && git pull
    re‑freezing.
 6. Any time (quick, diagnostics only): regenerate the alias registry §6 and enable its
    drift guard.
+7. Any time (read-only, no accuracy risk): the new-field probe §7 — measures whether the model
+   already extracts a prompt-defined field it never trained on.
