@@ -116,7 +116,7 @@ packages = [
     "common", "artifact_registry", "registry_utils", "data_pipeline",
     "training", "inference_core", "evaluation", "calibration",
     "postprocessing", "serving", "testing", "orchestration", "pilot", "scripts",
-    "data_pipeline.labeling.review_tool", "azure_service",
+    "data_pipeline.labeling.review_tool", "azure_service", "contracts", "adapters",
 ]
 
 [tool.pytest.ini_options]

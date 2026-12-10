@@ -67,6 +67,13 @@ def test_every_package_is_declared_for_packaging():
                    ["tool"]["setuptools"]["packages"])
     missing = [p for p in CODE_PACKAGES if p not in declared]
     assert not missing, f"packages not declared in pyproject: {missing}"
+    # Every top-level package in the tree, not only the fixed list above: contracts/ and adapters/ (added
+    # 2026-11-24) were missing from pyproject, so a pod's editable install could not import them from a
+    # script outside the repo root (the Phase 0 spike failed on it, 2026-12-10).
+    in_tree = sorted(d.name for d in ROOT.iterdir()
+                     if d.is_dir() and (d / "__init__.py").exists() and d.name != "tests")
+    undeclared = [p for p in in_tree if p not in declared]
+    assert not undeclared, f"top-level packages not declared in pyproject: {undeclared}"
 
 
 # --------------------------------------------------------------------------
