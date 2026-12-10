@@ -428,17 +428,24 @@ data_mix:
 #
 #   top_fields  null (default): off. A number n: the n fields with the highest
 #       error rate among those with at least min_values gold values.
+#   sections    null (default): off. A list of section names (a field-path
+#       prefix, e.g. ["coverages", "premium"]) for a weakness that is not one
+#       field or one LOB but a whole kind of information - every field under
+#       a named section is aggregated into one error rate for it, same rule as
+#       top_fields. A window repeats if it holds a wanted field OR a wanted
+#       section; both share max_repeat/min_values below.
 #   max_repeat  a hard window appears up to this many times in its epoch
 #       (line balance's copies aside): its max_repeat - 1 extra copies come from
 #       the next epoch files - the same document's windows holding the field, in
 #       their own mode draw - so no extra copy is the same row again.
-#   min_values  a field with fewer gold values on validation is not ranked: its
-#       rate is noise.
+#   min_values  a field (or, for a section, its fields combined) with fewer
+#       gold values on validation is not ranked: its rate is noise.
 #
 # With no record to read (a first run, a run older than the record), nothing is
 # repeated and the run manifest says why (data_stats.data_mix.hard_examples).
 hard_examples:
   top_fields: null
+  sections: null
   max_repeat: 2
   min_values: 30
 

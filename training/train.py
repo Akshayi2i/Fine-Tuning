@@ -1095,6 +1095,12 @@ def train(
     parent_run_id: str | None = None,
     fresh_reason: str | None = None,
     allow_dirty: bool = False,
+    retrain_weak_fields: int | None = None,
+    retrain_weak_max_repeat: int | None = None,
+    retrain_weak_min_values: int | None = None,
+    retrain_weak_sections: list[str] | None = None,
+    rehearsal_weight_by_line_errors: bool | None = None,
+    rehearsal_old_share: float | None = None,
 ) -> tuple[SwiftConfig, RunManifest]:
     """Configure and launch one training run.
 
@@ -1116,7 +1122,46 @@ def train(
             files, which for any other tenant do not exist — or worse, do.
         allow_dirty: train on a working tree with uncommitted changes, which a
             real run otherwise refuses (:func:`assert_clean_tree`).
+        retrain_weak_fields, retrain_weak_max_repeat, retrain_weak_min_values:
+            the manual retrain command (``--retrain-weak-fields``, 2026-12-10):
+            override ``hard_examples`` for this run only, so the windows holding
+            the N fields with the highest validation error rate on the parent
+            run (or, with no ``continue_from``, the promoted release) repeat
+            extra times each epoch. The user decides this after judging a
+            result unsatisfactory and runs it by hand; nothing here triggers
+            on its own, and the config file is never changed.
+        retrain_weak_sections: the same command's section-level lever
+            (``--retrain-weak-sections``, 2026-12-10) — names whole sections
+            by field-path prefix (e.g. ``["coverages", "premium"]``) instead
+            of individual field names, for when what is weak is not one field
+            or one LOB but a whole kind of information. Shares
+            ``retrain_weak_max_repeat``/``retrain_weak_min_values`` with the
+            field-level lever; a window repeats if it holds either a named
+            weak field or a named weak section.
+        rehearsal_weight_by_line_errors, rehearsal_old_share: the manual retrain
+            command's other lever: override ``continued_training`` for this run
+            only, so a continued run's rehearsal share is scaled by each line's
+            validation error rate on the parent run. Needs ``continue_from``
+            and a share (this call's ``rehearsal_old_share``, or the config's).
     """
+    if (rehearsal_weight_by_line_errors or rehearsal_old_share is not None) and not continue_from:
+        raise TrainingError(
+            "--rehearsal-weight-by-line-errors / --rehearsal-old-share need --continue-from: "
+            "rehearsal only applies to a run that continues an existing adapter."
+        )
+    if rehearsal_weight_by_line_errors:
+        # Weighting scales a REHEARSAL SHARE; with none resolved anywhere (no
+        # --rehearsal-old-share and the config's continued_training.rehearsal_old_share
+        # still null, the shipped default), materialize() leaves rehearsal off with
+        # NO log line at all - the flag would silently do nothing for the whole run.
+        configured_share = (training_config(ADAPTER.training_config).get("continued_training")
+                            or {}).get("rehearsal_old_share")
+        if rehearsal_old_share is None and configured_share is None:
+            raise TrainingError(
+                "--rehearsal-weight-by-line-errors needs a rehearsal share: pass --rehearsal-old-share, "
+                "or set continued_training.rehearsal_old_share in the config. Without one, rehearsal "
+                "stays off and this flag would train the whole run without applying it."
+            )
     validate_all(require_pinned_revision=not dry_run)
     if not dry_run:
         assert_on_pod()
@@ -1148,7 +1193,11 @@ def train(
     # with line balance and render rotation applied - and, for a continued run,
     # rehearsal; the parent (or promoted) run's validation errors pick the hard examples.
     view = materialize(corpus_version, client, tenant_id=tenant_id,
-                       parent_run_id=parent_run_id if continue_from else None, out_version=out_version)
+                       parent_run_id=parent_run_id if continue_from else None, out_version=out_version,
+                       rehearsal_old_share=rehearsal_old_share,
+                       rehearsal_weight_by_line_errors=rehearsal_weight_by_line_errors,
+                       hard_top_fields=retrain_weak_fields, hard_max_repeat=retrain_weak_max_repeat,
+                       hard_min_values=retrain_weak_min_values, hard_section_names=retrain_weak_sections)
     from common.adapter import AdapterError, assert_one_output_shape
     from training.corpus_view import trained_lobs
 
@@ -2030,6 +2079,18 @@ def benchmark(
     return result
 
 
+def _comma_separated_names(value: str) -> list[str]:
+    """``--retrain-weak-sections``'s argparse type: ``"coverages,premium"`` ->
+    ``["coverages", "premium"]``; rejects a blank entry (a trailing comma, or
+    an empty string) rather than silently matching nothing."""
+    names = [part.strip() for part in value.split(",")]
+    if not names or any(not name for name in names):
+        raise argparse.ArgumentTypeError(
+            f"expected comma-separated section names with no blank entry; got {value!r}"
+        )
+    return names
+
+
 def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin CLI
     parser = argparse.ArgumentParser(description="Train the policy adapter LoRA")
     parser.add_argument("--corpus", required=True)
@@ -2044,6 +2105,40 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
     parser.add_argument("--benchmark-steps", type=int, default=None, metavar="N",
                         help="time N optimizer steps on the staged corpus instead of training: no "
                              "checkpoint, no evaluation, no manifest; writes benchmark.json")
+    # The manual retrain command (2026-12-10): run by hand after judging a result
+    # unsatisfactory, never triggered automatically. Overrides configs/training/
+    # unified.yaml's hard_examples / continued_training for THIS run only - the
+    # config file is never changed.
+    parser.add_argument("--retrain-weak-fields", type=int, default=None, metavar="N",
+                        help="repeat, in every epoch, the windows holding the N fields with the "
+                             "highest validation error rate on the parent run (or, without "
+                             "--continue-from, the promoted release) - overrides "
+                             "hard_examples.top_fields for this run only")
+    parser.add_argument("--retrain-weak-max-repeat", type=int, default=None, metavar="N",
+                        help="with --retrain-weak-fields: repeat each such window up to N times per "
+                             "epoch (default: the config's hard_examples.max_repeat, else 2)")
+    parser.add_argument("--retrain-weak-min-values", type=int, default=None, metavar="N",
+                        help="with --retrain-weak-fields: ignore a field with fewer than N gold values "
+                             "as too little to call a real weakness (default: the config's "
+                             "hard_examples.min_values, else 30)")
+    parser.add_argument("--retrain-weak-sections", type=_comma_separated_names, default=None,
+                        metavar="NAME1,NAME2",
+                        help="repeat, in every epoch, the windows holding a field under one of these "
+                             "named sections (a field-path prefix, e.g. coverages,premium) - for a "
+                             "weakness that is not one field or one LOB but a whole kind of "
+                             "information; shares --retrain-weak-max-repeat/--retrain-weak-min-values "
+                             "with --retrain-weak-fields and may be combined with it - overrides "
+                             "hard_examples.sections for this run only")
+    parser.add_argument("--rehearsal-weight-by-line-errors", action="store_true",
+                        help="with --continue-from: scale each line's rehearsal share by its "
+                             "validation error rate on the parent run, so the lines it got most "
+                             "wrong rehearse more - overrides continued_training."
+                             "rehearsal_weight_by_line_errors for this run only; needs a rehearsal "
+                             "share (--rehearsal-old-share, or the config's "
+                             "continued_training.rehearsal_old_share)")
+    parser.add_argument("--rehearsal-old-share", type=float, default=None, metavar="SHARE",
+                        help="with --continue-from: the share (0-1] of old documents rehearsed each "
+                             "epoch - overrides continued_training.rehearsal_old_share for this run only")
     args = parser.parse_args(list(argv) if argv is not None else None)
     # On the pod, run detached in tmux: a closed laptop must not stop this job.
     from orchestration.detach import detach_module_if_needed
@@ -2078,6 +2173,12 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
         dry_run=args.dry_run,
         tenant_id=args.tenant,
         allow_dirty=args.allow_dirty,
+        retrain_weak_fields=args.retrain_weak_fields,
+        retrain_weak_max_repeat=args.retrain_weak_max_repeat,
+        retrain_weak_min_values=args.retrain_weak_min_values,
+        retrain_weak_sections=args.retrain_weak_sections,
+        rehearsal_weight_by_line_errors=args.rehearsal_weight_by_line_errors or None,
+        rehearsal_old_share=args.rehearsal_old_share,
     )
 
     return 0

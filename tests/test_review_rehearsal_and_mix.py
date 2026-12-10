@@ -78,8 +78,19 @@ def plain(monkeypatch):
     monkeypatch.setattr(corpus_view, "_rotation_enabled", lambda: False)
     monkeypatch.setattr(corpus_view, "_balance_settings", lambda: {"min_documents": 0, "max_repeat": 1})
     monkeypatch.setattr(corpus_view, "_balance_options", lambda: {"count": "documents", "distinct_repeats": False})
-    monkeypatch.setattr(corpus_view, "_rehearsal_settings", lambda: (None, False))
-    monkeypatch.setattr(corpus_view, "_hard_settings", lambda: None)
+    monkeypatch.setattr(corpus_view, "_rehearsal_settings", lambda **_: (None, False))
+    monkeypatch.setattr(corpus_view, "_hard_settings", lambda **_: None)
+    monkeypatch.setattr(data_mix, "mix_settings", lambda: MixSettings())
+
+
+@pytest.fixture
+def plain_real_overrides(monkeypatch):
+    """Like `plain`, but leaves `_rehearsal_settings`/`_hard_settings` REAL (reading the
+    shipped config, which has both off) - so a test can prove materialize()'s override
+    parameters actually reach them, which a blanket monkeypatch of those two would hide."""
+    monkeypatch.setattr(corpus_view, "_rotation_enabled", lambda: False)
+    monkeypatch.setattr(corpus_view, "_balance_settings", lambda: {"min_documents": 0, "max_repeat": 1})
+    monkeypatch.setattr(corpus_view, "_balance_options", lambda: {"count": "documents", "distinct_repeats": False})
     monkeypatch.setattr(data_mix, "mix_settings", lambda: MixSettings())
 
 
@@ -97,7 +108,7 @@ def test_the_shipped_config_leaves_every_new_option_off():
     assert cfg["continued_training"]["num_train_epochs"] is None
     assert cfg["continued_training"]["learning_rate"] is None
     assert cfg["data_mix"]["twins_per_seed_per_epoch"] is None
-    assert cfg["hard_examples"] == {"top_fields": None, "max_repeat": 2, "min_values": 30}
+    assert cfg["hard_examples"] == {"top_fields": None, "sections": None, "max_repeat": 2, "min_values": 30}
     assert corpus_view._balance_options() == {"count": "documents", "distinct_repeats": False}
     assert corpus_view._rehearsal_settings() == (None, False)
     assert corpus_view._hard_settings() is None
@@ -173,7 +184,7 @@ def test_line_errors_weight_the_rehearsal_toward_the_lines_the_parent_got_wrong(
 def test_a_continued_run_rehearses_and_a_fresh_one_trains_everything(client, plain, monkeypatch):
     rows, old = _rehearsal_rows()
     _write_corpus(client, rows)
-    monkeypatch.setattr(corpus_view, "_rehearsal_settings", lambda: (0.4, False))
+    monkeypatch.setattr(corpus_view, "_rehearsal_settings", lambda **_: (0.4, False))
     monkeypatch.setattr(corpus_view, "chain_trained_documents", lambda c, run, t=None: (old, None))
 
     fresh = materialize("v1", client)
@@ -192,7 +203,7 @@ def test_a_continued_run_rehearses_and_a_fresh_one_trains_everything(client, pla
 def test_an_unreadable_chain_turns_rehearsal_off_rather_than_guess(client, plain, monkeypatch):
     rows, old = _rehearsal_rows()
     _write_corpus(client, rows)
-    monkeypatch.setattr(corpus_view, "_rehearsal_settings", lambda: (0.4, False))
+    monkeypatch.setattr(corpus_view, "_rehearsal_settings", lambda **_: (0.4, False))
     monkeypatch.setattr(corpus_view, "chain_trained_documents", lambda c, run, t=None: (old, "a manifest is gone"))
     view = materialize("v1", client, parent_run_id="policy-v1")
     assert view.rehearsal["enabled"] is False and "a manifest is gone" in view.rehearsal["reason"]
@@ -286,7 +297,7 @@ def test_hard_windows_are_repeated_from_other_epoch_files(client, plain, monkeyp
     rows = [_row(f"pa-{i}", "personal_auto", answer=_answer(vin=f"V{i}" if i < 2 else None)) for i in range(5)]
     _write_corpus(client, rows)
     monkeypatch.setattr(corpus_view, "_hard_settings",
-                        lambda: {"top_fields": 1, "max_repeat": 3, "min_values": 30})
+                        lambda **_: {"top_fields": 1, "max_repeat": 3, "min_values": 30})
     monkeypatch.setattr(paths, "validation_errors_key",
                         lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
     client.write_text("registry/policy-v1/validation_errors.json", json.dumps(ERRORS))
@@ -305,7 +316,7 @@ def test_without_a_record_nothing_is_repeated_and_the_view_says_why(client, plai
     rows = [_row(f"pa-{i}", "personal_auto", answer=_answer(vin="V")) for i in range(3)]
     _write_corpus(client, rows)
     monkeypatch.setattr(corpus_view, "_hard_settings",
-                        lambda: {"top_fields": 1, "max_repeat": 2, "min_values": 30})
+                        lambda **_: {"top_fields": 1, "max_repeat": 2, "min_values": 30})
     monkeypatch.delattr(paths, "validation_errors_key", raising=False)
     view = materialize("v1", client, parent_run_id="policy-v1")
     assert view.hard_examples["enabled"] is False and "validation_errors_key" in view.hard_examples["reason"]
@@ -323,13 +334,314 @@ def test_a_fresh_run_reads_the_promoted_release_s_errors(client, plain, monkeypa
     rows = [_row(f"pa-{i}", "personal_auto", answer=_answer(vin="V")) for i in range(3)]
     _write_corpus(client, rows)
     monkeypatch.setattr(corpus_view, "_hard_settings",
-                        lambda: {"top_fields": 1, "max_repeat": 2, "min_values": 30})
+                        lambda **_: {"top_fields": 1, "max_repeat": 2, "min_values": 30})
     monkeypatch.setattr(paths, "validation_errors_key",
                         lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
     monkeypatch.setattr(corpus_view, "promoted_run", lambda c, t, v: "policy-v4")
     client.write_text("registry/policy-v4/validation_errors.json", json.dumps(ERRORS))
     view = materialize("v1", client, out_version="v5")
     assert view.hard_examples["errors_run"] == "policy-v4" and view.rows_by_epoch[1] == 6
+
+
+# --------------------------------------------------------------------------
+# Section-level hard examples (2026-12-10): a weakness that is not one field
+# or one LOB but a whole kind of information, e.g. "coverages", "premium".
+# --------------------------------------------------------------------------
+
+
+def test_in_section_matches_the_section_itself_and_its_dotted_or_indexed_children():
+    assert corpus_view.in_section("coverages", "coverages")
+    assert corpus_view.in_section("coverages.limit", "coverages")
+    assert corpus_view.in_section("coverages[].limit", "coverages")
+    assert not corpus_view.in_section("coverages_summary", "coverages")      # bare-prefix false match
+    assert not corpus_view.in_section("vehicles[].vin", "coverages")
+
+
+def test_holds_section_matches_any_field_under_any_wanted_section():
+    assert corpus_view.holds_section({"coverages[].limit"}, {"coverages", "premium"})
+    assert corpus_view.holds_section({"premium.total"}, {"coverages", "premium"})
+    assert not corpus_view.holds_section({"vehicles[].vin"}, {"coverages", "premium"})
+    assert not corpus_view.holds_section({"vehicles[].vin"}, set())
+
+
+SECTION_ERRORS = {
+    "version": 1, "run_id": "policy-v1", "checkpoint": "checkpoint-700",
+    "by_field": {
+        "coverages[].limit": {"values": 100, "wrong": 40, "missed": 0, "invented": 0},
+        "coverages[].deductible": {"values": 50, "wrong": 5, "missed": 0, "invented": 0},
+        "premium.total": {"values": 30, "wrong": 0, "missed": 0, "invented": 0},     # no error
+        "drivers[].license": {"values": 12, "wrong": 9, "missed": 0, "invented": 0},  # too few values
+        "vehicles[].vin": {"values": 120, "wrong": 6, "missed": 0, "invented": 0},
+    },
+    "by_line": {}, "by_group": {}, "by_mode": {},
+}
+
+
+def test_section_fields_aggregates_every_matched_field_into_one_rate():
+    out = corpus_view.section_fields(SECTION_ERRORS, ["coverages", "premium", "vehicles"])
+    by_section = {entry["section"]: entry for entry in out}
+    assert by_section["coverages"]["values"] == 150                           # 100 + 50
+    assert by_section["coverages"]["error_rate"] == round(45 / 150, 4)        # 40 + 5 wrong
+    assert by_section["coverages"]["fields_matched"] == 2
+    assert "premium" not in by_section                                        # matched, but zero error
+    assert by_section["vehicles"]["error_rate"] == round(6 / 120, 4)
+    # Ranked by error rate, highest first.
+    assert [entry["section"] for entry in out] == ["coverages", "vehicles"]
+
+
+def test_section_fields_skips_a_section_under_the_min_values_floor():
+    assert corpus_view.section_fields(SECTION_ERRORS, ["drivers"], min_values=30) == []
+    out = corpus_view.section_fields(SECTION_ERRORS, ["drivers"], min_values=10)
+    assert out[0]["section"] == "drivers"
+
+
+def test_section_fields_returns_nothing_for_a_name_that_matches_no_field():
+    assert corpus_view.section_fields(SECTION_ERRORS, ["nonexistent_section"]) == []
+
+
+# --------------------------------------------------------------------------
+# The manual retrain command (2026-12-10): training.train --retrain-weak-fields /
+# --rehearsal-weight-by-line-errors / --rehearsal-old-share. Run by hand after an
+# unsatisfactory result; nothing here triggers on its own, and the config file on
+# disk is never touched - these are per-call overrides read by materialize().
+# --------------------------------------------------------------------------
+
+
+def test_hard_settings_override_takes_the_call_s_values_over_the_config():
+    from common.config import training_config
+
+    cfg = training_config("unified")
+    assert cfg["hard_examples"]["top_fields"] is None            # shipped off
+
+    assert corpus_view._hard_settings() is None                  # untouched: still off
+    assert corpus_view._hard_settings(top_fields=5) == {
+        "top_fields": 5, "sections": None, "max_repeat": 2, "min_values": 30}
+    assert corpus_view._hard_settings(top_fields=5, max_repeat=4, min_values=10) == {
+        "top_fields": 5, "sections": None, "max_repeat": 4, "min_values": 10,
+    }
+    with pytest.raises(corpus_view.CorpusViewError, match="max_repeat"):
+        corpus_view._hard_settings(top_fields=5, max_repeat=0)
+
+    # Section-only (no top_fields) also turns it on, and strips/validates the names.
+    assert corpus_view._hard_settings(section_names=["coverages", " premium "]) == {
+        "top_fields": None, "sections": ["coverages", "premium"], "max_repeat": 2, "min_values": 30}
+    with pytest.raises(corpus_view.CorpusViewError, match="sections"):
+        corpus_view._hard_settings(section_names=["coverages", ""])
+    with pytest.raises(corpus_view.CorpusViewError, match="sections"):
+        corpus_view._hard_settings(section_names="coverages")
+
+
+def test_rehearsal_settings_override_takes_the_call_s_values_over_the_config():
+    from common.config import training_config
+
+    cfg = training_config("unified")
+    assert cfg["continued_training"]["rehearsal_old_share"] is None
+    assert cfg["continued_training"]["rehearsal_weight_by_line_errors"] is False
+
+    assert corpus_view._rehearsal_settings() == (None, False)                   # untouched: still off
+    assert corpus_view._rehearsal_settings(old_share=0.3) == (0.3, False)
+    assert corpus_view._rehearsal_settings(weight_by_line_errors=True) == (None, True)
+    assert corpus_view._rehearsal_settings(old_share=0.3, weight_by_line_errors=True) == (0.3, True)
+    with pytest.raises(corpus_view.CorpusViewError, match="rehearsal_old_share"):
+        corpus_view._rehearsal_settings(old_share=1.5)
+
+
+def test_materialize_applies_the_manual_hard_examples_override(client, plain_real_overrides, monkeypatch):
+    rows = [_row(f"pa-{i}", "personal_auto", answer=_answer(vin=f"V{i}" if i < 2 else None)) for i in range(5)]
+    _write_corpus(client, rows)
+    monkeypatch.setattr(paths, "validation_errors_key",
+                        lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
+    client.write_text("registry/policy-v1/validation_errors.json", json.dumps(ERRORS))
+
+    # The shipped config has hard_examples off (test_the_shipped_config_leaves_every_new_option_off);
+    # with no override, nothing is repeated.
+    off = materialize("v1", client, parent_run_id="policy-v1", out_version="v2")
+    assert off.hard_examples == {}
+
+    # The manual override turns it on for this call only - the config file is untouched.
+    on = materialize("v1", client, parent_run_id="policy-v1", out_version="v2",
+                     hard_top_fields=1, hard_max_repeat=3, hard_min_values=30)
+    assert on.hard_examples["enabled"] and on.hard_examples["errors_run"] == "policy-v1"
+    assert [f["field"] for f in on.hard_examples["fields"]] == ["vehicles[].vin"]
+    from common.config import training_config
+    assert training_config("unified")["hard_examples"]["top_fields"] is None   # still off on disk
+
+
+def test_materialize_applies_the_manual_hard_examples_section_override(client, plain_real_overrides, monkeypatch):
+    rows = [_row(f"pa-{i}", "personal_auto", answer=_answer(vin=f"V{i}" if i < 2 else None)) for i in range(5)]
+    _write_corpus(client, rows)
+    monkeypatch.setattr(paths, "validation_errors_key",
+                        lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
+    client.write_text("registry/policy-v1/validation_errors.json", json.dumps(ERRORS))
+
+    # A section name, not a field count, turns it on for a weakness that is a
+    # whole kind of information rather than one standout field.
+    on = materialize("v1", client, parent_run_id="policy-v1", out_version="v2",
+                     hard_section_names=["vehicles"], hard_max_repeat=3, hard_min_values=30)
+    assert on.hard_examples["enabled"]
+    assert on.hard_examples["fields"] == []
+    assert [e["section"] for e in on.hard_examples["section_fields"]] == ["vehicles"]
+    first = _epoch_rows(client, on)[0]
+    assert sum(r["source_id"] == "pa-0" for r in first) == 3    # vin set: holds the weak section
+    assert sum(r["source_id"] == "pa-4" for r in first) == 1    # vin unset: doesn't
+
+
+def test_materialize_combines_field_and_section_overrides_with_one_shared_budget(client, plain_real_overrides,
+                                                                                 monkeypatch):
+    def mixed_answer(vin: str | None, limit: str | None) -> str:
+        vehicles = [{"vin": {"v": vin, "p": [2]}}] if vin else []
+        coverages = [{"limit": {"v": limit, "p": [3]}}] if limit else []
+        return json.dumps({"policy_info": {"policy_number": {"v": "P-1", "p": [1]}},
+                           "vehicles": vehicles, "coverages": coverages})
+
+    rows = [
+        _row("pa-field", "personal_auto", answer=mixed_answer(vin="V1", limit=None)),      # holds the weak field
+        _row("pa-section", "personal_auto", answer=mixed_answer(vin=None, limit="L1")),    # holds the weak section
+        _row("pa-neither", "personal_auto", answer=mixed_answer(vin=None, limit=None)),
+    ]
+    _write_corpus(client, rows)
+    monkeypatch.setattr(paths, "validation_errors_key",
+                        lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
+    errors = {
+        "version": 1, "run_id": "policy-v1", "checkpoint": "checkpoint-1",
+        "by_field": {
+            "vehicles[].vin": {"values": 120, "wrong": 60, "missed": 0, "invented": 0},    # rate 0.5
+            "coverages[].limit": {"values": 50, "wrong": 20, "missed": 0, "invented": 0},  # rate 0.4
+        },
+        "by_line": {}, "by_group": {}, "by_mode": {},
+    }
+    client.write_text("registry/policy-v1/validation_errors.json", json.dumps(errors))
+
+    view = materialize("v1", client, parent_run_id="policy-v1", out_version="v2",
+                       hard_top_fields=1, hard_section_names=["coverages"],
+                       hard_max_repeat=3, hard_min_values=30)
+    assert [f["field"] for f in view.hard_examples["fields"]] == ["vehicles[].vin"]
+    assert [e["section"] for e in view.hard_examples["section_fields"]] == ["coverages"]
+    first = _epoch_rows(client, view)[0]
+    assert sum(r["source_id"] == "pa-field" for r in first) == 3      # the weak field repeats
+    assert sum(r["source_id"] == "pa-section" for r in first) == 3    # the weak section repeats too
+    assert sum(r["source_id"] == "pa-neither" for r in first) == 1    # holds neither - no extra
+
+
+def test_materialize_records_a_section_name_that_matches_no_field_as_unmatched(client, plain_real_overrides,
+                                                                               monkeypatch):
+    rows = [_row(f"pa-{i}", "personal_auto", answer=_answer(vin=f"V{i}" if i < 2 else None)) for i in range(3)]
+    _write_corpus(client, rows)
+    monkeypatch.setattr(paths, "validation_errors_key",
+                        lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
+    client.write_text("registry/policy-v1/validation_errors.json", json.dumps(ERRORS))
+
+    view = materialize("v1", client, parent_run_id="policy-v1", out_version="v2",
+                       hard_section_names=["vehicles", "nonexistent_section"], hard_min_values=30)
+    assert view.hard_examples["sections_unmatched"] == ["nonexistent_section"]
+    assert [e["section"] for e in view.hard_examples["section_fields"]] == ["vehicles"]
+
+
+def test_materialize_applies_the_manual_rehearsal_override(client, plain_real_overrides, monkeypatch):
+    rows, old = _rehearsal_rows()
+    _write_corpus(client, rows)
+    monkeypatch.setattr(corpus_view, "chain_trained_documents", lambda c, run, t=None: (old, None))
+    monkeypatch.setattr(paths, "validation_errors_key",
+                        lambda run_id, tenant_id=None: f"registry/{run_id}/validation_errors.json", raising=False)
+    client.write_text("registry/policy-v1/validation_errors.json", json.dumps(ERRORS))
+
+    # The shipped config has rehearsal off (rehearsal_old_share null); with no
+    # override a continued run still trains every document, every epoch.
+    off = materialize("v1", client, parent_run_id="policy-v1", out_version="v2")
+    assert off.rehearsal == {}
+
+    # The manual override turns rehearsal on, weighted by line errors, for this
+    # call only.
+    on = materialize("v1", client, parent_run_id="policy-v1", out_version="v2",
+                     rehearsal_old_share=0.4, rehearsal_weight_by_line_errors=True)
+    assert on.rehearsal["enabled"] is True
+    assert on.rehearsal["weighted_by_line_errors"] is True
+    from common.config import training_config
+    assert training_config("unified")["continued_training"]["rehearsal_old_share"] is None   # still off on disk
+
+
+def test_train_refuses_rehearsal_overrides_without_continue_from():
+    from training.train import TrainingError, train
+
+    with pytest.raises(TrainingError, match="--continue-from"):
+        train(corpus_version="v1", out_version="v2", client=object(), corpus_manifest={},
+             data_stats=object(), rehearsal_weight_by_line_errors=True)
+    with pytest.raises(TrainingError, match="--continue-from"):
+        train(corpus_version="v1", out_version="v2", client=object(), corpus_manifest={},
+             data_stats=object(), rehearsal_old_share=0.4)
+
+
+def test_train_refuses_weighting_with_no_share_anywhere_rather_than_silently_no_op():
+    """Code review finding (2026-12-10): --rehearsal-weight-by-line-errors alone, with
+    the shipped config's rehearsal_old_share still null, used to pass every guard, run
+    the whole training job, and leave view.rehearsal == {} with no error and no log
+    line - the flag silently did nothing on a paid GPU run. Now refused up front."""
+    from training.train import TrainingError, train
+
+    # The shipped config has continued_training.rehearsal_old_share: null - confirmed
+    # in test_the_shipped_config_leaves_every_new_option_off. So the flag alone, with
+    # no --rehearsal-old-share, has no share to apply anywhere.
+    with pytest.raises(TrainingError, match="needs a rehearsal share"):
+        train(corpus_version="v1", out_version="v2", client=object(), corpus_manifest={},
+             data_stats=object(), continue_from="/adapters/v1", rehearsal_weight_by_line_errors=True)
+
+    # Passing --rehearsal-old-share resolves it - no longer refused on this ground
+    # (it still proceeds to validate_all() and beyond, which is not this test's concern;
+    # reaching a LATER failure proves THIS check passed).
+    with pytest.raises(Exception) as exc_info:
+        train(corpus_version="v1", out_version="v2", client=object(), corpus_manifest={},
+             data_stats=object(), continue_from="/adapters/v1",
+             rehearsal_weight_by_line_errors=True, rehearsal_old_share=0.4)
+    assert "needs a rehearsal share" not in str(exc_info.value)
+
+
+def test_the_cli_exposes_the_manual_retrain_flags():
+
+    from training.train import main
+
+    captured = {}
+    import training.train as train_mod
+
+    def fake_train(**kwargs):
+        captured.update(kwargs)
+
+    import pytest as _pytest
+
+    monkeypatch = _pytest.MonkeyPatch()
+    try:
+        monkeypatch.setattr(train_mod, "train", fake_train)
+        monkeypatch.setattr(train_mod, "BlobClient", lambda: object())
+        monkeypatch.setattr(train_mod, "count_examples", lambda *_a, **_k: 0)
+
+        class _Client:
+            def read_json(self, _key):
+                return {"example_counts": {}}
+
+        monkeypatch.setattr(train_mod, "BlobClient", lambda: _Client())
+        monkeypatch.setattr(train_mod, "detach_module_if_needed", lambda *_a, **_k: False, raising=False)
+        from orchestration import detach
+        monkeypatch.setattr(detach, "detach_module_if_needed", lambda *_a, **_k: False)
+
+        main(["--corpus", "v1", "--out-version", "v2", "--continue-from", "/adapters/v1",
+             "--retrain-weak-fields", "3", "--retrain-weak-max-repeat", "4",
+             "--retrain-weak-sections", "coverages, premium",
+             "--rehearsal-weight-by-line-errors", "--rehearsal-old-share", "0.25"])
+    finally:
+        monkeypatch.undo()
+
+    assert captured["retrain_weak_fields"] == 3
+    assert captured["retrain_weak_max_repeat"] == 4
+    assert captured["retrain_weak_min_values"] is None
+    assert captured["retrain_weak_sections"] == ["coverages", "premium"]
+    assert captured["rehearsal_weight_by_line_errors"] is True
+    assert captured["rehearsal_old_share"] == 0.25
+
+
+def test_the_cli_rejects_a_blank_section_name():
+    from training.train import main
+
+    with pytest.raises(SystemExit):
+        main(["--corpus", "v1", "--out-version", "v2", "--retrain-weak-sections", "coverages,"])
 
 
 # --------------------------------------------------------------------------

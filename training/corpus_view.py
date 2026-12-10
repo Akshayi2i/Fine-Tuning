@@ -392,17 +392,28 @@ class Rehearsal:
     record: dict = field(default_factory=dict)
 
 
-def _rehearsal_settings() -> tuple[float | None, bool]:
-    """``continued_training.rehearsal_old_share`` and ``rehearsal_weight_by_line_errors``."""
+def _rehearsal_settings(*, old_share: float | None = None,
+                        weight_by_line_errors: bool | None = None) -> tuple[float | None, bool]:
+    """``continued_training.rehearsal_old_share`` and ``rehearsal_weight_by_line_errors``.
+
+    ``old_share`` / ``weight_by_line_errors`` passed here override the config's
+    ``continued_training`` block for THIS call only - the config file on disk is
+    never touched. This is the manual, per-run retrain command (``training.train
+    --rehearsal-old-share`` / ``--rehearsal-weight-by-line-errors``, 2026-12-10):
+    the user decides after an unsatisfactory result and runs it by hand; nothing
+    triggers it automatically. The default (``None``) reads the config exactly
+    as every run always has.
+    """
     from common.config import training_config
 
     block = training_config(ADAPTER.training_config).get("continued_training") or {}
-    share = block.get("rehearsal_old_share")
+    share = block.get("rehearsal_old_share") if old_share is None else old_share
     if share is not None and (isinstance(share, bool) or not isinstance(share, (int, float))
                               or not 0 < share <= 1):
         raise CorpusViewError(f"continued_training.rehearsal_old_share must be a share above 0 and at "
                               f"most 1, or null; got {share!r}")
-    return (None if share is None else float(share)), bool(block.get("rehearsal_weight_by_line_errors"))
+    weighted = block.get("rehearsal_weight_by_line_errors") if weight_by_line_errors is None else weight_by_line_errors
+    return (None if share is None else float(share)), bool(weighted)
 
 
 def _interleaved(carriers: dict[str, list[str]], seed: int) -> list[str]:
@@ -527,16 +538,42 @@ def promoted_run(client: BlobClient, tenant_id: str | None, out_version: str | N
 # --------------------------------------------------------------------------
 
 
-def _hard_settings() -> dict[str, int] | None:
-    """``hard_examples``: ``top_fields`` (None: off), ``max_repeat`` and ``min_values``."""
+def _hard_settings(*, top_fields: int | None = None, max_repeat: int | None = None,
+                   min_values: int | None = None,
+                   section_names: list[str] | None = None) -> dict[str, Any] | None:
+    """``hard_examples``: ``top_fields``, ``sections`` (both None: off), ``max_repeat``
+    and ``min_values`` - shared by fields and sections, since both are the same
+    mechanism (repeat windows holding something weak) with two ways of naming what
+    counts as weak: an exact field, or a whole section (every field under a name's
+    prefix, e.g. ``coverages`` or ``premium``).
+
+    ``top_fields``, ``section_names`` (and the other two) passed here override the
+    config's ``hard_examples`` block for THIS call only - the config file on disk is
+    never touched. This is the manual, per-run retrain command (``training.train
+    --retrain-weak-fields`` / ``--retrain-weak-sections``, 2026-12-10): the user
+    decides after an unsatisfactory result and runs it by hand; nothing triggers it
+    automatically. The default (``None``) reads the config exactly as every run
+    always has.
+    """
     from common.config import training_config
 
     block = training_config(ADAPTER.training_config).get("hard_examples") or {}
-    if block.get("top_fields") is None:
+    resolved_top = block.get("top_fields") if top_fields is None else top_fields
+    resolved_sections = block.get("sections") if section_names is None else section_names
+    if resolved_top is None and not resolved_sections:
         return None
-    settings = {"top_fields": block.get("top_fields"), "max_repeat": block.get("max_repeat", 2),
-                "min_values": block.get("min_values", 30)}
-    for key, value in settings.items():
+    if resolved_sections and (not isinstance(resolved_sections, list)
+                              or not all(isinstance(s, str) and s.strip() for s in resolved_sections)):
+        raise CorpusViewError(f"hard_examples.sections must be a list of non-empty section names, or "
+                              f"null/empty; got {resolved_sections!r}")
+    settings = {"top_fields": resolved_top,
+                "sections": [s.strip() for s in resolved_sections] if resolved_sections else None,
+                "max_repeat": block.get("max_repeat", 2) if max_repeat is None else max_repeat,
+                "min_values": block.get("min_values", 30) if min_values is None else min_values}
+    for key in ("top_fields", "max_repeat", "min_values"):
+        value = settings[key]
+        if value is None and key == "top_fields":
+            continue
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise CorpusViewError(f"hard_examples.{key} must be a whole number of at least 1; got {value!r}")
     return settings
@@ -604,6 +641,54 @@ def holds_any(fields: set[str], wanted: set[str]) -> bool:
         if path in wanted or any(path.endswith(f".{w}") or w.endswith(f".{path}") for w in wanted):
             return True
     return False
+
+
+def in_section(path: str, section: str) -> bool:
+    """Whether a field path is under a named section: the section itself, or a
+    ``.`` or ``[`` continuation of it (``coverages[].limit`` is in ``coverages``;
+    ``coverages_summary`` is not - a bare prefix match would wrongly include it)."""
+    return path == section or path.startswith(f"{section}.") or path.startswith(f"{section}[")
+
+
+def holds_section(fields: set[str], sections: set[str]) -> bool:
+    """Whether a row's fields hold one under any of ``sections`` (:func:`in_section`)."""
+    return any(in_section(path, section) for path in fields for section in sections)
+
+
+def section_fields(errors: dict, sections: list[str], *, min_values: int = 30) -> list[dict]:
+    """Each named section's AGGREGATE error rate over every field of a
+    validation-errors record that is :func:`in_section` it - the same measure
+    :func:`hard_fields` takes per field, summed across a whole section (e.g.
+    ``coverages`` or ``premium``) so a section that is weak through many mildly
+    wrong fields, none individually a top offender, is still named.
+
+    A section matching no field in the record (an empty line, or a name with no
+    field under it - most likely a typo) is left out, not raised on: it is **not**
+    an error, since the record simply has nothing to say about it; the caller logs
+    which requested names matched nothing, so a typo is visible rather than silently
+    doing less than asked.
+    """
+    by_field = (errors or {}).get("by_field") or {}
+    out = []
+    for section in sections:
+        values = wrong = missed = invented = 0
+        matched = 0
+        for path, counts in by_field.items():
+            if not isinstance(counts, dict) or not in_section(field_key(path), section):
+                continue
+            matched += 1
+            values += int(counts.get("values") or 0)
+            wrong += int(counts.get("wrong") or 0)
+            missed += int(counts.get("missed") or 0)
+            invented += int(counts.get("invented") or 0)
+        if matched == 0 or values < min_values:
+            continue
+        rate = (wrong + missed + invented) / values if values else 0.0
+        if rate > 0:
+            out.append({"section": section, "error_rate": round(rate, 4), "values": values,
+                       "fields_matched": matched})
+    out.sort(key=lambda entry: (-entry["error_rate"], -entry["values"]))
+    return out
 
 
 def load_validation_errors(client: BlobClient, run_id: str,
@@ -684,6 +769,12 @@ def materialize(
     tenant_id: str | None = None,
     parent_run_id: str | None = None,
     out_version: str | None = None,
+    rehearsal_old_share: float | None = None,
+    rehearsal_weight_by_line_errors: bool | None = None,
+    hard_top_fields: int | None = None,
+    hard_max_repeat: int | None = None,
+    hard_min_values: int | None = None,
+    hard_section_names: list[str] | None = None,
 ) -> CorpusView:
     """Write the adapter's epoch and validation files, and report them.
 
@@ -692,6 +783,20 @@ def materialize(
     on, and hard examples its validation errors. ``out_version`` is this
     cycle's version, so that a fresh run reading the promoted release's errors
     never takes its own release for it.
+
+    ``rehearsal_old_share``, ``rehearsal_weight_by_line_errors``, ``hard_top_fields``,
+    ``hard_max_repeat``, ``hard_min_values`` and ``hard_section_names``: the manual
+    retrain command's overrides (``training.train --rehearsal-old-share`` /
+    ``--rehearsal-weight-by-line-errors`` / ``--retrain-weak-fields`` /
+    ``--retrain-weak-max-repeat`` / ``--retrain-weak-min-values`` /
+    ``--retrain-weak-sections``, 2026-12-10) for THIS run only - the config file on
+    disk is never touched, and nothing here triggers on its own: the user runs the
+    command by hand after judging a result unsatisfactory. ``None`` (every default)
+    reads ``configs/training/unified.yaml`` exactly as every run always has.
+    ``hard_section_names`` names whole sections (e.g. ``["coverages", "premium"]``)
+    by field-path prefix (:func:`in_section`) - the same repeat mechanism as
+    ``hard_top_fields``, sharing its ``max_repeat``/``min_values``, for the case
+    a section is weak through many mildly-wrong fields rather than one standout.
     """
     from common.config import training_config
     from training.data_mix import mix_settings, plan_twin_rotation, select_documents
@@ -735,7 +840,8 @@ def materialize(
             errors_cache[run_id] = load_validation_errors(client, run_id, tenant_id)
         return errors_cache[run_id]
 
-    share, weighted = _rehearsal_settings()
+    share, weighted = _rehearsal_settings(old_share=rehearsal_old_share,
+                                          weight_by_line_errors=rehearsal_weight_by_line_errors)
     if share is not None and parent_run_id is None:
         view.rehearsal = {"enabled": False, "old_share": share,
                           "reason": "the run continues no recorded run (it starts from the base): "
@@ -802,8 +908,10 @@ def materialize(
         log.info("line balance: repeating %s in every epoch file%s", boosted,
                  ", each repeat from another epoch file" if options["distinct_repeats"] else "")
 
-    hard = _hard_settings()
-    wanted: set[str] | None = None
+    hard = _hard_settings(top_fields=hard_top_fields, max_repeat=hard_max_repeat, min_values=hard_min_values,
+                         section_names=hard_section_names)
+    wanted_fields: set[str] = set()
+    wanted_sections: set[str] = set()
     if hard is not None:
         try:
             errors_run = parent_run_id or promoted_run(client, tenant_id, out_version)
@@ -814,33 +922,53 @@ def materialize(
         errors = None
         if errors_run is not None:
             errors, reason = errors_of(errors_run)
-        fields = hard_fields(errors, hard["top_fields"], min_values=hard["min_values"]) if errors else []
-        if errors is not None and not fields:
-            reason = f"no field of {errors_run}'s validation errors has {hard['min_values']}+ values and an error"
-        view.hard_examples = {"enabled": bool(fields), **hard, "errors_run": errors_run, "fields": fields}
-        if fields:
-            wanted = {entry["field"] for entry in fields}
+        wanted_section_names = hard.get("sections")
+        fields = (hard_fields(errors, hard["top_fields"], min_values=hard["min_values"])
+                 if errors and hard["top_fields"] else [])
+        matched_sections = (section_fields(errors, wanted_section_names, min_values=hard["min_values"])
+                            if errors and wanted_section_names else [])
+        if errors is not None and not fields and not matched_sections:
+            reason = f"no field or section of {errors_run}'s validation errors has {hard['min_values']}+ values and an error"
+        # `**hard` echoes the request (hard["sections"] is the NAMES asked for);
+        # "fields"/"section_fields" are what actually matched, named apart so
+        # the two don't collide.
+        view.hard_examples = {"enabled": bool(fields) or bool(matched_sections), **hard,
+                             "errors_run": errors_run, "fields": fields, "section_fields": matched_sections}
+        if wanted_section_names and errors is not None:
+            unmatched = sorted(set(wanted_section_names) - {entry["section"] for entry in matched_sections})
+            if unmatched:
+                view.hard_examples["sections_unmatched"] = unmatched
+                log.warning("hard examples: %s named no field of %s's validation errors - check the name "
+                           "(a typo matches nothing, silently) or that it has any errors to repeat",
+                           unmatched, errors_run)
+        if fields or matched_sections:
+            wanted_fields = {entry["field"] for entry in fields}
+            wanted_sections = {entry["section"] for entry in matched_sections}
             view.hard_examples["rows_repeated_by_epoch"] = {}
-            log.info("hard examples: repeating the windows holding %s", sorted(wanted))
+            log.info("hard examples: repeating the windows holding field(s) %s or section(s) %s",
+                     sorted(wanted_fields), sorted(wanted_sections))
         else:
             view.hard_examples["reason"] = reason
             log.warning("hard examples are configured but not applied: %s", reason)
 
+    wanted_any = wanted_fields or wanted_sections
     holds_cache: dict[int, bool] = {}
 
     def holds(row: dict) -> bool:
         if id(row) not in holds_cache:
-            holds_cache[id(row)] = holds_any(target_fields(row), wanted or set())
+            fields_in_row = target_fields(row)
+            holds_cache[id(row)] = (holds_any(fields_in_row, wanted_fields)
+                                    or holds_section(fields_in_row, wanted_sections))
         return holds_cache[id(row)]
 
     for epoch in range(1, EPOCH_FILES + 1):
         docs = keep - rested[epoch]
-        if options["distinct_repeats"] or wanted:
+        if options["distinct_repeats"] or wanted_any:
             out, extra = _epoch_lines(epoch, files, docs, view.line_repeats,
-                                      distinct=options["distinct_repeats"], hard=wanted,
+                                      distinct=options["distinct_repeats"], hard=wanted_any,
                                       hard_extra=hard["max_repeat"] - 1 if hard else 0, holds=holds)
             body, kept = "\n".join(out) + ("\n" if out else ""), len(out)
-            if wanted:
+            if wanted_any:
                 view.hard_examples["rows_repeated_by_epoch"][epoch] = extra
         else:
             own = [text for text, row in files[epoch] if str(row.get("source_id")) in docs]
