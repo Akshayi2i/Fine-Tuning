@@ -297,8 +297,12 @@ step "5/7 MinerU models ($MINERU_TIER tier, $MINERU_BACKEND backend)"
 mkdir -p "$WORKSPACE/mineru-server"
 models_marker="$WORKSPACE/mineru-server/models-$MINERU_VERSION-$MINERU_TIER-$MINERU_BACKEND+onnx"
 mineru_ready=0
-# The models live in ~/.mineru (the pod's own disk, not the volume): a marker alone, left by an earlier pod, proves nothing.
+# 4.0.x keeps its models in ~/.mineru (the pod's own disk, not the volume): a marker alone, left by an earlier pod,
+# proves nothing. 4.1 and later keep them on the volume, one folder per version, read by scripts/mineru_server.sh
+# from the same MINERU_MODEL_BASE_DIR (MinerU's model.base_dir): a new pod finds them there, verified, not downloaded.
 if [ "$MINERU_GEN" = "4.1" ]; then
+  export MINERU_MODEL_BASE_DIR="${MINERU_MODEL_BASE_DIR:-$WORKSPACE/mineru-models-$MINERU_VERSION}"
+  echo "models folder: $MINERU_MODEL_BASE_DIR"
   # MinerU's own check of the tier's models stands in for the folder test below; the download is the docs' NVIDIA form.
   if [ -f "$models_marker" ] && "$VENV_MINERU/bin/mineru-kit" models verify --tier "$MINERU_TIER" >/dev/null 2>&1; then
     echo "models present"

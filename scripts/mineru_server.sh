@@ -47,10 +47,14 @@ if [ "$(printf '%s\n' 4.1 "$VERSION" | sort -V | head -1)" = "4.1" ]; then
   GEN=4.1
   VENV="${MINERU_VENV:-/workspace/venv-mineru-$VERSION}"
   BIN="mineru-kit"
+  # The models on the volume, where scripts/pod_bootstrap.sh downloads them: MinerU's own default (~/.mineru)
+  # is the pod's disk, wiped at every stop, so each new pod downloaded 3 GB again (2026-12-10).
+  MODELS_LINE="export MINERU_MODEL_BASE_DIR=\"${MINERU_MODEL_BASE_DIR:-/workspace/mineru-models-$VERSION}\""
 else
   GEN=4.0
   VENV="${MINERU_VENV:-/workspace/venv-mineru4}"
   BIN="mineru-api"
+  MODELS_LINE=""
 fi
 # How a server's process names its port, in both generations: what start, stop and running_ports look for.
 PROC='(mineru-api|mineru-kit api-server --host 127[.]0[.]0[.]1)'
@@ -167,6 +171,7 @@ PY
 cd "$dir"
 export MINERU_DEVICE_MODE=cuda
 export MINERU_MODEL_SMALL_BACKEND=torch
+$MODELS_LINE
 # GPU $gpu only (server $i of $count on $gpus GPU(s)), numbered as nvidia-smi numbers them.
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES=$gpu

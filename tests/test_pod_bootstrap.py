@@ -35,6 +35,16 @@ def test_everything_it_builds_lives_on_the_volume():
     assert 'MINERU_CONFIG="$WORKSPACE/mineru.json"' in SCRIPT
 
 
+def test_mineru_4_1_models_live_on_the_volume_where_the_server_reads_them():
+    """MinerU 4.1+ defaults to ~/.mineru, the pod's own disk: a new pod failed every page (2026-12-10)."""
+    assert 'export MINERU_MODEL_BASE_DIR="${MINERU_MODEL_BASE_DIR:-$WORKSPACE/mineru-models-$MINERU_VERSION}"' in SCRIPT
+    server = (ROOT / "scripts" / "mineru_server.sh").read_text(encoding="utf-8")
+    # The same folder, written into the 4.1 server's run.sh; the 4.0.x server keeps its own place.
+    assert ('MODELS_LINE="export MINERU_MODEL_BASE_DIR=\\"${MINERU_MODEL_BASE_DIR:-/workspace/mineru-models-$VERSION}\\""'
+            in server)
+    assert 'MODELS_LINE=""' in server and "\n$MODELS_LINE\n" in server
+
+
 def test_mineru_runs_on_the_gpu_on_its_pinned_weights_and_a_1x_config_path_is_replaced():
     assert 'ensure_env MINERU_DEVICE_MODE cuda' in SCRIPT
     assert 'ensure_env MINERU_MODEL_SOURCE local' in SCRIPT
