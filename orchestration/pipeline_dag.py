@@ -3882,9 +3882,12 @@ def assert_storage_ready(ctx: StageContext) -> None:
         return
     import os
 
+    from artifact_registry.blob_client import uses_local_storage
     from artifact_registry.sas import sas_problems
 
-    refusals, warnings = sas_problems(os.environ)
+    # On the local store (FIDEON_STORAGE=local) no stage logs in to Azure: a SAS token's
+    # life is the final save's concern (scripts/save_to_azure.py checks it), not the run's.
+    refusals, warnings = ([], []) if uses_local_storage() else sas_problems(os.environ)
     for warning in warnings:
         log.warning("%s", warning)
     if refusals:

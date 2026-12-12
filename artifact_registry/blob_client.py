@@ -27,6 +27,7 @@ import io
 import json
 import logging as _logging
 import os
+import threading
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
@@ -72,7 +73,7 @@ class AccessDeniedError(BlobError):
 # --------------------------------------------------------------------------
 
 class BlobBackend(ABC):
-    """Minimal storage surface. Two implementations: Azure, and in-memory."""
+    """Minimal storage surface. Three implementations: Azure, the local disk, and in-memory."""
 
     @abstractmethod
     def read(self, container: str, key: str) -> bytes: ...
@@ -177,6 +178,79 @@ class InMemoryBackend(BlobBackend):
 
     def read_link(self, container: str, key: str, *, expiry_s: int, read_token: str | None = None) -> str:
         return f"memory://{container}/{key}"
+
+
+#: Prefix of a file being written by :class:`LocalBackend` (renamed into place when complete):
+#: never listed, so a reader never sees half a blob.
+_LOCAL_PARTIAL = ".partial-"
+
+
+class LocalBackend(BlobBackend):
+    """The machine's own disk, one folder per container: ``<root>/<container>/<key>``.
+
+    Decision 2026-12-13 (user): the stages of a run pass their data on the
+    machine's disk; Azure is touched only to pull source data the first time and
+    to save the trained adapter at the end (``scripts/save_to_azure.py``). Every
+    stage still goes through :class:`BlobClient`, so nothing above this class
+    changes - the keys, the raw-document guard and the write-once rules hold as
+    they do on Azure. Switched on by ``FIDEON_STORAGE=local``
+    (:func:`storage_from_environment`).
+
+    Same rules as :class:`AzureBackend`: a key is a flat name (``a/b/c.json``),
+    a listing is every key starting with the prefix, a write replaces the whole
+    blob. A write lands complete or not at all (written aside, then renamed),
+    so a crash never leaves half a file under a real key.
+    """
+
+    def __init__(self, root: str | Path) -> None:
+        self.root = Path(root)
+
+    def _path(self, container: str, key: str) -> Path:
+        parts = key.strip("/").split("/")
+        if not container or "/" in container or container in (".", ".."):
+            raise BlobError(f"not a container name: {container!r}")
+        if not key.strip("/") or any(part in ("", ".", "..") for part in parts):
+            raise BlobError(f"not a blob key: {key!r}")
+        return self.root.joinpath(container, *parts)
+
+    def read(self, container: str, key: str) -> bytes:
+        try:
+            return self._path(container, key).read_bytes()
+        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+            raise BlobError(f"blob not found: {container}/{key}") from None
+
+    def write(self, container: str, key: str, data: bytes) -> None:
+        path = self._path(container, key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(f"{_LOCAL_PARTIAL}{os.getpid()}-{threading.get_ident()}-{path.name}")
+        try:
+            partial.write_bytes(data)
+            os.replace(partial, path)
+        except OSError as exc:
+            partial.unlink(missing_ok=True)
+            raise BlobError(f"failed writing {container}/{key}: {exc}") from exc
+
+    def exists(self, container: str, key: str) -> bool:
+        return self._path(container, key).is_file()
+
+    def list(self, container: str, prefix: str) -> Iterator[str]:
+        prefix = prefix.strip("/")
+        base = self.root / container
+        # Walk only the folder the prefix's complete part names: `corpus/t/v1` walks corpus/t/.
+        folder = prefix.rsplit("/", 1)[0] if "/" in prefix else ""
+        start = base.joinpath(*folder.split("/")) if folder else base
+        if not start.is_dir():
+            return
+        keys = (path.relative_to(base).as_posix() for path in start.rglob("*")
+                if path.is_file() and not path.name.startswith(_LOCAL_PARTIAL))
+        yield from sorted(key for key in keys if key.startswith(prefix))
+
+    def delete(self, container: str, key: str) -> None:
+        self._path(container, key).unlink(missing_ok=True)
+
+    def md5(self, container: str, key: str) -> bytes | None:
+        path = self._path(container, key)
+        return file_md5(path) if path.is_file() else None
 
 
 #: Connections kept per host: the default of 10 is below the threads the pipeline reads Blob with,
@@ -379,17 +453,16 @@ class BlobClient:
         self.max_retries = max_retries
         # A real store needs seconds between tries (a network that dropped is not back in 0.1 s); the
         # in-memory test store has no network to wait for.
-        self.retry_backoff_s = retry_backoff_s if retry_backoff_s is not None else (
-            0.1 if isinstance(backend, InMemoryBackend) else AZURE_RETRY_BACKOFF_S)
-
         if backend is not None:
             self._backend = backend
         else:
             # The raw container named only when it is a separate one: its own
             # token (AZURE_RAW_SAS_TOKEN) has nothing to apply to otherwise.
-            self._backend = azure_from_environment(
+            self._backend = storage_from_environment(
                 self.raw_container if self.raw_container != self.container else None
             )
+        self.retry_backoff_s = retry_backoff_s if retry_backoff_s is not None else (
+            0.1 if isinstance(self._backend, InMemoryBackend | LocalBackend) else AZURE_RETRY_BACKOFF_S)
 
     # -- routing and guards -------------------------------------------------
 
@@ -549,6 +622,43 @@ class BlobClient:
             self.download_file(key, root / rel)
             count += 1
         return count
+
+
+#: ``FIDEON_STORAGE``: where a run's stages keep their data. ``azure`` (the default) or ``local``.
+STORAGE_ENV = "FIDEON_STORAGE"
+#: ``FIDEON_LOCAL_STORE``: the folder of the local store (default ``<workspace>/store``).
+LOCAL_STORE_ENV = "FIDEON_LOCAL_STORE"
+
+
+def local_store_root(environ: dict[str, str] | None = None) -> Path:
+    """The local store's folder: ``FIDEON_LOCAL_STORE``, else ``store/`` on the workspace volume."""
+    env = os.environ if environ is None else environ
+    explicit = (env.get(LOCAL_STORE_ENV) or "").strip()
+    if explicit:
+        return Path(explicit)
+    return Path((env.get("FIDEON_WORKSPACE") or "").strip() or "/workspace") / "store"
+
+
+def uses_local_storage(environ: dict[str, str] | None = None) -> bool:
+    """Whether the stages keep their data on this machine's disk (``FIDEON_STORAGE=local``)."""
+    env = os.environ if environ is None else environ
+    mode = (env.get(STORAGE_ENV) or "azure").strip().lower()
+    if mode not in ("azure", "local"):
+        raise BlobError(f"{STORAGE_ENV}={mode!r}: say azure or local")
+    return mode == "local"
+
+
+def storage_from_environment(raw_container: str | None = None) -> BlobBackend:
+    """The backend a :class:`BlobClient` with none given uses.
+
+    ``FIDEON_STORAGE=local``: the machine's disk (:class:`LocalBackend`, under
+    :func:`local_store_root`) - decision 2026-12-13, Azure only for the first pull
+    of source data and the final save of the adapter (``scripts/save_to_azure.py``,
+    which asks for Azure by name). Otherwise Azure, as the environment logs in.
+    """
+    if uses_local_storage():
+        return LocalBackend(local_store_root())
+    return azure_from_environment(raw_container)
 
 
 def azure_from_environment(raw_container: str | None = None) -> AzureBackend:
