@@ -359,3 +359,84 @@ def test_an_edition_inside_a_form_number_is_refused_only_where_the_label_rules_h
         import_document(doc, "policy", client, mineru_version="2.0.0")
     own = read_prepared(prepared(tmp_path, "own", golden={**GOLDEN, "forms_and_endorsements": [form]}))
     assert import_document(own, "policy", client, mineru_version="2.0.0")
+
+
+# --------------------------------------------------------------------------
+# How the delivered text was read (configs/shared/ocr.yaml read_every_page_by_ocr)
+# --------------------------------------------------------------------------
+
+
+def test_text_read_from_every_page_image_is_recorded_and_passes_the_corpus_builds_check(tmp_path, client):
+    """The corpus build holds every document to read_every_page_by_ocr (run_mineru.read_as_configured):
+    delivered text that MinerU read from every page's image must arrive saying so, or all of it is refused."""
+    from data_pipeline.ocr.run_mineru import read_as_configured
+
+    doc = read_prepared(prepared(tmp_path, metadata={"lob": [LINE], **REVIEWED}))
+    source_id = import_document(doc, "policy", client, mineru_version="4.2.3", read_every_page_by_ocr=True)
+
+    meta = client.read_json(paths.ocr_meta("policy", source_id))
+    assert meta["read_every_page_by_ocr"] is True and meta["read_by_ocr"] is True
+    assert read_as_configured(meta, True)
+    assert not read_as_configured(meta, False)
+
+
+def test_text_not_read_from_every_page_image_is_refused_while_the_setting_is_on(tmp_path, client):
+    from data_pipeline.ocr.run_mineru import read_as_configured
+
+    doc = read_prepared(prepared(tmp_path, metadata={"lob": [LINE], **REVIEWED}))
+    source_id = import_document(doc, "policy", client, mineru_version="4.2.3", read_every_page_by_ocr=False)
+
+    meta = client.read_json(paths.ocr_meta("policy", source_id))
+    assert meta["read_every_page_by_ocr"] is False
+    assert not read_as_configured(meta, True)
+    assert read_as_configured(meta, False)
+
+
+def test_an_import_that_states_nothing_records_nothing_and_is_refused_while_the_setting_is_on(tmp_path, client):
+    """What the first cycle-3 smoke run on the VM hit: all 56 documents refused at the corpus build."""
+    from data_pipeline.ocr.run_mineru import read_as_configured
+
+    doc = read_prepared(prepared(tmp_path, metadata={"lob": [LINE], **REVIEWED}))
+    source_id = import_document(doc, "policy", client, mineru_version="4.2.3")
+
+    meta = client.read_json(paths.ocr_meta("policy", source_id))
+    assert "read_every_page_by_ocr" not in meta and "read_by_ocr" not in meta
+    assert not read_as_configured(meta, True)
+
+
+def test_an_image_only_bundle_never_claims_an_ocr_reading(tmp_path, client):
+    doc = read_prepared(prepared(tmp_path, markdown=False))
+    source_id = import_document(doc, "policy", client, mineru_version="4.2.3", read_every_page_by_ocr=True)
+
+    meta = client.read_json(paths.ocr_meta("policy", source_id))
+    assert meta["render_only"] is True and "read_every_page_by_ocr" not in meta
+
+
+def test_a_batch_passes_the_reading_to_every_document(tmp_path, client):
+    for name in ("one", "two"):
+        prepared(tmp_path / "batch", name, metadata={"lob": [LINE], **REVIEWED})
+
+    report = import_batch(tmp_path / "batch", "policy", client, mineru_version="4.2.3",
+                          read_every_page_by_ocr=True)
+
+    assert len(report.imported) == 2 and not report.skipped
+    assert all(client.read_json(paths.ocr_meta("policy", sid))["read_every_page_by_ocr"] is True
+               for sid in report.imported)
+
+
+def test_the_command_refuses_an_import_that_does_not_say_how_the_text_was_read(tmp_path, capsys):
+    from data_pipeline.ingestion.import_prepared import main
+
+    with pytest.raises(SystemExit) as exit_:
+        main(["--input", str(tmp_path), "--doc-type", "policy", "--mineru-version", "4.2.3"])
+
+    assert exit_.value.code == 2
+    assert "--read-every-page-by-ocr" in capsys.readouterr().err
+
+
+def test_a_check_only_run_does_not_need_to_say_how_the_text_was_read(tmp_path):
+    from data_pipeline.ingestion.import_prepared import main
+
+    prepared(tmp_path / "batch", "one", metadata={"lob": [LINE], **REVIEWED})
+
+    assert main(["--input", str(tmp_path / "batch"), "--doc-type", "policy", "--check-only"]) == 0

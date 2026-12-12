@@ -280,8 +280,18 @@ def import_document(
     tenant_id: str | None = None,
     source_id: str | None = None,
     ocr_device: str = "unknown",
+    read_every_page_by_ocr: bool | None = None,
 ) -> str:
-    """Place one prepared document where the pipeline reads it. Returns its id."""
+    """Place one prepared document where the pipeline reads it. Returns its id.
+
+    ``read_every_page_by_ocr``: whether the delivered markdown is MinerU's reading
+    of every page's IMAGE (scans and hybrids alike), never a PDF's text layer -
+    stated by whoever produced it, and recorded in the OCR meta as a reading by
+    the pipeline records it. The corpus build holds every document to
+    configs/shared/ocr.yaml's setting (``run_mineru.read_as_configured``), so an
+    import that records nothing is refused there while the setting is on. None
+    records nothing, as before.
+    """
     if doc_type not in ACTIVE_DOC_TYPES:
         raise ImportError_(f"unknown doc_type {doc_type!r}; active: {list(ACTIVE_DOC_TYPES)}")
     if not mineru_version:
@@ -334,6 +344,12 @@ def import_document(
         "imported": True,
         # An import that supplies no markdown is image-only by construction.
         "render_only": not doc.markdown,
+        # How the delivered text was read, as the person importing states it: the
+        # same keys a pipeline reading writes (run_mineru), so the corpus build
+        # and serving's OCR pin hold it to the same setting. Only for real text:
+        # an image-only bundle was read by nothing.
+        **({"read_every_page_by_ocr": read_every_page_by_ocr, "read_by_ocr": read_every_page_by_ocr}
+           if read_every_page_by_ocr is not None and doc.markdown else {}),
     })
 
     client.write_json(paths.golden_label(doc_type, source_id, tenant_id), doc.golden)
@@ -496,6 +512,7 @@ def import_batch(
     *,
     mineru_version: str,
     tenant_id: str | None = None,
+    read_every_page_by_ocr: bool | None = None,
 ) -> ImportReport:
     """Import every prepared directory under ``input_dir``.
 
@@ -510,6 +527,7 @@ def import_batch(
                 import_document(
                     doc, doc_type, client,
                     mineru_version=mineru_version, tenant_id=tenant_id,
+                    read_every_page_by_ocr=read_every_page_by_ocr,
                 )
             )
         except (ImportError_, ValueError) as exc:
@@ -542,12 +560,21 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     parser.add_argument("--doc-type", required=True, choices=list(ACTIVE_DOC_TYPES))
     parser.add_argument("--mineru-version", default=None,
                         help="the MinerU version that produced the markdown (arch §8a); required to import")
+    parser.add_argument("--read-every-page-by-ocr", choices=("yes", "no"), default=None,
+                        help="yes: MinerU read EVERY page from its image, hybrid PDFs too - never a text "
+                             "layer. Recorded on each document; the corpus build refuses a reading that "
+                             "does not match configs/shared/ocr.yaml. Required to import")
     parser.add_argument("--tenant", default=None)
     parser.add_argument("--check-only", action="store_true",
                         help="run every check the import makes and write nothing (no storage needed)")
     args = parser.parse_args(argv)
     if not args.check_only and not args.mineru_version:
         parser.error("--mineru-version is required to import (arch §8a)")
+    if not args.check_only and args.read_every_page_by_ocr is None:
+        # Not assumed: stating "yes" for text taken from a hybrid PDF's text layer would train
+        # the model on other text than serving reads, and nothing downstream could tell.
+        parser.error("--read-every-page-by-ocr yes|no is required to import: say whether MinerU "
+                     "read every page from its image (configs/shared/ocr.yaml read_every_page_by_ocr)")
     # On the pod, run detached in tmux: a closed laptop must not stop this job.
     from orchestration.detach import detach_module_if_needed
 
@@ -562,6 +589,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     report = import_batch(
         args.input, args.doc_type, BlobClient(),
         mineru_version=args.mineru_version, tenant_id=args.tenant,
+        read_every_page_by_ocr=args.read_every_page_by_ocr == "yes",
     )
     print(report.describe())
     return 1 if report.skipped else 0

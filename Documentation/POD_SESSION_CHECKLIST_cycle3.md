@@ -30,7 +30,7 @@ runs in parallel by default (`pytest` = `-n 4`; use `-n0` for a single file).
 - [ ] **Split-leak check:** `python -m scripts.split_leaks --input <cycle3-data-dir>` → must print
       "No insured has real documents in more than one split." If it lists leaks, `--write data/split_overrides.csv`
       and keep only the approved moves.
-- [ ] **Import:** `python -m data_pipeline.ingestion.import_prepared --input <dir> --doc-type policy --mineru-version 4.2.3`
+- [ ] **Import:** `python -m data_pipeline.ingestion.import_prepared --input <dir> --doc-type policy --mineru-version 4.2.3 --read-every-page-by-ocr yes`
       (OCR is delivered with the data; parity is enforced).
 - [ ] **`check_golds`** → the reviewer checklist for any gold fixes.
 - [ ] Carry the gitignored `data/split_overrides.csv` to the pod (a `git pull` does NOT bring it).

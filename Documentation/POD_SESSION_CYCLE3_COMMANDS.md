@@ -79,11 +79,15 @@ Import it BEFORE the pod cycle:
 
 ```bash
 python -m data_pipeline.ingestion.import_prepared \
-  --input <dir-of-prepared-docs> --doc-type policy --mineru-version <the pin, e.g. 4.2.3>
+  --input <dir-of-prepared-docs> --doc-type policy --mineru-version <the pin, e.g. 4.2.3> \
+  --read-every-page-by-ocr yes
 ```
 
 The pod cycle then has **no OCR stage**. Parity is enforced: `import_prepared` requires the MinerU
 version, and the serving endpoint refuses to start if its OCR version does not match the corpus pin.
+`--read-every-page-by-ocr yes` states that MinerU read every page from its image, hybrid PDFs too
+(confirmed for the cycle-3 delivery, 2026-12-13). Without it the corpus build refuses every imported
+document, because `configs/shared/ocr.yaml` has `read_every_page_by_ocr: true`.
 
 ---
 
