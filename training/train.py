@@ -1874,10 +1874,11 @@ def read_step_log(path: str | Path) -> list[dict[str, Any]]:
 def step_timings(entries: list[dict[str, Any]]) -> dict[str, Any]:
     """Seconds per optimizer step from ms-swift's per-step log (``logging_steps: 1``).
 
-    ms-swift logs ``global_step/max_steps`` ("7/30") and ``train_speed(iter/s)``,
-    the steps so far over the seconds since training began - so a step's
-    elapsed time is its number over that speed, and a step's own time the
-    difference from the step before. The first step carries the trainer's
+    ms-swift logs ``global_step/max_steps`` ("7/30") and the average speed since
+    training began: ``train_speed(iter/s)`` in older releases, ``train_speed(s/it)``
+    in the one the VM runs (its logging.jsonl, 2026-12-13: step 2 at 30.52 s/it,
+    elapsed "1m 1s") - so a step's elapsed time is its number over the first, or
+    times the second, and a step's own time the difference from the step before. The first step carries the trainer's
     start-up and is reported apart (``first_step``). ``memory(GiB)`` gives
     the peak; ``train_runtime`` (the trainer's last log) the whole run.
     """
@@ -1891,12 +1892,15 @@ def step_timings(entries: list[dict[str, Any]]) -> dict[str, Any]:
         if _number(entry.get("train_runtime")) is not None:
             runtime = float(entry["train_runtime"])
         speed = _number(entry.get("train_speed(iter/s)"))
+        seconds_each = _number(entry.get("train_speed(s/it)"))
         try:
             step = int(str(entry.get("global_step/max_steps", "")).split("/")[0])
         except ValueError:
             continue
         if step > 0 and speed:
             elapsed[step] = step / speed
+        elif step > 0 and seconds_each:
+            elapsed[step] = step * seconds_each
     ordered = sorted(elapsed.items())
     per_step = [(t2 - t1) / (s2 - s1) for (s1, t1), (s2, t2) in zip(ordered, ordered[1:], strict=False)]
     return {"first_step": ordered[0][1] / ordered[0][0] if ordered else None, "per_step": per_step,
@@ -1923,8 +1927,10 @@ def suggest_next_experiment(batch: dict[str, Any], *, peak_memory_gib: float | N
     headroom = (peak_memory_gib is None or gpu_memory_gib is None
                 or peak_memory_gib <= 0.55 * gpu_memory_gib)
     if int(batch.get("per_device_train_batch_size") or 1) == 1 and headroom:
-        return ("set batch.per_device_train_batch_size: 2 (gradient accumulation halves on its own, "
-                f"the effective batch stays {batch.get('effective_batch_size')}) and benchmark again; "
+        accumulation = int(batch.get("gradient_accumulation_steps") or 1)
+        return ("set batch.per_device_train_batch_size: 2 and batch.gradient_accumulation_steps: "
+                f"{max(1, accumulation // 2)} together (the config check refuses a batch that does not "
+                f"multiply to effective_batch_size {batch.get('effective_batch_size')}) and benchmark again; "
                 "keep it only if peak memory stays under ~90% of the card")
     workers = batch.get("dataloader_num_workers")
     if not workers:

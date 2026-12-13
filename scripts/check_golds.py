@@ -240,7 +240,7 @@ def check_gold(gold: dict[str, Any], pages: dict[int, str], *, lob: Any, scanned
     for kind, detail in merge_coverage_limits(copy.deepcopy(gold)):
         add(BREAKS_RULE, _rule_name(str(kind)), "coverages", str(detail))
     fixed = copy.deepcopy(gold)
-    for kind, detail in apply_cycle3_rules(fixed, texts):
+    for kind, detail in apply_cycle3_rules(fixed, texts, scanned=scanned, lob=lob if isinstance(lob, str) else None):
         add(BREAKS_RULE, _rule_name(str(kind)), "", str(detail))
     # What a person must settle, read after the automatic fixes: an edition the preparation removes is not listed twice.
     for rule, where, detail in cycle3_findings(fixed, texts, lob=lob):
@@ -260,8 +260,26 @@ def check_gold(gold: dict[str, Any], pages: dict[int, str], *, lob: Any, scanned
     return findings
 
 
-def check_folder(root: Path) -> tuple[dict[str, list[dict[str, str]]], list[str]]:
-    """Every gold under ``root``: ``({document: findings}, documents with no text layer)``."""
+def ocr_pages(folder: Path | None) -> dict[int, str]:
+    """A document's OCR reading as ``page_<n>.md`` files (our own OCR keeps each page's header and footer); empty
+    when there is none."""
+    if folder is None or not folder.is_dir():
+        return {}
+    out: dict[int, str] = {}
+    for page in folder.glob("page_*.md"):
+        match = re.fullmatch(r"page_(\d+)\.md", page.name)
+        if match:
+            out[int(match.group(1))] = page.read_text(encoding="utf-8")
+    return out
+
+
+def check_folder(root: Path, ocr_root: Path | None = None) -> tuple[dict[str, list[dict[str, str]]], list[str]]:
+    """Every gold under ``root``: ``({document: findings}, documents with no text layer)``.
+
+    ``ocr_root``: a folder of OCR readings, one sub-folder per document (``page_<n>.md``). Each page's reading is
+    added to its text, and the page counts as read by OCR - it shows where a value is printed, never that one is
+    not - so a form number printed only in a header or footer the text layer lacks is listed for a person to add
+    ("printed, not in the gold"; item 9, user 2026-12-13)."""
     from data_pipeline.ingestion.label_rules import page_texts, scanned_pages, split_name_repairs
 
     folders = sorted(p for p in root.iterdir() if (p / "golden.json").is_file())
@@ -273,10 +291,14 @@ def check_folder(root: Path) -> tuple[dict[str, list[dict[str, str]]], list[str]
         metadata_file = folder / "metadata.json"
         metadata = json.loads(metadata_file.read_text(encoding="utf-8")) if metadata_file.is_file() else {}
         pages = page_texts(folder / "document.pdf")
+        scanned = set(scanned_pages(folder / "document.pdf"))
+        for number, text in ocr_pages(ocr_root / folder.name if ocr_root else None).items():
+            pages[number] = f"{pages.get(number) or ''}\n{text}".strip()
+            scanned.add(number)
         if not any((text or "").strip() for text in pages.values()):
             without_text.append(folder.name)
         out[folder.name] = check_gold(golds[folder.name], pages, lob=metadata.get("lob"),
-                                      scanned=scanned_pages(folder / "document.pdf"), name_repairs=repairs)
+                                      scanned=scanned, name_repairs=repairs)
     for document, finding in template_form_ref_findings(golds):
         out[document].append(finding)
     return out, without_text
@@ -356,6 +378,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", required=True, help="a folder of document folders (golden.json, document.pdf)")
     parser.add_argument("--csv", default=None, help="also write every finding here (keep it out of git)")
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")
+    parser.add_argument("--ocr", default=None,
+                        help="a folder of OCR readings, <document>/page_<n>.md, added to each page's text (our own "
+                             "OCR keeps headers and footers: their form numbers are then listed for a person)")
     args = parser.parse_args(argv)
     # About 1.9 s a gold on a laptop (84 cycle-1 golds in 2 min 39 s, 2026-11-10): a 1,000-gold cycle is half an hour,
     # so on the pod it runs in tmux like every long job (orchestration.detach).
@@ -363,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if detach_module_if_needed("scripts.check_golds", argv):
         return 0
-    results, without_text = check_folder(Path(args.input))
+    results, without_text = check_folder(Path(args.input), Path(args.ocr) if args.ocr else None)
     summary = summarise(results)
     print(json.dumps(summary, indent=1, ensure_ascii=False) if args.json else render(summary, results, without_text))
     if args.csv:

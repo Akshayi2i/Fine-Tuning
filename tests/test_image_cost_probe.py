@@ -59,7 +59,10 @@ def pages(tmp_path):
 def test_requests_served_one_at_a_time_show_as_the_time_each_adds(server, pages):
     body = request_body("policy-v3", sorted(pages.glob("*.png")))
     result = measure(server, body, at_once=4)
-    assert result["together_s"][-1] >= 4 * SERVE_S and result["per_request_s"] >= SERVE_S
+    # Served one at a time, the last of 4 waits behind the other 3: near 4 x SERVE_S, where a server reading them
+    # together would take near 1 x. Each request is timed from its own start, which can trail the first's by a few
+    # milliseconds (0.19 s seen, 2026-12-13), so the bar sits well between the two, not at exactly 4 x.
+    assert result["together_s"][-1] >= 3 * SERVE_S and result["per_request_s"] >= 0.75 * SERVE_S
     sent = _OneAtATime.bodies[0]
     assert sent["max_tokens"] == 1 and sent["model"] == "policy-v3"
     urls = [part["image_url"]["url"] for part in sent["messages"][0]["content"] if part["type"] == "image_url"]

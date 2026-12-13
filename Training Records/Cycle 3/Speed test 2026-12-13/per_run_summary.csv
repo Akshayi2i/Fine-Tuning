@@ -1,0 +1,7 @@
+run,steps_logged,first_step_s,median_s,p90_s,spread_s,mean_s,peak_memory_gib,per_device_batch,grad_accum,vit_gradient_checkpointing,dataloader_num_workers
+r1-baseline,30,34.9,27.73,31.27,3.54,27.56,52.25,1,8,,
+r2-vit-off,30,32.0,24.48,28.03,3.55,24.52,50.49,1,8,False,
+r4-workers4,30,32.1,23.35,26.47,3.11,23.07,52.25,1,8,,4
+r5-workers8,30,32.45,23.37,26.51,3.14,23.08,52.25,1,8,,8
+r6-w4-vitoff,30,29.03,20.28,23.14,2.86,20.01,50.49,1,8,False,4
+r7-w4-batch2,30,32.14,22.95,25.99,3.04,22.68,65.49,2,4,,4

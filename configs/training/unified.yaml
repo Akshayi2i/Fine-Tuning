@@ -159,8 +159,9 @@ batch:
   # --benchmark-steps 30 writes benchmark.json: step time median and p90,
   # tokens/s, peak memory, and suggests the next lever):
   #   1. vit_gradient_checkpointing: false
-  #   2. per_device_train_batch_size: 2 - accumulation halves on its own
-  #      (effective_batch_size stays 8), if peak memory leaves room
+  #   2. per_device_train_batch_size: 2 WITH gradient_accumulation_steps: 4
+  #      (effective_batch_size stays 8; the config check refuses a batch that
+  #      does not multiply to it - VM speed test 2026-12-13), if memory leaves room
   #   3. dataloader_num_workers: 4, then 8
   # Keep a lever only if the median step time falls by more than the p90-median
   # spread, and peak memory stays under ~90% of the card.

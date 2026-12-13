@@ -1669,6 +1669,7 @@ def _merge_units(table: str, rows: list[dict[str, Any]], id_field: str, lob: str
 
     merged = _join_descriptive(table, merged, lob, join, report)
     merged = _join_keyless(table, merged, id_field, lob, join, windows, report)
+    merged = _join_same_vin(table, merged, join)
     if table == "locations":
         merged = _join_partial_addresses(table, merged, join, report)
 
@@ -1685,6 +1686,56 @@ def _merge_units(table: str, rows: list[dict[str, Any]], id_field: str, lob: str
         else:
             out.append(row)
     return out
+
+
+#: The shortest VIN two rows are joined on: a full one is 17 characters; a "last 4" is no vehicle's own.
+_VIN_MIN_LENGTH = 11
+
+
+def _cited(envelope: Any) -> set[int]:
+    if not is_field_value(envelope):
+        return set()
+    return {int(p) for p in envelope.get("page_ref") or [] if str(p).lstrip("-").isdigit()}
+
+
+def _join_same_vin(table: str, merged: list[dict[str, Any]],
+                   join: Callable[[dict[str, Any], dict[str, Any]], None]) -> list[dict[str, Any]]:
+    """Rows of one VIN that differ only in their vehicle number, joined under the number printed beside the VIN.
+
+    One vehicle read as two (smoke check 2026-12-13, auto policy_0002): VIN 1GTR9AEF9MZ118307 numbered "1" from page
+    1's "Vehicle 001 Is Eliminated" and "2" from page 7's schedule, where the number sits on the VIN's own row. The
+    unit merge keeps them apart, rightly, for it cannot know which number is the vehicle's. Here the number whose page
+    is one the row's VIN is cited on is taken as the vehicle's: when exactly one row of the VIN has such a number, the
+    others join it, their own number dropped. Any other value both state that differs, or no single such row, and
+    they stay apart, as before: a wrong join loses a real vehicle.
+    """
+    if not any(isinstance(row, dict) and "vin" in row for row in merged):
+        return merged
+    by_vin: dict[str, list[dict[str, Any]]] = {}
+    for row in merged:
+        vin = re.sub(r"[^0-9A-Z]", "", str(values_view(row.get("vin")) or "").upper())
+        if len(vin) >= _VIN_MIN_LENGTH:
+            by_vin.setdefault(vin, []).append(row)
+    gone: list[dict[str, Any]] = []
+    for rows in by_vin.values():
+        if len(rows) < 2:
+            continue
+        beside = [row for row in rows if _cited(row.get("vehicle_number")) & _cited(row.get("vin"))]
+        if len(beside) != 1:
+            continue
+        winner = beside[0]
+        others = [row for row in rows if row is not winner]
+        unnumbered = [{k: v for k, v in row.items() if k != "vehicle_number"} for row in (winner, *others)]
+        if any(_disagree(unnumbered[0], other, table) or _disagree(other, unnumbered[0], table)
+               for other in unnumbered[1:]):
+            continue
+        for other in others:
+            log.info("vehicle %r joined to vehicle %r of the same VIN: the number printed beside the VIN wins",
+                     values_view(other.get("vehicle_number")), values_view(winner.get("vehicle_number")))
+            other.pop("vehicle_number", None)
+            join(winner, other)
+            gone.append(other)
+    return [row for row in merged if not any(row is other for other in gone)]
 
 
 def _one_unit(table: str, a: dict[str, Any], b: dict[str, Any], lob: str | list[str]) -> bool:

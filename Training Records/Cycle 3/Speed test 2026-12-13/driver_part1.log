@@ -1,0 +1,41 @@
+=== run r1-baseline 08:02:46 UTC
+exit 0 08:17:14 UTC
+RESULT r1-baseline {'median': 27.802836666666668, 'p90': None, 'mean': None, 'first_step': None, 'timed_steps': 0} peak 52.25 gpu 139.80072021484375 {'per_device_train_batch_size': 1, 'gradient_accumulation_steps': 8, 'gradient_checkpointing': True, 'vit_gradient_checkpointing': None, 'dataloader_num_workers': None, 'per_device_eval_batch_size': None, 'padding_free': True, 'max_length': 32768}
+  vit_gradient_checkpointing: false
+=== run r2-vit-off 08:17:14 UTC
+ configs/training/unified.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 0 08:30:11 UTC
+RESULT r2-vit-off {'median': 24.772679999999998, 'p90': None, 'mean': None, 'first_step': None, 'timed_steps': 0} peak 50.49 gpu 139.80072021484375 {'per_device_train_batch_size': 1, 'gradient_accumulation_steps': 8, 'gradient_checkpointing': True, 'vit_gradient_checkpointing': False, 'dataloader_num_workers': None, 'per_device_eval_batch_size': None, 'padding_free': True, 'max_length': 32768}
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'
+  vit_gradient_checkpointing: null
+kept so far: r1-baseline
+  per_device_train_batch_size: 2
+=== run r3-batch2 08:30:11 UTC
+ configs/training/unified.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 1 08:30:11 UTC
+  per_device_train_batch_size: 1
+kept so far: r1-baseline
+  dataloader_num_workers: 4
+=== run r4-workers4 08:30:11 UTC
+ configs/training/unified.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 0 08:42:26 UTC
+RESULT r4-workers4 {'median': 23.372096666666668, 'p90': None, 'mean': None, 'first_step': None, 'timed_steps': 0} peak 52.25 gpu 139.80072021484375 {'per_device_train_batch_size': 1, 'gradient_accumulation_steps': 8, 'gradient_checkpointing': True, 'vit_gradient_checkpointing': None, 'dataloader_num_workers': 4, 'per_device_eval_batch_size': None, 'padding_free': True, 'max_length': 32768}
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'
+  dataloader_num_workers: 8
+=== run r5-workers8 08:42:26 UTC
+ configs/training/unified.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 0 08:54:43 UTC
+RESULT r5-workers8 {'median': 23.395666666666667, 'p90': None, 'mean': None, 'first_step': None, 'timed_steps': 0} peak 52.25 gpu 139.80072021484375 {'per_device_train_batch_size': 1, 'gradient_accumulation_steps': 8, 'gradient_checkpointing': True, 'vit_gradient_checkpointing': None, 'dataloader_num_workers': 8, 'per_device_eval_batch_size': None, 'padding_free': True, 'max_length': 32768}
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+TypeError: unsupported operand type(s) for -: 'NoneType' and 'float'
+BENCH DONE best=r1-baseline 08:54:43 UTC
+config restored

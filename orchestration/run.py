@@ -90,6 +90,7 @@ def build_context(args: argparse.Namespace, *, client: BlobClient | None = None,
         "gpu_class": getattr(args, "gpu", None),
         "dry_run": getattr(args, "dry_run", False),
         "skip_ingest": getattr(args, "skip_ingest", False),
+        "check_ocr": not getattr(args, "skip_ocr_check", False),
         "ocr_workers": int(getattr(args, "ocr_workers", None) or defaults().get("ocr_workers", 1) or 1),
         "allow_dirty": getattr(args, "allow_dirty", False),
         "train_vit": getattr(args, "train_vit", False),
@@ -282,7 +283,10 @@ def run_release_check(args: argparse.Namespace) -> int:
 
 
 def _add_finetune_flags(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--input", type=Path, help="directory of PDFs to ingest")
+    parser.add_argument("--input", type=Path,
+                        help="directory of PDFs to ingest, or of labelled document folders (a PDF with its "
+                             "golden.json and metadata.json each), imported with their labels; stage 2 then "
+                             "reads every page with the pinned MinerU")
     parser.add_argument("--corpus-version", dest="corpus_version", default="",
                         help="train on a corpus already built; defaults to the cycle's version")
     parser.add_argument("--version", default=None,
@@ -297,6 +301,9 @@ def _add_finetune_flags(parser: argparse.ArgumentParser) -> None:
                              "--from-stage). Lets a cycle pause after dataset_build so the eval set "
                              "freezes beside training; resume the rest with --from-stage training")
     parser.add_argument("--skip-ingest", dest="skip_ingest", action="store_true")
+    parser.add_argument("--skip-ocr-check", dest="skip_ocr_check", action="store_true",
+                        help="build the corpus without first holding every labelled value against the OCR "
+                             "text (the labeling stage's post-OCR check, which stops the run when it fails)")
     parser.add_argument("--ocr-workers", dest="ocr_workers", type=int, default=None,
                         help="documents the OCR stage reads at once against the served MinerU "
                              "($MINERU_URL); default pipeline.yaml defaults.ocr_workers (1). 4 is a good "

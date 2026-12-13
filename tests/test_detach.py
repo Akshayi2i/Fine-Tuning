@@ -16,6 +16,20 @@ from orchestration import detach
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def _project_python_files() -> list[Path]:
+    """The project's Python files as git sees them: tracked, and new ones not ignored. Files git ignores - a
+    session's helper scripts under the ignored ``data/`` folder (2026-12-13) - are not the project's code and
+    reach no machine. Without git (a copied tree), every file under the root, as before."""
+    import subprocess
+
+    try:
+        listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py"],
+                                cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return sorted(ROOT.rglob("*.py"))
+    return sorted(path for path in (ROOT / line for line in listed if line) if path.is_file())
+
+
 @pytest.fixture
 def launched(monkeypatch):
     calls = []
@@ -152,7 +166,7 @@ CONTAINER_MAINS = {"azure_service/api.py", "azure_service/worker.py"}
 
 def _entry_points() -> list[Path]:
     found = []
-    for path in ROOT.rglob("*.py"):
+    for path in _project_python_files():
         if "tests" in path.parts or any(p.startswith(".") for p in path.parts):
             continue
         if '__name__ == "__main__"' in path.read_text(encoding="utf-8"):

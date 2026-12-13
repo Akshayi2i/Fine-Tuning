@@ -116,9 +116,10 @@ def apply_label_rules(gold: dict[str, Any], pages: dict[int, str], *,
 #: ISO's number then month and year ("CG 00 01 04 13") ...
 _ISO_EDITION = re.compile(r"^(?P<form>[A-Z]{2} [A-Z0-9]{2} \d{2}) (?P<mm>0[1-9]|1[0-2]) (?P<yy>\d{2})$")
 
-#: ... or a month and year in brackets after the number ("IL0017(11-98)").
+#: ... or a month and year in brackets after the number ("IL0017(11-98)", and a one-digit month: "FS-20(9/76)",
+#: which the cycle-3 labels hold as number "FS-20", edition "9/76" - smoke check 2026-12-13).
 _BRACKETED_EDITION = re.compile(
-    r"^(?P<form>.*?\S)\s*\(\s*(?P<mm>0[1-9]|1[0-2])\s*[-/ ]\s*(?P<yy>\d{4}|\d{2})\s*\)$")
+    r"^(?P<form>.*?\S)\s*\(\s*(?P<mm>0[1-9]|1[0-2]|[1-9])\s*[-/ ]\s*(?P<yy>\d{4}|\d{2})\s*\)$")
 
 #: ... or a carrier's number with the month and year run together ("SSI SF 00 03 0123", "PGL 00200 0422") ...
 _JOINED_EDITION = re.compile(r"^(?P<form>\S+(?: \S+)+) (?P<mm>0[1-9]|1[0-2])(?P<yy>\d{2})$")
@@ -145,7 +146,7 @@ def split_form_edition(text: Any) -> tuple[str, str, str] | None:
         return match["form"], f"{match['mm']} {match['yy']}", f"{match['mm']}/{match['yy']}"
     if (match := _BRACKETED_EDITION.match(value)) and (_form_code(match["form"]) or match["form"].strip().isupper()):
         printed = value[value.rindex("(") + 1:].rstrip(")").strip()
-        return match["form"].strip(), printed, f"{match['mm']}/{match['yy'][-2:]}"
+        return match["form"].strip(), printed, f"{int(match['mm']):02d}/{match['yy'][-2:]}"
     # A number printed as one token ("CG00010413") is never split: its parts are not printed on their own, so neither
     # would be found on the page, and the value would be taken for one no page prints.
     if match := _JOINED_EDITION.match(value):
@@ -261,6 +262,21 @@ def _printed(envelope: dict[str, Any]) -> Any:
 
 def _has_digits(text: Any) -> bool:
     return bool(re.search(r"\d", str(text)))
+
+
+def clear_premiums_without_amount(gold: dict[str, Any]) -> list[tuple[str, str]]:
+    """R3: a coverage premium printed as a word ("Included", "Incl.", "N/A"), with no figure, is emptied. IN PLACE.
+
+    Applied to the labels as a bundle is prepared (data_pipeline.ingestion.label_rules) and, since 2026-12-13, to a
+    served answer (serving.conventions.conform): the model was taught to leave such a premium out, and a slip that
+    writes the word anyway is dropped rather than served against a label that holds none."""
+    notes: list[tuple[str, str]] = []
+    for index, row in enumerate(gold.get("coverages") or []):
+        premium = row.get("premium") if isinstance(row, dict) else None
+        if isinstance(premium, dict) and _printed(premium) is not None and not _has_digits(_printed(premium)):
+            del row["premium"]                      # removed, not null: the schema holds a field, never null
+            notes.append(("premium without an amount", f"coverages[{index}].premium {_printed(premium)!r} emptied"))
+    return notes
 
 def _distinctive(text: Any) -> bool:
     """A value printed as itself and nothing else: an identifier, a name or

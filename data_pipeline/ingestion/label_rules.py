@@ -74,6 +74,7 @@ gold; a document with no text layer gets only the rules that need no text.
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import re
 from collections.abc import Iterable
@@ -132,6 +133,7 @@ from contracts.label_rules import (  # noqa: F401 - moved (review A1)
     _settles,
     _whole_number,
     apply_label_rules,
+    clear_premiums_without_amount,  # noqa: F401 - R3, shared with serving
     edition_mm_yy,
     edition_rows,
     parse_form_editions,
@@ -494,17 +496,6 @@ def clear_code_descriptions(gold: dict[str, Any]) -> list[tuple[str, str]]:
     return notes
 
 
-def clear_premiums_without_amount(gold: dict[str, Any]) -> list[tuple[str, str]]:
-    """R3: a coverage premium printed as a word ("Included", "Incl.", "N/A"), with no figure, is emptied. IN PLACE."""
-    notes: list[tuple[str, str]] = []
-    for index, row in enumerate(gold.get("coverages") or []):
-        premium = row.get("premium") if isinstance(row, dict) else None
-        if isinstance(premium, dict) and _printed(premium) is not None and not _has_digits(_printed(premium)):
-            del row["premium"]                      # removed, not null: the schema holds a field, never null
-            notes.append(("premium without an amount", f"coverages[{index}].premium {_printed(premium)!r} emptied"))
-    return notes
-
-
 def _broken_pattern(value: str) -> re.Pattern[str]:
     """``value`` with each run of broken characters standing for one or two printed characters each, spaces loose."""
     out = []
@@ -576,12 +567,164 @@ def normalise_value_shapes(gold: dict[str, Any]) -> list[tuple[str, str]]:
     return notes
 
 
-def apply_cycle3_rules(gold: dict[str, Any], pages: dict[int, str]) -> list[tuple[str, str]]:
-    """The cycle 3 rules that need no person (R2's format, R3, R5, R8, one shape per value), IN PLACE;
+#: A premium item's name that already ends in the word its column prints ("Liability Premium", "Comp Prem").
+_ENDS_IN_PREMIUM = re.compile(r"\bprem(?:ium)?\.?$", re.IGNORECASE)
+
+
+def premium_names_as_printed(gold: dict[str, Any], pages: dict[int, str], *,
+                             scanned: Iterable[int] = ()) -> list[tuple[str, str]]:
+    """R10 (user, 2026-12-13): a premium item's name written as its page prints it. IN PLACE.
+
+    A page that prints "Liability Premium" over the amount was labelled "Liability" in some keys and "Liability
+    Premium" in most (text-layer pages of the 629: 213 names kept the word, 2 trimmed it); the model, taught both,
+    is scored wrong on one. A name not already ending in "Premium" takes the printed "<name> Premium" when a page
+    it cites prints exactly that on one line, opening its cell - the word in the page's own case.
+
+    Only a born-digital page's text settles it. OCR of a scan (``scanned``, or a page with no text) can join a
+    two-line heading into one cell: Merchants prints "PIP" over a "LIMIT | PREMIUM" sub-heading, and its OCR wrote
+    "PIP PREMIUM" (page image checked 2026-12-13) - the label's "PIP" is right there."""
+    notes: list[tuple[str, str]] = []
+    skipped = {int(page) for page in scanned}
+    premium = gold.get("premium")
+    for index, item in enumerate((premium.get("items") or []) if isinstance(premium, dict) else []):
+        name = item.get("description") if isinstance(item, dict) else None
+        printed = _printed(name) if isinstance(name, dict) else None
+        if not isinstance(printed, str) or not printed.strip() or _ENDS_IN_PREMIUM.search(printed.strip()):
+            continue
+        words = r"[ \t]+".join(re.escape(word) for word in printed.split())
+        # The name opens its cell: a line's start, a table cell's edge, a label's colon or a column gap - never the
+        # tail of a longer name ("Pay" in "Med Pay Premium").
+        pattern = re.compile(rf"(?:^|(?<=[|>\t:])|(?<=[ \t]{{2}}))[ \t]*{words}[ \t]+premium\b",
+                             re.IGNORECASE | re.MULTILINE)
+        found = next((m.group(0) for page in _pages(name)
+                      if page not in skipped and (m := pattern.search(pages.get(page) or ""))), None)
+        if found is None:
+            continue
+        written = f"{printed.strip()} {found.split()[-1]}"   # the word in the page's own case
+        name["raw"] = written
+        if isinstance(name.get("parsed"), str):
+            name["parsed"] = written
+        notes.append(("premium name as printed", f"premium.items[{index}].description {printed!r} -> {written!r}"))
+    return notes
+
+
+def _own_line_fields(lob: str) -> dict[str, list[tuple[str, str]]]:
+    """``{normalised label: [(block, field)]}``: every single-value field of ``lob``'s schema - a field of a
+    top-level block holding one value, not a list or an address - by each of its ``fideon:aliases`` and its name."""
+    return dict(_own_line_fields_cached(lob))
+
+
+@functools.cache
+def _own_line_fields_cached(lob: str) -> tuple[tuple[str, list[tuple[str, str]]], ...]:
+    from common.grounding import normalise
+    from common.schemas import load_schema
+
+    schema = load_schema("policy", None, lob)
+    defs = schema.get("$defs") or {}
+
+    def resolve(node: Any) -> dict[str, Any]:
+        while isinstance(node, dict) and "$ref" in node:
+            node = defs.get(str(node["$ref"]).rsplit("/", 1)[-1], {})
+        return node if isinstance(node, dict) else {}
+
+    table: dict[str, list[tuple[str, str]]] = {}
+    for block, block_node in (schema.get("properties") or {}).items():
+        for field, field_node in (resolve(block_node).get("properties") or {}).items():
+            resolved = resolve(field_node)
+            if "raw" not in (resolved.get("properties") or {}):     # a list, an address, a nested block
+                continue
+            labels = [*(field_node.get("fideon:aliases") or []), *(resolved.get("fideon:aliases") or []),
+                      field.replace("_", " ")]
+            for label in labels:
+                targets = table.setdefault(normalise(label), [])
+                if (block, field) not in targets:
+                    targets.append((block, field))
+    return tuple(table.items())
+
+
+def move_extra_fields_by_alias(gold: dict[str, Any], lob: str | None) -> list[tuple[str, str]]:
+    """R11 (user, 2026-12-13): an extra field whose label is the line schema's own name for one empty field is moved
+    into that field. IN PLACE.
+
+    Of the 629 golds' 9,970 extra fields, 335 carry the exact alias of one empty single-value field of their own
+    line's schema ("Date of Birth" -> named_insured.date_of_birth, "Tier" -> policy.rating_tier); the model, taught
+    the value in two places, is scored wrong in one. Moved only where nothing is in doubt: the label names one field,
+    no other extra field names it, the field is empty, its block is already in the gold (a block made for one field
+    could break the schema and lose the document), and the value fits the field as the schema checks it - a figure
+    for an amount, a date as dates are written - else it stays, as before. No schema change: the aliases are the
+    schema's own."""
+    entries = gold.get("additional_fields")
+    if not lob or not isinstance(entries, list) or not entries:
+        return []
+    from common.grounding import normalise
+    from common.schemas import validator_for
+
+    try:
+        fields = _own_line_fields(lob)
+        validator = validator_for("policy", None, lob)
+    except Exception:  # noqa: BLE001 - a line with no schema of its own: nothing to move into
+        return []
+    claims: dict[tuple[str, str], list[int]] = {}
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict) or not isinstance(entry.get("value"), dict) or _is_wording(entry.get("label")):
+            continue
+        targets = fields.get(normalise(entry.get("label") or ""), [])
+        if len(targets) == 1:
+            claims.setdefault(targets[0], []).append(index)
+
+    def fits(block: str, field: str) -> bool:
+        return not any(list(error.absolute_path)[:2] == [block, field] for error in validator.iter_errors(gold))
+
+    notes: list[tuple[str, str]] = []
+    moved: set[int] = set()
+    for (block, field), indices in sorted(claims.items(), key=lambda item: item[1][0]):
+        holder = gold.get(block)
+        if len(indices) != 1 or not isinstance(holder, dict):
+            continue
+        current = holder.get(field)
+        if isinstance(current, dict) and _printed(current) is not None:
+            continue
+        entry = entries[indices[0]]
+        value = {k: v for k, v in entry["value"].items() if k in ("raw", "parsed", "confidence", "page_ref", "flagged")}
+        if _printed(value) is None:
+            continue
+        candidates = [value]
+        number = _number(_printed(value))
+        if number is not None and not isinstance(value.get("parsed"), (int, float)):
+            candidates.append({**value, "parsed": number})
+        placed = False
+        for candidate in candidates:
+            holder[field] = candidate
+            if fits(block, field):
+                placed = True
+                break
+        if not placed:
+            if current is None:
+                holder.pop(field, None)
+            else:
+                holder[field] = current
+            continue
+        moved.add(indices[0])
+        notes.append(("extra field moved to its field",
+                      f"additional_fields[{indices[0]}] {entry.get('label')!r} -> {block}.{field} (schema alias)"))
+    if moved:
+        kept = [entry for index, entry in enumerate(entries) if index not in moved]
+        if kept:
+            gold["additional_fields"] = kept
+        else:
+            del gold["additional_fields"]
+    return notes
+
+
+def apply_cycle3_rules(gold: dict[str, Any], pages: dict[int, str], *,
+                       scanned: Iterable[int] = (), lob: str | None = None) -> list[tuple[str, str]]:
+    """The cycle 3 rules that need no person (R2's format, R3, R5, R8, R10, R11, one shape per value), IN PLACE;
     ``[(kind, detail)]``."""
     notes = strip_form_ref_editions(gold)
     notes += clear_code_descriptions(gold)
     notes += clear_premiums_without_amount(gold)
+    notes += premium_names_as_printed(gold, pages, scanned=scanned)
+    notes += move_extra_fields_by_alias(gold, lob)
     notes += repair_broken_characters(gold, pages)
     notes += normalise_value_shapes(gold)
     return notes

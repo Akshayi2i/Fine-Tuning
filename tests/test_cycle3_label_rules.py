@@ -307,3 +307,105 @@ def test_a_value_in_capitals_keeps_its_capitals():
     listed = {"carrier": {"admitted_status": {"raw": "Surplus Lines", "parsed": "surplus_lines", "page_ref": [1]}},
               "named_insured": {"mailing_address": {"state": {"raw": "NY", "parsed": "NY", "page_ref": [1]}}}}
     assert normalise_value_shapes(listed) == []                       # values a list holds are left alone
+
+
+# --- R10: premium names as printed (user, 2026-12-13) ----------------------------------------------------------------
+
+def _premium(*names, pages=(2,)):
+    return {"premium": {"items": [{"description": _env(name, pages), "amount": _env("$1", pages)} for name in names]}}
+
+
+def test_a_premium_name_takes_the_word_its_page_prints_after_it():
+    from data_pipeline.ingestion.label_rules import premium_names_as_printed
+
+    gold = _premium("Liability", "Supp UM/UIM", "Comp")
+    page = "Liability Premium  Supp UM/UIM Premium  Comp Deductible  Comp Premium\n$1443 $122 $500 $385"
+    notes = premium_names_as_printed(gold, {2: page})
+    assert [i["description"]["raw"] for i in gold["premium"]["items"]] == [
+        "Liability Premium", "Supp UM/UIM Premium", "Comp Premium"]
+    assert gold["premium"]["items"][0]["description"]["parsed"] == "Liability Premium"
+    assert notes[0] == ("premium name as printed", "premium.items[0].description 'Liability' -> 'Liability Premium'")
+
+
+def test_a_premium_name_keeps_the_pages_case_for_the_word():
+    from data_pipeline.ingestion.label_rules import premium_names_as_printed
+
+    gold = _premium("LIABILITY")
+    premium_names_as_printed(gold, {2: "LIABILITY PREMIUM 1,443"})
+    assert gold["premium"]["items"][0]["description"]["raw"] == "LIABILITY PREMIUM"
+
+
+def test_a_name_the_page_does_not_print_with_the_word_or_already_holding_it_is_left_alone():
+    from data_pipeline.ingestion.label_rules import premium_names_as_printed
+
+    gold = _premium("Collision", "Liability Premium", "Med Pay", "Pay")
+    pages = {2: "Collision 760\nLiability Premium 1,443\nMed Pay Premium 37"}
+    premium_names_as_printed(gold, pages)
+    assert [i["description"]["raw"] for i in gold["premium"]["items"]] == [
+        "Collision", "Liability Premium", "Med Pay Premium", "Pay"]      # "Pay" is part of "Med Pay", not a name
+    other_page = _premium("Liability", pages=(3,))
+    assert premium_names_as_printed(other_page, {2: "Liability Premium"}) == []
+    assert premium_names_as_printed(_premium("Liability"), {}) == []    # a scan before its OCR settles nothing
+
+
+def test_premium_names_run_with_the_other_cycle3_rules():
+    gold = _premium("Liability")
+    assert ("premium name as printed", "premium.items[0].description 'Liability' -> 'Liability Premium'") in (
+        apply_cycle3_rules(gold, {2: "Liability Premium $1443"}))
+
+
+def test_a_premium_name_is_never_decided_across_lines_or_on_a_scans_ocr():
+    """Merchants prints "PIP" over a "LIMIT | PREMIUM" sub-heading (page image, 2026-12-13): its text puts the words
+    on two lines, and OCR of a scan of it wrote "PIP PREMIUM" in one cell. "PIP" stays in both."""
+    from data_pipeline.ingestion.label_rules import premium_names_as_printed
+
+    gold = _premium("PIP")
+    assert premium_names_as_printed(gold, {2: "LIABILITY\nPIP\nPREMIUM\n37.00"}) == []
+    assert premium_names_as_printed(gold, {2: "<td>PIP PREMIUM</td>"}, scanned={2}) == []
+    assert gold["premium"]["items"][0]["description"]["raw"] == "PIP"
+
+
+# --- R11: an extra field the line's schema names is moved into its field (user, 2026-12-13) -------------------------
+
+def _extra(label, value, page=1):
+    """An extra field as a delivered gold holds it: a full envelope, its confidence included (the schema needs it)."""
+    full = {**_env(value, (page,)), "confidence": {"score": 1.0, "source": "vlm"}, "flagged": False}
+    return {"label": label, "value": full, "page_ref": [page]}
+
+
+def test_an_extra_field_named_by_the_schemas_alias_moves_into_its_empty_field():
+    from data_pipeline.ingestion.label_rules import move_extra_fields_by_alias
+
+    gold = {"policy": {"policy_number": _env("P-1")}, "carrier": {"name": _env("Mercury")},
+            "additional_fields": [_extra("Tier Code", "A3"), _extra("Carrier website", "mercury.com"),
+                                  _extra("Garage Color", "Red")]}
+    notes = move_extra_fields_by_alias(gold, "personal_auto")
+    assert gold["policy"]["rating_tier"]["raw"] == "A3"
+    assert gold["carrier"]["web_address"]["raw"] == "mercury.com"
+    assert [e["label"] for e in gold["additional_fields"]] == ["Garage Color"]
+    assert {d.split("-> ")[1] for _, d in notes} == {"policy.rating_tier (schema alias)",
+                                                     "carrier.web_address (schema alias)"}
+
+
+def test_an_extra_field_stays_when_its_move_is_in_any_doubt():
+    from data_pipeline.ingestion.label_rules import move_extra_fields_by_alias
+
+    filled = {"policy": {"rating_tier": _env("B1")}, "additional_fields": [_extra("Tier", "A3")]}
+    assert move_extra_fields_by_alias(filled, "personal_auto") == []              # the field holds a value
+    twice = {"policy": {}, "additional_fields": [_extra("Tier", "A3"), _extra("Policy Tier", "A4")]}
+    assert move_extra_fields_by_alias(twice, "personal_auto") == []               # two entries name one field
+    no_block = {"additional_fields": [_extra("Carrier website", "mercury.com")]}
+    assert move_extra_fields_by_alias(no_block, "personal_auto") == []            # its block is not in the gold
+    not_a_number = {"policy": {}, "additional_fields": [_extra("Term", "Annual")]}
+    assert move_extra_fields_by_alias(not_a_number, "personal_auto") == []        # term_months holds a number
+    assert not_a_number["policy"] == {} and len(not_a_number["additional_fields"]) == 1
+    assert move_extra_fields_by_alias({"policy": {}, "additional_fields": [_extra("Tier", "A3")]}, None) == []
+
+
+def test_a_number_printed_with_words_moves_as_its_figure():
+    from data_pipeline.ingestion.label_rules import move_extra_fields_by_alias
+
+    gold = {"policy": {}, "additional_fields": [_extra("Term", "12 Months")]}
+    move_extra_fields_by_alias(gold, "personal_auto")
+    assert (gold["policy"]["term_months"]["raw"], gold["policy"]["term_months"]["parsed"]) == ("12 Months", 12)
+    assert "additional_fields" not in gold

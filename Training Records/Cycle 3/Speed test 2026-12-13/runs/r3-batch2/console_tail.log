@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/Fine-Tuning/training/train.py", line 2188, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/Fine-Tuning/training/train.py", line 2154, in main
+    benchmark(corpus_version=args.corpus, out_version=args.out_version, client=client,
+  File "/workspace/Fine-Tuning/training/train.py", line 2024, in benchmark
+    validate_all(require_pinned_revision=not dry_run)
+  File "/workspace/Fine-Tuning/common/config.py", line 553, in validate_all
+    assert_effective_batch(training)
+  File "/workspace/Fine-Tuning/common/config.py", line 482, in assert_effective_batch
+    raise ConfigError(
+common.config.ConfigError: effective_batch_size is declared 8 but per_device × grad_accum × n_gpu = 16. The run manifest would record a batch size that was never used.

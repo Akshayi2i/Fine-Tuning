@@ -94,3 +94,34 @@ def test_the_command_checks_a_folder_and_writes_every_finding(tmp_path, capsys, 
     assert summary["golds"] == 1 and summary["by_check"][PRINTED_NOT_IN_GOLD] == 1
     assert summary["by_check"][NOT_PRINTED] == 1
     assert out.read_text(encoding="utf-8").splitlines()[0] == "document,check,rule,where,detail"
+
+
+def test_a_form_number_only_our_ocr_reads_at_a_page_edge_is_listed_for_a_person(tmp_path):
+    """Item 9 (user, 2026-12-13): a footer form number the text layer lacks ("IPP-2000 Declarations", drawn as a
+    picture on Fortegra's page 3) is proposed from our own OCR reading, never added to the gold by itself."""
+    import json as _json
+
+    from scripts.check_golds import check_folder
+
+    def env(value):
+        return {"raw": value, "parsed": value, "confidence": {"score": 1.0, "source": "vlm"}, "page_ref": [1],
+                "flagged": False}
+
+    doc = tmp_path / "bundles" / "d1"
+    doc.mkdir(parents=True)
+    gold = {"policy": {"policy_number": env("OSP1139272")},
+            "forms_and_endorsements": [{"form_number": env("IL 00 17"), "title": env("Common Policy Conditions")}]}
+    (doc / "golden.json").write_text(_json.dumps(gold), encoding="utf-8")
+    (doc / "metadata.json").write_text(_json.dumps({"lob": "homeowners"}), encoding="utf-8")
+    ocr = tmp_path / "ocr" / "d1"
+    ocr.mkdir(parents=True)
+    (ocr / "page_1.md").write_text("Fortegra Specialty\nPolicy Number: OSP1139272\nIL 00 17 Common Policy Conditions\n"
+                                   + "body\n" * 8 + "IPP-2000 Declarations\n", encoding="utf-8")
+
+    def proposed(ocr_root):
+        found, _ = check_folder(tmp_path / "bundles", ocr_root)
+        return [(f["check"], f["detail"]) for f in found["d1"] if f["check"] == "printed, not in the gold"]
+
+    assert proposed(None) == []
+    assert proposed(tmp_path / "ocr") == [("printed, not in the gold", "IPP-2000")]
+    assert _json.loads((doc / "golden.json").read_text(encoding="utf-8")) == gold      # the gold is never changed

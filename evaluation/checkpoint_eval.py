@@ -643,6 +643,14 @@ def saved_pass_paths(save_dir: Path | str, checkpoint: str) -> dict[str, Path]:
     return {"generations": root / f"{name}.generations.jsonl", "tallies": root / f"{name}.validation_errors.json"}
 
 
+def sample_pass_paths(save_dir: Path | str, checkpoint: str) -> dict[str, Path]:
+    """Where a candidate's sample pass is saved: under ``save_dir/sample``, named as
+    :func:`saved_pass_paths` names a finalist's. Kept so every candidate's answers can be
+    looked at and re-scored after selection without a GPU (user, 2026-12-13); never what
+    calibration fits from - that is the selected finalist's pass only."""
+    return saved_pass_paths(Path(save_dir) / "sample", checkpoint)
+
+
 def score_pass(
     generations: list[Any], *, checkpoint: str, repeat: list[Any] | None = None, finalists: bool = False,
     save_dir: Path | str | None = None, val_path: str | None = None, settings: dict[str, Any] | None = None,
@@ -658,16 +666,14 @@ def score_pass(
     what calibration fits from and what the error tallies report. Either
     failing is logged, never fails the score.
     """
-    from evaluation.validation_generation import (
-        error_tallies,
-        gate_mirror,
-        score_generations,
-        write_generations,
-    )
+    from evaluation.validation_generation import gate_mirror, score_generations
 
     metrics ={k: float(v) for k, v in score_generations(generations, model_version=checkpoint, repeat=repeat).items()
                if isinstance(v, (int, float))}
     if not finalists:
+        if save_dir is not None:
+            _save_pass(sample_pass_paths(save_dir, checkpoint), generations, checkpoint=checkpoint,
+                       settings=settings, val_path=val_path, what="sample pass")
         return metrics
     try:
         metrics.update(gate_mirror(generations, model_version=checkpoint))
@@ -676,6 +682,20 @@ def score_pass(
     if save_dir is None:
         return metrics
     files = saved_pass_paths(save_dir, checkpoint)
+    # Calibration then generates again when this fails.
+    if not _save_pass(files, generations, checkpoint=checkpoint, settings=settings, val_path=val_path,
+                      what="finalist pass"):
+        return metrics
+    if saved is not None:
+        saved[checkpoint] = {name: str(path) for name, path in files.items()}
+    return metrics
+
+
+def _save_pass(files: dict[str, Path], generations: list[Any], *, checkpoint: str,
+               settings: dict[str, Any] | None, val_path: str | None, what: str) -> bool:
+    """A pass's answers and error tallies written to ``files``; a failure is logged, never raised."""
+    from evaluation.validation_generation import error_tallies, write_generations
+
     try:
         header = {"version": 1, "checkpoint": checkpoint, "settings": dict(settings or {}), "val_path": val_path,
                   "modes": sorted({str(g.row.get("modality_mode") or "ocr_plus_image") for g in generations}),
@@ -683,12 +703,10 @@ def score_pass(
         write_generations(files["generations"], header, generations)
         files["tallies"].write_text(json.dumps({"checkpoint": checkpoint, **error_tallies(generations)}),
                                     encoding="utf-8")
-    except Exception as exc:  # noqa: BLE001 - calibration then generates again
-        log.warning("could not save %s's finalist pass under %s: %s", checkpoint, save_dir, exc)
-        return metrics
-    if saved is not None:
-        saved[checkpoint] = {name: str(path) for name, path in files.items()}
-    return metrics
+    except Exception as exc:  # noqa: BLE001 - saving answers never fails a score
+        log.warning("could not save %s's %s under %s: %s", checkpoint, what, files["generations"].parent, exc)
+        return False
+    return True
 
 
 def saved_finalist_pass(scorer: Any, checkpoint: str | None) -> dict[str, str] | None:
@@ -1043,6 +1061,9 @@ def vllm_scorer(
             configure(answers=answers)
     if cache_dir is not None:
         score.configure(cache_dir=cache_dir)  # type: ignore[attr-defined]
+    if save_dir is not None:
+        # Every candidate's sample answers, under save_dir/sample (sample_pass_paths).
+        score.configure(save_dir=Path(save_dir), val_path=val_path)  # type: ignore[attr-defined]
     score.full = full  # type: ignore[attr-defined]
     return score
 
@@ -1181,7 +1202,8 @@ class ParallelScorer:
                 command.append("--repeat")
                 for mode in self.repeat_modes:
                     command += ["--repeat-mode", mode]
-            if self.finalists and self.save_dir is not None:
+            if self.save_dir is not None:
+                # A finalist's pass is saved for calibration; a sample pass under save_dir/sample.
                 command += ["--save-dir", str(self.save_dir)]
             for checkpoint in share:
                 command += ["--checkpoint", checkpoint]

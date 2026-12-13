@@ -1,0 +1,69 @@
+{
+  "steps": 30,
+  "step_seconds": {
+    "median": 20.309586666666668,
+    "p90": null,
+    "mean": null,
+    "first_step": null,
+    "timed_steps": 0
+  },
+  "rows_per_step": 8,
+  "tokens_per_step_estimated": 92032,
+  "tokens_per_second_estimated": 4531.5,
+  "peak_memory_gib": 50.49,
+  "gpu_memory_gib": 139.80072021484375,
+  "wall_seconds": 631.1,
+  "train_runtime": 609.2876,
+  "levers": {
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "gradient_checkpointing": true,
+    "vit_gradient_checkpointing": false,
+    "dataloader_num_workers": 4,
+    "per_device_eval_batch_size": null,
+    "padding_free": true,
+    "max_length": 32768
+  },
+  "gpus": 1,
+  "length_histogram": {
+    "0": 7,
+    "4096": 371,
+    "8192": 714,
+    "12288": 735,
+    "16384": 135,
+    "20480": 1
+  },
+  "histogram_bucket_tokens": 4096,
+  "supervised_by_group": {
+    "arrays": {
+      "rows": 499,
+      "tokens": 364584,
+      "share": 0.4627
+    },
+    "decl": {
+      "rows": 499,
+      "tokens": 197068,
+      "share": 0.2501
+    },
+    "forms": {
+      "rows": 499,
+      "tokens": 216125,
+      "share": 0.2743
+    },
+    "lineblk": {
+      "rows": 466,
+      "tokens": 10195,
+      "share": 0.0129
+    }
+  },
+  "supervised_tokens": 787972,
+  "code": {
+    "commit": "8adbf60",
+    "dirty": true,
+    "diff_sha256": "6cceb994b5acf5cd7b41e60152edd871e777908c9731d5dd4468b046a0304fc3"
+  },
+  "next_experiment": "set batch.per_device_train_batch_size: 2 (gradient accumulation halves on its own, the effective batch stays 8) and benchmark again; keep it only if peak memory stays under ~90% of the card",
+  "corpus_version": "v0.5",
+  "out_version": "bench-r6-w4-vitoff",
+  "log": "/workspace/staging/benchmarks/policy/bench-r6-w4-vitoff/run/v0-20261213-085648/logging.jsonl"
+}

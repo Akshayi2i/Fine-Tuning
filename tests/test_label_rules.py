@@ -518,6 +518,22 @@ def test_a_bracketed_edition_moves_without_its_brackets():
     assert (row["edition_date"]["raw"], row["edition_date"]["parsed"]) == ("11-98", "11/98")
 
 
+def test_a_bracketed_edition_with_a_one_digit_month_moves_as_the_labels_hold_it():
+    """Smoke check 2026-12-13: the model wrote "FS-20(9/76)" as one number; the label holds "FS-20", "9/76"."""
+    gold = _forms("FS-20(9/76)")
+    apply_label_rules(gold, {})
+    row = gold["forms_and_endorsements"][0]
+    assert row["form_number"]["raw"] == row["form_number"]["parsed"] == "FS-20"
+    assert (row["edition_date"]["raw"], row["edition_date"]["parsed"]) == ("9/76", "09/76")
+
+
+def test_a_bracketed_number_that_is_not_an_edition_is_left_alone():
+    gold = _forms("WC 99 (1)", "AB 12 (0/76)", "AB 12 (13/76)", "AB 12 (9/7)")
+    before = copy.deepcopy(gold)
+    assert not apply_label_rules(gold, {})
+    assert gold == before
+
+
 def test_a_form_number_shaped_like_an_edition_is_left_alone():
     """'HO 04 35' is a real form number whose last groups look like MM YY."""
     gold = _forms("HO 04 35", "CG 00 01", "CG 20 10 04", "IPP-2000", "IPP-1005", "WC 00 04 19", "WC310308",

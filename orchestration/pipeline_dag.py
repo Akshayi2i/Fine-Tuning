@@ -98,6 +98,9 @@ class StageContext:
     # -- flags -------------------------------------------------------------
     dry_run: bool = True
     skip_ingest: bool = False
+    #: Hold every labelled value against the OCR text before the corpus is built (:func:`post_ocr_check`).
+    #: On from the command line (``--skip-ocr-check`` turns it off); off for code that builds a context.
+    check_ocr: bool = False
     #: Documents the OCR stage reads at once against the served MinerU
     #: (``run_mineru.process_batch``). 1 reads one at a time, as before.
     ocr_workers: int = 1
@@ -323,6 +326,64 @@ def _is_ingested(ctx: StageContext) -> bool:
     return ctx.skip_ingest
 
 
+def labelled_bundles(folder: Path) -> list[Path]:
+    """The document folders under ``folder`` that carry their label: a ``golden.json`` beside the PDF.
+
+    The delivery ``data_pipeline.ingestion.import_labeled_pdfs`` takes (PDF, golden.json, metadata.json per
+    folder). Read as plain PDFs, every one was stored with no label, its split and twin marks lost.
+    """
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.iterdir() if p.is_dir() and (p / "golden.json").is_file())
+
+
+#: How many failing labelled documents a stopped import names; the rest are counted.
+_IMPORT_PROBLEMS_SHOWN = 20
+
+
+def _import_labelled(ctx: StageContext, source: Path, doc_type: str) -> tuple[list[str], list[str]]:
+    """Import ``source``'s labelled documents, PDF and label together; OCR follows as stage 2.
+
+    Every folder is checked before anything is written, and one that fails stops the stage with nothing
+    imported: a document left out unnoticed changes what the cycle trains and tests on. A folder of
+    labelled documents may hold nothing else - a loose PDF beside them would be stored with no label.
+    """
+    from data_pipeline.ingestion.import_labeled_pdfs import import_batch
+
+    bundles = set(labelled_bundles(source))
+    loose = sorted(str(p.relative_to(source)) for p in source.rglob("*.pdf")
+                   if not any(parent in bundles for parent in p.parents))
+    if loose:
+        raise PipelineError(
+            f"{source} holds labelled document folders (a golden.json beside the PDF) and also "
+            f"{len(loose)} PDF(s) outside them ({', '.join(loose[:5])}{' ...' if len(loose) > 5 else ''}). "
+            "Nothing was imported. Put each PDF in its own folder with its golden.json, or ingest the "
+            "unlabelled PDFs from a folder of their own.")
+    checked = import_batch(source, doc_type, ctx.client, ctx.raw, tenant_id=ctx.tenant_id, validate_only=True)
+    if checked.failed:
+        shown = [f"  {c.name}: {'; '.join(c.errors)}" for c in checked.failed[:_IMPORT_PROBLEMS_SHOWN]]
+        more = len(checked.failed) - len(shown)
+        raise PipelineError(
+            f"{len(checked.failed)} of {len(checked.checks)} labelled {doc_type} folder(s) under {source} "
+            "fail their checks, so nothing was imported:\n" + "\n".join(shown)
+            + (f"\n  ... and {more} more" if more > 0 else "")
+            + "\nCorrect them or move them out of the folder, then run again (python -m "
+            f"data_pipeline.ingestion.import_labeled_pdfs --input {source} --doc-type {doc_type} "
+            "--validate-only lists every problem).")
+    report = import_batch(source, doc_type, ctx.client, ctx.raw, tenant_id=ctx.tenant_id)
+    if report.failed:
+        # Checked a moment ago; one failing now failed while being stored (an unreadable PDF).
+        raise PipelineError(
+            f"{len(report.failed)} labelled {doc_type} document(s) under {source} could not be stored: "
+            + "; ".join(f"{c.name}: {'; '.join(c.errors)}" for c in report.failed[:_IMPORT_PROBLEMS_SHOWN])
+            + f". The other {len(report.imported)} were imported; run again once these are fixed - "
+            "an imported document is recognised and only its label refreshed.")
+    new = [name for name in report.imported if name not in report.duplicates]
+    log.info("%s: %d labelled %s document(s) imported, %d already stored (label refreshed); "
+             "their pages are read as stage 2", source, len(new), doc_type, len(report.duplicates))
+    return new, list(report.duplicates)
+
+
 def stage_ingestion(ctx: StageContext) -> StageResult:
     """Checksum-deduped, immutable writes into ``raw-documents/``."""
     from data_pipeline.ingestion.pull_raw_pdfs import ingest_directory
@@ -363,6 +424,11 @@ def stage_ingestion(ctx: StageContext) -> StageResult:
     ingested, duplicates, failed = [], [], []
     for doc_type in typed or ctx.doc_types:
         source = ctx.input_dir / doc_type if typed else ctx.input_dir
+        if labelled_bundles(source):
+            imported, repeated = _import_labelled(ctx, source, doc_type)
+            ingested += imported
+            duplicates += repeated
+            continue
         result = ingest_directory(source, doc_type, ctx.raw, tenant_id=ctx.tenant_id)
         ingested += result.ingested
         duplicates += [name for name, _sid in result.skipped_duplicates]
@@ -564,11 +630,51 @@ def stage_labeling(ctx: StageContext) -> StageResult:
         )
 
     backlog = sum(len(v) for v in ctx.unlabeled_backlog.values())
+    checked = post_ocr_check(ctx) if ctx.check_ocr and not ctx.dry_run else {}
+    found = "; ".join(f"{dt}: values {c['found_rate']}, form numbers {c['form_number_found_rate']} found on "
+                      f"their page" for dt, c in checked.items())
     return StageResult(
         "labeling", "completed",
-        f"{total} labeled across {len(counts)} type(s); {backlog} document(s) awaiting review",
-        {"labeled_by_type": counts, "unlabeled_backlog": backlog},
+        f"{total} labeled across {len(counts)} type(s); {backlog} document(s) awaiting review"
+        + (f"; post-OCR check passed ({found})" if found else ""),
+        {"labeled_by_type": counts, "unlabeled_backlog": backlog, "post_ocr_check": checked},
     )
+
+
+def post_ocr_check_dir(ctx: StageContext, doc_type: str) -> Path:
+    """Where the in-run post-OCR check writes its report: on the machine's disk, never in the store (its CSVs
+    quote label values)."""
+    workspace = Path(os.environ.get("FIDEON_WORKSPACE") or "/workspace")
+    return workspace / f"ocr_check_{paths._tenant(ctx.tenant_id)}_{ctx.out_version}" / doc_type
+
+
+def post_ocr_check(ctx: StageContext) -> dict[str, dict[str, Any]]:
+    """Every labelled value held against the page text the OCR stage wrote (``data_pipeline.ocr_check``),
+    before a corpus is built from it; a failing check stops the run.
+
+    The check that once ran by hand between OCR and the run, kept inside it now that the pages are read as
+    stage 2: a document whose pages came back blank, or a reading that lost what the labels cite, is found
+    before it trains. Form numbers are counted apart - a page's header and footer print them, and a reading
+    without its headers and footers loses them first.
+    """
+    from data_pipeline.ocr_check import run_check, write_report
+
+    out: dict[str, dict[str, Any]] = {}
+    for doc_type in ctx.doc_types:
+        report = run_check(ctx.client, doc_type, tenant_id=ctx.tenant_id)
+        folder = post_ocr_check_dir(ctx, doc_type)
+        summary = write_report(report, folder)
+        forms = report.rate([r for r in report.rows if r.path.endswith(".form_number")])
+        out[doc_type] = {"documents": summary["documents"], "found_rate": summary["found_rate"],
+                         "form_number_found_rate": forms, "report": str(folder / "report.md")}
+        log.info("post-OCR check, %s: %d document(s), values found on their page %s, form numbers %s - %s",
+                 doc_type, summary["documents"], summary["found_rate"], forms, summary["verdict"])
+        if not summary["passed"]:
+            raise PipelineError(
+                f"the post-OCR check failed for {doc_type}: {summary['verdict']} Report: {folder / 'report.md'} "
+                f"(every value: {folder / 'value_checks.csv'}). Nothing was built or trained. Re-run with "
+                "--skip-ocr-check only after reading the report and deciding to train anyway.")
+    return out
 
 
 # --------------------------------------------------------------------------

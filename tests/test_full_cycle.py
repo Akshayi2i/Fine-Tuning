@@ -24,8 +24,11 @@ def _git_bash() -> str | None:
 pytestmark = pytest.mark.skipif(_git_bash() is None, reason="needs bash")
 
 #: Python, as the script calls it: answers the two questions it asks with -c, and records every command.
+# Each call is logged in ONE write: the freeze runs beside training, and a line written in two parts (text, then
+# its newline) could take the other's line between them - two calls on one line, and a step "missing" (seen
+# under load 2026-12-13; reproduced by widening the gap between the two writes).
 FAKE_PYTHON = b"""#!/usr/bin/env bash
-echo "python $*" | tr '\\n' ' ' >> "$S/calls"; echo >> "$S/calls"
+line="python $*"; printf '%s\\n' "${line//$'\\n'/ }" >> "$S/calls"
 if [ "$1" = "-c" ]; then
   case "$2" in
     *next_cycle_version*) echo "INFO some library line"; echo "v4" ;;

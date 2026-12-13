@@ -1,0 +1,1 @@
+8adbf6041c446cd36f00b0695c54d5522779e5c6 Keep a run's data on the machine's disk; Azure only for the final save

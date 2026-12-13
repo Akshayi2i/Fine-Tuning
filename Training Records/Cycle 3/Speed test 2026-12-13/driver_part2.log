@@ -1,0 +1,21 @@
+  dataloader_num_workers: 4
+  vit_gradient_checkpointing: false
+=== run r6-w4-vitoff 08:56:29 UTC
+-  vit_gradient_checkpointing: null
+-  dataloader_num_workers: null
++  vit_gradient_checkpointing: false
++  dataloader_num_workers: 4
+exit 0 09:07:13 UTC
+  vit_gradient_checkpointing: null
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+=== run r7-w4-batch2 09:07:13 UTC
+-  per_device_train_batch_size: 1
++  per_device_train_batch_size: 2
+-  gradient_accumulation_steps: 8
++  gradient_accumulation_steps: 4
+-  dataloader_num_workers: null
++  dataloader_num_workers: 4
+exit 0 09:19:17 UTC
+BENCH2 DONE 09:19:17 UTC
+config restored

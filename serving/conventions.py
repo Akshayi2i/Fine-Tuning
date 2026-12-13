@@ -58,12 +58,19 @@ def conform(
     conventions against ``page_texts`` (every page's text, by page number).
     ``native``: the document is born digital, its text a text layer rather than
     OCR of a scan."""
-    from contracts.label_rules import PRINTED_NOWHERE, _envelopes, apply_label_rules
+    from contracts.label_rules import (
+        PRINTED_NOWHERE,
+        _envelopes,
+        apply_label_rules,
+        clear_premiums_without_amount,
+    )
 
     before = list(extraction.get("additional_fields") or [])
     original = {id(entry): index for index, entry in enumerate(before)}
     pages = {int(number): text or "" for number, text in (page_texts or {}).items()}
     notes = apply_label_rules(extraction, pages, scanned=() if native else set(pages))
+    # R3, as the labels hold it: a coverage premium written as a word ("Incl.") is not served (user, 2026-12-13).
+    notes += clear_premiums_without_amount(extraction)
 
     unprinted = [detail for kind, detail in notes if kind == PRINTED_NOWHERE]
     drop = {int(m.group(1)) for path in unprinted if (m := _EXTRA.match(path))}

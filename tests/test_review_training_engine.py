@@ -226,6 +226,18 @@ def test_step_times_come_from_ms_swifts_per_step_log():
     assert T.step_timings([{"garbage": 1}])["per_step"] == []
 
 
+def test_step_times_come_from_the_seconds_per_step_form_too():
+    """The VM's ms-swift logs ``train_speed(s/it)``, not ``iter/s``: its speed test read no step at all
+    (timed_steps 0, p90 None) until both forms were read (2026-12-13)."""
+    times = [35.0, 61.0, 91.2, 116.0]
+    entries = [{"global_step/max_steps": f"{k}/4", "train_speed(s/it)": round(t / k, 6), "memory(GiB)": 39.06}
+               for k, t in enumerate(times, start=1)]
+    timings = T.step_timings(entries + [{"train_runtime": 116.0}])
+    assert timings["first_step"] == pytest.approx(35.0, rel=1e-4)
+    assert timings["per_step"] == pytest.approx([26.0, 30.2, 24.8], rel=1e-3)
+    assert timings["logged_steps"] == 4
+
+
 def test_the_suggestions_follow_the_measurement_plan_one_lever_at_a_time():
     batch = {"per_device_train_batch_size": 1, "effective_batch_size": 8}
     suggest = T.suggest_next_experiment
