@@ -38,11 +38,13 @@ def _rows(*, empty_every: int = 0, big_family_windows: int = 0):
     return rows
 
 
-def test_the_shipped_config_draws_the_sample_as_before():
+def test_the_shipped_config_caps_rows_per_family_and_nothing_else():
+    # Cycle 3 (2026-12-13): one family held 36% of the val pages; the cap is on,
+    # the other two options stay off.
     options = sample_options()
-    assert options == SampleOptions() and not options.active
+    assert options == SampleOptions(rows_per_family_max=15) and options.active
     rows = _rows(empty_every=5)
-    assert validation_sample(rows, 400) == validation_sample(rows, 400, SampleOptions())
+    assert validation_sample(rows, 400) == validation_sample(rows, 400, SampleOptions(rows_per_family_max=15))
 
 
 def test_target_state_reads_compact_and_full_answers():

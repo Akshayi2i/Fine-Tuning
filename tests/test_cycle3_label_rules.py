@@ -125,7 +125,7 @@ def test_the_checker_lists_rows_and_values_a_person_should_look_at():
         "coverages": [{"coverage_name": None, "coverage_code": "GL_X", "form_refs": ["ZZ 1"]},
                       {"coverage_name": _env("Hired Auto"), "coverage_code": "GL_HA"}],
         "premium": {"items": [{"unit_type": "coverage", "coverage_code": "GL_HA", "amount": _env("$50", (3,))}]},
-        "rating_exposures": [{"class_code": _env("41650")}, {}],
+        "rating_exposures": [{"class_code": _env("41650", (2,))}, {}],     # the rating table is on page 2
         "policy": {}, "document": {},
     }
     pages = {1: "Date Printed: 01/02/2026", 2: "Rates  Pr/Co  All Other", 3: "Countersigned by",
@@ -134,14 +134,16 @@ def test_the_checker_lists_rows_and_values_a_person_should_look_at():
     assert any(r.startswith("R1:") for r in rules)
     assert sum(r.startswith("R9:") for r in rules) == 3      # form, coverage, rating row
     assert any(r.startswith("R2: a coverage form reference not in") for r in rules)
-    assert any(r.startswith("R3:") for r in rules)
+    assert not any(r.startswith("R3:") for r in rules)       # the premium list's place, never asked for twice
     assert any(r.startswith("R4:") for r in rules)
     assert any(r.startswith("R6: Pr/Co") for r in rules)
     assert sum(r.startswith("R7:") for r in rules) == 3      # print date, countersignature, officers
 
 
-def test_a_coverage_premium_is_matched_on_its_vehicle_not_its_code_alone():
-    # An auto policy lists each coverage once per vehicle; the premium list holds one amount per vehicle.
+def test_a_premium_in_the_premium_list_is_not_asked_for_on_its_coverage_and_a_unit_row_needs_no_name():
+    # CHANGELOG_auto.md: a vehicle's premium by coverage is a premium item, "not counted a second time in coverages[]"
+    # (2026-12-14: all 87 such hints on the originals had the amount there already). A coverage on a vehicle is printed
+    # under its name only as a column header.
     gold = {
         "coverages": [{"coverage_name": _env("Liability"), "coverage_code": "X_LIAB", "applies_to": ["veh_1"]},
                       {"coverage_name": _env("Liability"), "coverage_code": "X_LIAB", "applies_to": ["veh_2"]},
@@ -154,11 +156,11 @@ def test_a_coverage_premium_is_matched_on_its_vehicle_not_its_code_alone():
         ]},
         "policy": {}, "document": {},
     }
-    found = {where: (rule, detail) for rule, where, detail in cycle3_findings(gold, {}, lob="auto")
-             if rule.startswith("R3")}
-    assert "'$44'" in found["coverages[0]"][1]
-    assert "'$61'" in found["coverages[1]"][1]          # vehicle 2's own amount, not vehicle 1's
-    assert "check by hand" in found["coverages[2]"][0]  # two amounts for one coverage and vehicle: a person decides
+    assert not [r for r, _, _ in cycle3_findings(gold, {}, lob="auto") if r.startswith("R3")]
+    gold["coverages"][0].pop("coverage_name")
+    gold["coverages"].append({"coverage_code": "X_TERRORISM"})                     # a policy-level row with no name
+    named = [where for rule, where, _ in cycle3_findings(gold, {}, lob="auto") if "no coverage name" in rule]
+    assert named == ["coverages[3]"]
 
 
 def test_a_policy_minimum_is_flagged_only_when_the_policy_prints_a_minimum_per_coverage_part():
@@ -409,3 +411,42 @@ def test_a_number_printed_with_words_moves_as_its_figure():
     move_extra_fields_by_alias(gold, "personal_auto")
     assert (gold["policy"]["term_months"]["raw"], gold["policy"]["term_months"]["parsed"]) == ("12 Months", 12)
     assert "additional_fields" not in gold
+
+
+def test_the_products_column_is_looked_for_on_the_rating_pages_in_the_ways_tables_print_it():
+    # Pilot of 2026-12-14: "Products-Completed Operations Hazard" in a form's wording flagged a policy whose rating
+    # table (page 3) has no such column; tables print "Prod/Ops Rate" or "Products / Completed Operations".
+    def r6(pages):
+        gold = {"rating_exposures": [{"class_code": _env("91340", (3,))}], "policy": {}, "document": {}}
+        return [rule for rule, _, _ in cycle3_findings(gold, pages, lob="gl") if rule.startswith("R6")]
+
+    assert r6({3: "Class Code  Exposure  Premium", 17: "f. Products-Completed Operations Hazard"}) == []
+    for header in ("Prem Rate  Prod/Ops Rate", "Products / Completed Operations", "Rates  Pr/Co  All Other"):
+        assert r6({3: header}) == ["R6: Pr/Co and All Other columns may be printed, no rating component labelled"]
+
+
+def test_a_products_limit_is_no_products_column_and_a_header_over_two_lines_is_one():
+    # Re-check of 2026-12-14: "Products/Completed Operations Aggregate limit" is a limit; "Prod./" above "Comp. Ops."
+    # is the column header.
+    def r6(text):
+        gold = {"rating_exposures": [{"class_code": _env("91340", (2,))}], "policy": {}, "document": {}}
+        return [rule for rule, _, _ in cycle3_findings(gold, {2: text}, lob="gl") if rule.startswith("R6")]
+
+    assert r6("General Aggregate Limit (other than products/completed operations)\n"
+              "Products/Completed Operations Aggregate limit\nGeneral Liability Premium") == []
+    assert r6("Rates\nPrem./ \nOps.\nProd./ \nComp. Ops.") != []
+
+
+def test_a_written_out_products_header_counts_and_a_premises_row_under_a_premises_column_is_labelled_right():
+    # Re-check of 2026-12-14: "Prod/Completed Ops" is the products column; a premises row under "Premise/Operations".
+    def r6(text, component=None):
+        row = {"class_code": _env("91340", (2,))}
+        if component:
+            row["rating_component"] = component
+        gold = {"rating_exposures": [row], "policy": {}, "document": {}}
+        return [rule for rule, _, _ in cycle3_findings(gold, {2: text}, lob="gl") if rule.startswith("R6")]
+
+    assert r6("Premises  Prod/Completed Ops  Premium  Rate") != []
+    assert r6("RATED/PER  PREMIUM BASED ON  Premise/Operations", "premises_operations") == []
+    assert r6("Class  Premium", "premises_operations") == [
+        "R6: rating component labelled, no Pr/Co column found in the text"]

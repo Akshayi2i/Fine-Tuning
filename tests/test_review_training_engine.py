@@ -179,6 +179,7 @@ def test_the_last_checkpoints_saved_dropout_is_checked_after_training(tmp_path, 
 
 
 def test_the_throughput_levers_are_not_passed_until_set(monkeypatch):
+    _with_config(monkeypatch, batch={key: None for key in T.THROUGHPUT_KEYS})
     swift, _ = T.build_training_config(corpus_paths=EPOCH_PATHS, output_dir="/o")
     assert not set(T.THROUGHPUT_KEYS) & set(swift.args), "null is ms-swift's own default"
 
@@ -258,6 +259,7 @@ def test_the_benchmark_runs_n_steps_saves_nothing_and_writes_benchmark_json(clie
     from tests.test_stage_data import _seed
 
     _seed(client)
+    _with_config(monkeypatch, batch={key: None for key in T.THROUGHPUT_KEYS})   # the first lever still to try
     launched = _as_if_on_the_pod(monkeypatch, tmp_path, dirty=True)   # editing a lever dirties the tree
 
     def fake_swift(config):

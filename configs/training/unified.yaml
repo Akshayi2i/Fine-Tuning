@@ -165,8 +165,13 @@ batch:
   #   3. dataloader_num_workers: 4, then 8
   # Keep a lever only if the median step time falls by more than the p90-median
   # spread, and peak memory stays under ~90% of the card.
-  vit_gradient_checkpointing: null
-  dataloader_num_workers: null
+  # Both set 2026-12-14 from the VM speed test of 2026-12-13 (1x H200 NVL, 30 steps
+  # each): median step 27.73 s -> 23.35 s with 4 loader workers, 20.28 s with the
+  # vision checkpointing off too (peak 50.49 GiB of 140). Neither changes what the
+  # model learns. The second missed the keep rule above by 0.04 s; kept by the
+  # user's decision.
+  vit_gradient_checkpointing: false
+  dataloader_num_workers: 4
   per_device_eval_batch_size: null
 
 memory:
@@ -205,11 +210,13 @@ evaluation:
   # run's training_complete.json (two_thirds_step) for checkpoint selection.
   save_total_limit: 4
 
-  # A resume point at least this often (~1 h on one H200 at the measured 51 s per
-  # step), so a crash costs at most about an hour of training, not the run. An
-  # evaluation still falls on every n-th of these. Each checkpoint carries the
-  # optimizer state a resume needs (~1.8 GB for a rank-64 adapter).
-  checkpoint_every_steps: 70
+  # A resume point at least this often (per GPU), so a crash costs at most that much
+  # training, not the run. An evaluation still falls on every n-th of these. Each
+  # checkpoint carries the optimizer state a resume needs (2.0 GB on disk for a
+  # rank-64 adapter), and every one from two-thirds of the run on is kept. 500 since
+  # 2026-12-14 (user): at 70 the full cycle-3 run (37,832 steps) kept up to 221 of
+  # them, 442 GB; at 500 it keeps up to 33, 66 GB, and a crash loses up to ~3 h.
+  checkpoint_every_steps: 500
 
   # Off: what ships is chosen by generated field F1 over the saved checkpoints
   # (checkpoint_eval), never the weights loss liked best, so loading them at the
@@ -244,7 +251,12 @@ evaluation:
   #       mapping, e.g. {ocr_plus_image: 0.25, noisy_ocr_image: 0.05,
   #       image_only: 0.7}. A mode with no rows gives its share to the others.
   validation_sample_by_empty_target: false
-  validation_rows_per_family_max: null
+  # 15 (2026-12-13, cycle 3): the delivered val split is 34 families (an original
+  # and its twins share one template_id), 454 documents, 15,268 pages, and one
+  # family holds 36% of the pages. Uncapped, that family took 36% of the 400-row
+  # sample and the top five 67%; at 15 the largest takes 4%, 33 of 34 families
+  # are in, and the cap still leaves room for ~500 rows (12 left only ~400).
+  validation_rows_per_family_max: 15
   validation_sample_mode_shares: null
   # When the top two candidates are closer than this in field accuracy on the
   # sample, those two are scored again on the full validation split, which

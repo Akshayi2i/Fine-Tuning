@@ -105,6 +105,7 @@ def apply_label_rules(gold: dict[str, Any], pages: dict[int, str], *,
     notes: list[tuple[str, str]] = split_form_editions(gold)
     notes += parse_form_editions(gold)
     _building_links(gold, notes)
+    notes += derive_premium_unit_types(gold)          # after the links: it reads them
     _extra_fields(gold, texts, reliable, notes)
     if texts:
         _numbers(gold, pages, reliable, notes)
@@ -277,6 +278,48 @@ def clear_premiums_without_amount(gold: dict[str, Any]) -> list[tuple[str, str]]
             del row["premium"]                      # removed, not null: the schema holds a field, never null
             notes.append(("premium without an amount", f"coverages[{index}].premium {_printed(premium)!r} emptied"))
     return notes
+
+#: The lists that hold a policy's units, by the premium ``unit_type`` a unit of that list is (every line schema's
+#: unit lists, 2026-12-13).
+_UNIT_LISTS = {"vehicles": "vehicle", "buildings": "building", "locations": "location", "drivers": "driver",
+               "watercraft": "watercraft", "scheduled_items": "scheduled_item"}
+
+
+def derive_premium_unit_types(gold: dict[str, Any]) -> list[tuple[str, str]]:
+    """``premium.items[].unit_type`` from what the item is, IN PLACE.
+
+    The cycle-3 labels disagreed on it (2026-12-13, 629 originals): of the auto items for one coverage on one vehicle,
+    622 said "vehicle", 576 "coverage"; the same items in personal auto, dwelling fire and homeowners left it empty
+    (354 + 314 + 28). The schema's own reading (CHANGELOG_auto.md, "How a business auto policy is held"): the auto's
+    premium BY COVERAGE is ``premium.items[]`` with ``unit_type: coverage``, ``coverage_code`` and ``applies_to``; the
+    auto's TOTAL is a ``unit_type: vehicle`` item (auto.crosswalk.yaml: ``vehicles[].premium`` ->
+    ``premium.items[unit_type=vehicle]``). So: a coverage code -> "coverage", linked or not; no code, linked to units of
+    one kind -> that kind (vehicle, building, location...); anything else (no code and no link, links to units of two
+    kinds or to none the answer holds) is left as it is. Applied to the labels and to a served answer alike (user,
+    2026-12-13: "code derives it"; corrected 2026-12-14 - the first version put a coverage on a vehicle as "vehicle")."""
+    kind_of = {unit["unit_id"]: kind for key, kind in _UNIT_LISTS.items()
+               for unit in gold.get(key) or [] if isinstance(unit, dict) and isinstance(unit.get("unit_id"), str)}
+    premium = gold.get("premium")
+    items = premium.get("items") if isinstance(premium, dict) else None
+    notes: list[tuple[str, str]] = []
+    for index, item in enumerate(items if isinstance(items, list) else []):
+        if not isinstance(item, dict):
+            continue
+        refs = item.get("applies_to")
+        refs = [ref for ref in refs if isinstance(ref, str)] if isinstance(refs, list) else []
+        if item.get("coverage_code"):
+            derived = "coverage"
+        elif refs:
+            kinds = {kind_of.get(ref) for ref in refs}
+            derived = kinds.pop() if len(kinds) == 1 and None not in kinds else None
+        else:
+            derived = None
+        if derived is not None and item.get("unit_type") != derived:
+            notes.append(("premium unit type from its link",
+                          f"premium.items[{index}].unit_type {item.get('unit_type')!r} -> {derived!r}"))
+            item["unit_type"] = derived
+    return notes
+
 
 def _distinctive(text: Any) -> bool:
     """A value printed as itself and nothing else: an identifier, a name or

@@ -106,10 +106,12 @@ def test_a_signal_to_the_runner_stops_the_run_at_once(tmp_path):
     (tmp_path / "drive.sh").write_bytes(b"""#!/usr/bin/env bash
 S="$(pwd)"; export PATH="$S/bin:$PATH" FIDEON_LOG_DIR="$S/logs"
 chmod +x "$S/bin/tmux"
-bash "$S/repo/scripts/pod_run.sh" start sig -- bash -c "sleep 6; touch $S/late" >/dev/null || exit 9
+bash "$S/repo/scripts/pod_run.sh" start sig -- bash -c "touch $S/up; sleep 6; touch $S/late" >/dev/null || exit 9
 set -m
 bash "$S/logs/sig.run.sh" </dev/null >"$S/pane.out" 2>&1 &
-sleep 2
+# The job starts only after the runner has set its traps: a fixed `sleep 2` sent the TERM before them on a busy
+# laptop (2026-12-13: no sig.exit, the runner killed outright), which tested the machine's speed, not the runner.
+for i in $(seq 1 300); do [ -f "$S/up" ] && break; sleep 0.1; done
 kill -s TERM $!
 for i in $(seq 1 60); do [ -f "$S/logs/sig.exit" ] && break; sleep 0.2; done
 echo "$i" > "$S/polls"
@@ -119,7 +121,7 @@ echo "$i" > "$S/polls"
     # Promptness is measured INSIDE drive.sh - 0.2 s polls from the TERM until sig.exit appears - so a
     # slow subprocess/git-bash start-up under load is not counted (the old wall-clock `took < 5.5` was,
     # and flaked on a busy machine). <= 15 polls (~3 s) is "stopped at the signal"; a runner that waited
-    # for the 6 s job writes sig.exit ~4 s (~20 polls) after the TERM.
+    # for the 6 s job writes sig.exit ~6 s (~30 polls) after the TERM, sent as the job starts.
     polls = int((tmp_path / "polls").read_text().strip())
     assert polls <= 15, f"the runner waited for the job (~{polls * 0.2:.1f}s to stop after the signal)"
     assert "stopped by signal TERM" in (tmp_path / "logs" / "sig.log").read_text()

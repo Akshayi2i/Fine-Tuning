@@ -33,7 +33,10 @@ EDGE_LINES = 4
 _CANDIDATE = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2,8}(?:[ -][A-Z]{1,10}){0,3}(?:[ -]?[A-Z]{0,4}\d[A-Z0-9]*){1,5}(?![A-Za-z0-9])")
 #: An address ending in its state and ZIP code, which has a form number's shape: "NY 10918", "CHESTER NY 10918-1059",
 #: "NORTH CAROLINA 27534" (words, then a ZIP).
-_STATE_ZIP = re.compile(r"(?:^|\s)[A-Z]{2} \d{5}(?:-?\d{4})?$|^[A-Z]+(?: [A-Z]+)* \d{5}(?:-\d{4})?$")
+_STATE_ZIP = re.compile(r"(?:^|\s)[A-Z]{2} \d{5}(?:-?\d{4})?(?: \d)?$|^[A-Z]+(?: [A-Z]+)* \d{5}(?:-\d{4})?(?: \d)?$")
+#: A machine code - a barcode or a print-routing key ("WAZJDASZX6OVEBSHBSUYRQGSZA0002"): one run of 20 characters or
+#: more with no space. No form number in the cycle-3 golds is that long without a space (2026-12-14).
+_MACHINE_CODE = re.compile(r"^[A-Z0-9]{20,}$")
 #: Words a form number does not start with, though the shape allows it: running text in capitals.
 _NOT_A_FORM = re.compile(r"^(?:PAGE|PAGES|POLICY|NO|NUMBER|DATE|FORM|ITEM|UNIT|SUITE|STE|BOX|PO|APT|ZIP|AND|THE|OF|TO|FOR|ID|FAX|PHONE|TEL)\b")
 
@@ -47,23 +50,65 @@ def candidates(text: str) -> list[str]:
     found = []
     for match in _CANDIDATE.finditer(text or ""):
         value = " ".join(match.group(0).split())
-        if sum(c.isdigit() for c in value) >= 4 and not _STATE_ZIP.search(value) and not _NOT_A_FORM.match(value):
+        if (sum(c.isdigit() for c in value) >= 4 and not _STATE_ZIP.search(value) and not _NOT_A_FORM.match(value)
+                and not _MACHINE_CODE.match(value)):
             found.append(value)
     return found
 
 
+#: A notice listing forms that changed ("SUMMARY OF POLICY CHANGES", "Summary of Changes Made To Liability Forms"):
+#: the numbers in its body name forms, they are not attached there. 3 of 6 "printed in a page's body" items in the
+#: pilot of 2026-12-14 came from such pages. A form attached elsewhere is still found on its own pages.
+_CHANGE_NOTICE = re.compile(r"\bsummary\s+of\s+(?:\w+\s+){0,2}changes\b", re.IGNORECASE)
+
+
 def page_candidates(text: str) -> tuple[set[str], set[str]]:
-    """``(at the page's edge, in its body)``: a value at the edge is not counted in the body as well."""
+    """``(at the page's edge, in its body)``: a value at the edge is not counted in the body as well. A notice
+    summarising form changes has no body candidates (:data:`_CHANGE_NOTICE`)."""
     lines = [line for line in (text or "").splitlines() if line.strip()]
     edge = {value for line in lines[:EDGE_LINES] + lines[-EDGE_LINES:] for value in candidates(line)}
+    if _CHANGE_NOTICE.search(text or ""):
+        return edge, set()
     body = {value for value in candidates(text) if value not in edge}
     return edge, body
 
 
+#: The most characters one writing of a form number adds to another: a suffix letter or state ("WC 00 04 22 C",
+#: "AU4002 NY", "CNA-86483-XX") or an edition ("CYUSP-00EN-040007-1022-01").
+_VARIANT_EXTRA = 6
+#: The fewest characters the shorter writing keeps, so a short code is not taken for the start of a form number.
+_VARIANT_MIN = 6
+#: The fewest characters a gold value needs to be recognised inside a longer candidate.
+_OTHER_VALUE_MIN = 8
+
+
+def _suffix_variant(value: str, number: str) -> bool:
+    short, long = sorted((value, number), key=len)
+    return len(short) >= _VARIANT_MIN and long.startswith(short) and 0 < len(long) - len(short) <= _VARIANT_EXTRA
+
+
+def _variant(value: str, number: str) -> bool:
+    """Whether two compacted writings are one form: one starts with the other and adds a suffix or an edition. The
+    page prints "WC 00 04 22" in its footer while the gold lists "WC 00 04 22 C": 432 such "missing" numbers on the
+    629 cycle-3 originals (2,257 on the twins) were forms the list holds (2026-12-14). Also a carrier's letter before
+    a bureau number: the gold lists "OCG 21 47" (edition 12 07) and the page prints "CG 21 47 12 07" as well (pilot
+    of 2026-12-14)."""
+    if _suffix_variant(value, number):
+        return True
+    for lettered, plain in ((value, number), (number, value)):
+        rest = lettered[1:]
+        if (lettered[:1].isalpha() and len(rest) >= _VARIANT_MIN and len(plain) >= _VARIANT_MIN
+                and (rest == plain or _suffix_variant(rest, plain))):
+            return True
+    return False
+
+
 def _in_gold(candidate: str, numbers: list[tuple[str, str]]) -> bool:
-    """Whether a candidate is one of the gold's forms: the number alone, or with its edition."""
+    """Whether a candidate is one of the gold's forms: the number alone, with its edition, or another writing of it
+    (:func:`_variant`)."""
     value = compact(candidate)
-    return any(value in (number, number + edition) for number, edition in numbers)
+    return any(value in (number, number + edition) or _variant(value, number) or _variant(value, number + edition)
+               for number, edition in numbers)
 
 
 def check_document(gold: dict[str, Any], pages: dict[Any, str]) -> dict[str, Any]:
@@ -83,9 +128,17 @@ def check_document(gold: dict[str, Any], pages: dict[Any, str]) -> dict[str, Any
     all_found = {compact(value) for value in edge | body}
     seen = sum(any(found in (number, number + edition) for found in all_found) for number, edition in numbers)
     # A value the gold holds elsewhere (the policy number, a phone) is no form the list left out.
+    # "AM NYAP0000038449" holds the policy number "NYAP0000038449" (pilot of 2026-12-14): a value of eight or more
+    # characters inside a candidate makes it that value, with a label.
     other_values = {compact(value) for value in _scalars(view) if value}
-    new_edge = sorted(v for v in edge if not _in_gold(v, numbers) and compact(v) not in other_values)
-    new_body = sorted(v for v in body if not _in_gold(v, numbers) and compact(v) not in other_values)
+    long_values = [value for value in other_values if len(value) >= _OTHER_VALUE_MIN]
+
+    def other(candidate: str) -> bool:
+        value = compact(candidate)
+        return value in other_values or any(known in value for known in long_values)
+
+    new_edge = sorted(v for v in edge if not _in_gold(v, numbers) and not other(v))
+    new_body = sorted(v for v in body if not _in_gold(v, numbers) and not other(v))
     return {"gold_forms": len(numbers), "seen": seen, "new_edge": new_edge, "new_body": new_body}
 
 

@@ -45,3 +45,33 @@ def test_the_summary_and_the_report_count_the_documents():
     assert summarise(results) == {"documents": 1, "gold_forms": 4, "seen": 3, "seen_share": 0.75, "new_edge": 1,
                                   "new_body": 0}
     assert "1 left out" in render(results, ["b"])
+
+
+def test_another_writing_of_a_listed_form_is_not_a_missing_form():
+    # 2026-12-14: the page footer prints the number without the suffix or edition the gold's list holds.
+    pages = {1: "WC 00 04 22\nCNA-86483\nCYUSP-00EN-040007\nAU4002\nCG 21 47 12 07"}
+    gold = _gold(("WC 00 04 22 C", None), ("CNA-86483-XX", None), ("CYUSP-00EN-040007-1022-01", None),
+                 ("AU4002 NY", None))
+    assert check_document(gold, pages)["new_edge"] == ["CG 21 47 12 07"]
+
+
+def test_a_short_code_or_a_different_number_is_not_taken_for_a_writing_of_a_form():
+    # Fewer than six characters kept, or more than six added: a different number, still listed for a person.
+    assert check_document(_gold(("WC 1234 567890 12", None)), {1: "WC 1234"})["new_edge"] == ["WC 1234"]
+    assert check_document(_gold(("IL 0017 1234567", None)), {1: "IL 0017"})["new_edge"] == ["IL 0017"]
+
+
+def test_a_barcode_and_an_address_with_a_trailing_digit_are_not_form_numbers():
+    for text in ("WAZJDASZX6OVEBSHBSUYRQGSZA0002", "Greensboro, NC 27420-6009 0"):
+        assert candidates(text) == [], text
+
+
+def test_a_change_notice_a_labelled_policy_number_and_a_carrier_letter_are_not_missing_forms():
+    # Pilot of 2026-12-14: forms named in a "summary of changes" notice, the policy number with a label, and the
+    # bureau number of a form the gold lists under the carrier's letter ("OCG 21 47", edition 12 07).
+    notice = "\n".join(["SUMMARY OF POLICY CHANGES", "a", "b", "c", "d", "CA 87 57 08 13 Punitive", "e", "f", "g", "h",
+                        "i", "end"])
+    assert check_document(_gold(("IL 00 17", None)), {1: notice})["new_body"] == []
+    gold = _gold(("OCG 21 47", "12 07"), policy={"policy_number": "NYAP0000038449"})
+    assert check_document(gold, {1: "AM NYAP0000038449\nCG 21 47 12 07\nCG 21 48 12 07"})["new_edge"] == [
+        "CG 21 48 12 07"]

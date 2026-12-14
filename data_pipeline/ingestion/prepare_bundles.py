@@ -1479,25 +1479,6 @@ def corrected_gold(
                     row["coverage_code"] = table[code]
                     notes.append(("coverage code", f"{where}[{index}] {code} -> {table[code]}"))
 
-        # Each coverage row's premium, and per code the sum of its rows' premiums:
-        # an item holding either is the same money written a second time.
-        by_code: dict[object, list[float]] = {}
-        for c in gold.get("coverages") or []:
-            if isinstance(c, dict) and _amount(c.get("premium")) is not None:
-                by_code.setdefault(c.get("coverage_code"), []).append(_amount(c.get("premium")))
-        own = {(code, amount) for code, amounts in by_code.items() for amount in amounts}
-        own |= {(code, round(sum(amounts), 2)) for code, amounts in by_code.items() if len(amounts) > 1}
-        if premium.get("items"):
-            kept = []
-            for item in premium["items"]:
-                if (isinstance(item, dict) and item.get("unit_type") == "coverage"
-                        and (item.get("coverage_code"), _amount(item.get("amount"))) in own):
-                    notes.append(("premium written twice",
-                                  f"dropped premium.items {item.get('coverage_code')} {_amount(item.get('amount'))}"))
-                    continue
-                kept.append(item)
-            premium["items"] = kept
-
         if not gold.get("carrier") and carrier.strip():
             printed = printed_carrier(text_pdf, carrier)
             if printed:
@@ -1526,6 +1507,28 @@ def corrected_gold(
         notes.extend(apply_cycle3_rules(gold, texts, scanned=scanned,
                                         # One line's schema to move extra fields into; a package's several, none.
                                         lob=lob if isinstance(lob, str) else None))
+
+        # Last, once every item has the unit type the rules above give it (a "coverage" item is
+        # found by it, so run earlier it missed those the labels called something else):
+        # each coverage row's premium, and per code the sum of its rows' premiums;
+        # an item holding either is the same money written a second time.
+        premium = gold.get("premium") if isinstance(gold.get("premium"), dict) else {}
+        by_code: dict[object, list[float]] = {}
+        for c in gold.get("coverages") or []:
+            if isinstance(c, dict) and _amount(c.get("premium")) is not None:
+                by_code.setdefault(c.get("coverage_code"), []).append(_amount(c.get("premium")))
+        own = {(code, amount) for code, amounts in by_code.items() for amount in amounts}
+        own |= {(code, round(sum(amounts), 2)) for code, amounts in by_code.items() if len(amounts) > 1}
+        if premium.get("items"):
+            kept = []
+            for item in premium["items"]:
+                if (isinstance(item, dict) and item.get("unit_type") == "coverage"
+                        and (item.get("coverage_code"), _amount(item.get("amount"))) in own):
+                    notes.append(("premium written twice",
+                                  f"dropped premium.items {item.get('coverage_code')} {_amount(item.get('amount'))}"))
+                    continue
+                kept.append(item)
+            premium["items"] = kept
 
     errors = list(iter_validation_errors(gold, "policy", None, lob))
     if not errors and is_common_model("policy", None, lob):

@@ -98,3 +98,70 @@ def test_the_check_only_mode_names_an_unknown_document_type(tmp_path):
         assert "unknown doc_type" in str(exc)
     else:
         raise AssertionError("an unknown document type was checked")
+
+
+def test_a_stopped_join_resumes_keeping_placed_pages_and_dropping_leftovers(tmp_path):
+    """A run stopped part way (a USB read error) is run again: pages already placed at their size are kept, a page
+    cut short is placed again, a file no page names is removed, and the bundle's own files are placed afresh."""
+    _bundle(tmp_path / "bundles", "boppr__hybrid__acme_dec")
+    _ocr(tmp_path / "ocr", "acme_dec", pages=2)
+    join(tmp_path / "bundles", tmp_path / "ocr", tmp_path / "import")
+    folder = tmp_path / "import" / "boppr__hybrid__acme_dec"
+    (folder / "page_2.png").unlink()
+    (folder / "page_2.png").write_bytes(b"\x89")                       # cut short
+    (folder / "page_9.png").write_bytes(b"leftover")
+    kept = (folder / "page_1.png").stat().st_mtime_ns
+    (tmp_path / "bundles" / "boppr__hybrid__acme_dec" / "metadata.json").write_text(
+        json.dumps({"lob": [LINE], **REVIEWED, "split": "val"}), encoding="utf-8")
+
+    join(tmp_path / "bundles", tmp_path / "ocr", tmp_path / "import")
+
+    assert (folder / "page_1.png").stat().st_mtime_ns == kept
+    assert (folder / "page_2.png").read_bytes() == b"\x89PNG\x02"
+    assert not (folder / "page_9.png").exists()
+    assert json.loads((folder / "metadata.json").read_text(encoding="utf-8"))["split"] == "val"
+
+
+def test_a_failed_read_is_tried_again(tmp_path, monkeypatch):
+    import shutil as real_shutil
+
+    from scripts import prepared_from_bundles as pfb
+
+    _bundle(tmp_path / "bundles", "boppr__hybrid__acme_dec")
+    _ocr(tmp_path / "ocr", "acme_dec", pages=1)
+    failures = {"left": 1}
+    real_copy = real_shutil.copy2
+
+    def flaky_copy(source, target):
+        if str(source).endswith(".png") and failures["left"]:
+            failures["left"] -= 1
+            raise OSError(22, "Invalid argument")
+        return real_copy(source, target)
+
+    monkeypatch.setattr(pfb.os, "link", lambda *_: (_ for _ in ()).throw(OSError("another drive")))
+    monkeypatch.setattr(pfb.shutil, "copy2", flaky_copy)
+    monkeypatch.setattr(pfb.time, "sleep", lambda _: None)
+
+    report = join(tmp_path / "bundles", tmp_path / "ocr", tmp_path / "import")
+
+    assert report.written == ["boppr__hybrid__acme_dec"]
+    assert (tmp_path / "import" / "boppr__hybrid__acme_dec" / "page_1.png").read_bytes() == b"\x89PNG\x01"
+
+
+def test_a_carriers_shared_ocr_folders_are_found_by_the_documents_name(tmp_path):
+    """The cycle 3 twins of package and RV policies: <carrier>/IMG/<name>/ and <carrier>/MD/<name>/."""
+    carrier = tmp_path / "ocr" / "CGL_PROP" / "arch"
+    for name, pages in (("cpkge__arch_dec_01__twin_001", 2), ("cpkge__arch_dec_01__twin_002", 3)):
+        (carrier / "IMG" / name).mkdir(parents=True)
+        (carrier / "MD" / name).mkdir(parents=True)
+        for page in range(1, pages + 1):
+            (carrier / "IMG" / name / f"page_{page:03d}.png").write_bytes(b"\x89PNG" + bytes([page]))
+            (carrier / "MD" / name / f"page_{page:03d}.md").write_text(f"# {name} page {page}", encoding="utf-8")
+    _bundle(tmp_path / "bundles", "commercial_package__twin__cpkge_arch_dec_01_twin_002")
+
+    report = join(tmp_path / "bundles", tmp_path / "ocr", tmp_path / "import")
+
+    assert report.written == ["commercial_package__twin__cpkge_arch_dec_01_twin_002"] and not report.left_out
+    folder = tmp_path / "import" / "commercial_package__twin__cpkge_arch_dec_01_twin_002"
+    assert (folder / "page_3.md").read_text(encoding="utf-8") == "# cpkge__arch_dec_01__twin_002 page 3"
+    assert not (folder / "page_4.png").exists()

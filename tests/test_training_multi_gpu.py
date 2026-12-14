@@ -25,6 +25,11 @@ def test_accumulation_keeps_the_effective_batch():
 
 
 def test_four_gpus_train_like_one_but_launch_four_processes(monkeypatch):
+    import copy
+
+    cfg = copy.deepcopy(T.training_config("unified"))
+    cfg["evaluation"]["checkpoint_every_steps"] = 70          # shorter than the run, so the GPU count shows
+    monkeypatch.setattr(T, "training_config", lambda name=None: cfg)
     one, _ = T.build_training_config(corpus_paths=EPOCH_PATHS, output_dir="/o", train_rows=20_000)
     monkeypatch.setattr(T, "training_gpus", lambda distributed: 4)
     four, recorded = T.build_training_config(corpus_paths=EPOCH_PATHS, output_dir="/o", train_rows=20_000)

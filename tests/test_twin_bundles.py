@@ -110,6 +110,15 @@ def test_a_premium_written_twice_keeps_its_coverage_home(tmp_path):
     assert sum(1 for kind, _ in notes if kind == "premium written twice") == 2
 
 
+def test_a_premium_written_twice_is_dropped_though_the_label_gave_it_another_unit_type():
+    gold = _gold()
+    for item in gold["premium"]["items"]:
+        item["unit_type"] = "location"                              # the unit-type rule settles it first
+    fixed, notes, _problem = corrected_gold(gold, "homeowners", carrier="x", text_pdf=Path("none.pdf"), recodes={})
+    assert not fixed["premium"]["items"]
+    assert sum(1 for kind, _ in notes if kind == "premium written twice") == 2
+
+
 def test_a_premium_item_that_totals_the_per_vehicle_rows_is_dropped_one_the_rows_lack_stays():
     gold = _gold()
     first = gold["coverages"][0]

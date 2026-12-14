@@ -10,7 +10,7 @@ writes the review record; ``import_prepared`` reads one folder per document with
     python -m data_pipeline.ingestion.import_prepared --input data/c3_prep/import --doc-type policy --check-only
 
 ``--ocr`` is searched for a folder named after each bundle's source PDF (:func:`source_name`) holding ``IMG/``
-and ``MD/`` - at any depth, so the delivery's line and carrier folders need no mapping. A bundle is left out,
+and ``MD/``, or for ``IMG/<name>/`` and ``MD/<name>/`` (:func:`ocr_folders`) - at any depth, so the delivery's line and carrier folders need no mapping. A bundle is left out,
 with the reason, when its OCR folder is missing or found twice, or when its PDF, its page images and its page
 texts do not count the same pages: a page image paired with another page's text teaches the model to read one
 page while looking at another. Files are hard-linked (no second copy on the same drive), copied where a link is
@@ -24,6 +24,7 @@ import os
 import re
 import shutil
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,15 +56,23 @@ def source_name(bundle: str) -> str:
     return bundle
 
 
-def ocr_folders(root: Path) -> dict[str, list[Path]]:
-    """Every OCR folder under ``root`` (one holding ``MD/``), by its name as a bundle's name holds it: put through
-    ``prepare_bundles``' own naming (``_slug``), which writes "company_of__flood_doc_1" as "company_of_flood_doc_1"."""
+def ocr_folders(root: Path) -> dict[str, list[tuple[Path, Path]]]:
+    """Every document's OCR under ``root`` as ``(page images folder, page texts folder)``, by its name as a bundle's
+    name holds it: put through ``prepare_bundles``' own naming (``_slug``), which writes "company_of__flood_doc_1" as
+    "company_of_flood_doc_1". Two layouts: ``<name>/IMG/`` with ``<name>/MD/``, and a carrier's shared folders
+    ``IMG/<name>/`` with ``MD/<name>/`` (the cycle 3 twins of package and RV policies)."""
     from data_pipeline.ingestion.prepare_bundles import _slug
 
-    found: dict[str, list[Path]] = {}
+    found: dict[str, list[tuple[Path, Path]]] = {}
     for md in root.rglob("MD"):
-        if md.is_dir():
-            found.setdefault(_slug(md.parent.name), []).append(md.parent)
+        if not md.is_dir():
+            continue
+        nested = [p for p in md.iterdir() if p.is_dir()]
+        if nested:
+            for texts in nested:
+                found.setdefault(_slug(texts.name), []).append((md.parent / "IMG" / texts.name, texts))
+        else:
+            found.setdefault(_slug(md.parent.name), []).append((md.parent / "IMG", md))
     return found
 
 
@@ -85,11 +94,30 @@ def _pdf_pages(pdf: Path) -> int | None:
         return doc.page_count
 
 
-def _place(source: Path, target: Path) -> None:
-    try:
-        os.link(source, target)
-    except OSError:
-        shutil.copy2(source, target)
+#: Tries per file: a USB drive can fail one read and serve the same file on the next.
+READ_TRIES = 3
+
+
+def _place(source: Path, target: Path, *, keep_same_size: bool = False) -> None:
+    """Link ``source`` at ``target``, else copy it. With ``keep_same_size`` a file already there at the same size
+    is kept, so a run stopped part way resumes; a copy that fails is tried again (:data:`READ_TRIES`)."""
+    if target.exists():
+        if keep_same_size and target.stat().st_size == source.stat().st_size:
+            return
+        target.unlink()
+    for attempt in range(1, READ_TRIES + 1):
+        try:
+            os.link(source, target)
+            return
+        except OSError:
+            pass
+        try:
+            shutil.copy2(source, target)
+            return
+        except OSError:
+            if attempt == READ_TRIES:
+                raise
+            time.sleep(2)
 
 
 def join(bundles: Path, ocr: Path, out: Path, *, dry_run: bool = False) -> JoinReport:
@@ -102,7 +130,7 @@ def join(bundles: Path, ocr: Path, out: Path, *, dry_run: bool = False) -> JoinR
         if len(found) != 1:
             report.left_out.append((bundle.name, f"{len(found)} OCR folders named {name!r} under {ocr}"))
             continue
-        images, texts = _pages(found[0] / "IMG", ".png"), _pages(found[0] / "MD", ".md")
+        images, texts = _pages(found[0][0], ".png"), _pages(found[0][1], ".md")
         numbers = [n for n, _ in images]
         expected = list(range(1, len(images) + 1))
         pdf_pages = _pdf_pages(bundle / "document.pdf") if (bundle / "document.pdf").is_file() else None
@@ -119,16 +147,22 @@ def join(bundles: Path, ocr: Path, out: Path, *, dry_run: bool = False) -> JoinR
         if dry_run:
             continue
         target = out / bundle.name
-        if target.exists():
-            shutil.rmtree(target)
-        target.mkdir(parents=True)
+        target.mkdir(parents=True, exist_ok=True)
+        # Page files a stopped run already placed are kept; the bundle's own files are always placed afresh, since
+        # a re-bundled gold can keep its size.
         for number, path in images:
-            _place(path, target / f"page_{number}.png")
+            _place(path, target / f"page_{number}.png", keep_same_size=True)
         for number, path in texts:
-            _place(path, target / f"page_{number}.md")
-        for file in [*(bundle / f for f in BUNDLE_FILES), *bundle.glob(PART_GOLDS)]:
+            _place(path, target / f"page_{number}.md", keep_same_size=True)
+        bundle_files = [*(bundle / f for f in BUNDLE_FILES), *bundle.glob(PART_GOLDS)]
+        for file in bundle_files:
             if file.is_file():
                 _place(file, target / file.name)
+        wanted = ({f"page_{n}.png" for n, _ in images} | {f"page_{n}.md" for n, _ in texts}
+                  | {f.name for f in bundle_files if f.is_file()})
+        for stale in target.iterdir():
+            if stale.name not in wanted:
+                shutil.rmtree(stale) if stale.is_dir() else stale.unlink()
     return report
 
 

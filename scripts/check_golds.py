@@ -58,6 +58,7 @@ RULE_NAMES = {
     "premium without an amount": "R3: a coverage premium is a word, not an amount",
     "broken character repaired": "R8: a broken character the page text repairs",
     "broken character left": "R8: a broken character to fix by hand",
+    "premium unit type from its link": "a premium line's unit type is not what it is linked to",
 }
 
 #: The cycle 3 rules (2026-11-19) a person settles: where one may be broken or missing, with the pages to look at.
@@ -65,13 +66,38 @@ _FORM_TITLE = re.compile(r"\b(form|endorsement|declarations?|policy|coverage par
 _PRINT_DATE = re.compile(r"\b(?:date\s+printed|printed\s+(?:on|date)|print\s+date)\b", re.IGNORECASE)
 _COUNTERSIGN = re.compile(r"\bcounter-?\s?sign", re.IGNORECASE)
 _OFFICERS = re.compile(r"\b(?:name\s+of\s+officers?|officers?\b.{0,80}\b(?:included|excluded))", re.IGNORECASE | re.DOTALL)
-_RATING_COLUMNS = re.compile(r"\bPr\s?/\s?Co\b|\bProd\.?\s?/\s?Comp|\bproducts[- ]completed\s+op", re.IGNORECASE)
+#: A rating table's products column, as tables print it ("Pr/Co", "Prod/Comp", "Prod/Ops Rate", "Prod./" over "Comp. Ops.",
+#: "Products / Completed Operations"). Searched on the pages the rating rows cite, and the words written out count
+#: only on a line that is no limit, aggregate or hazard: "Products-Completed Operations Hazard" (form wording) and
+#: "Products/Completed Operations Aggregate limit" flagged policies with no such column (pilot of 2026-12-14).
+_RATING_COLUMNS = re.compile(r"\bPr\s?/\s?Co\b|\bProd\.?\s{0,3}/\s{0,3}(?:Comp\w*|Ops)\b|\bproducts\s{0,3}[-/]\s{0,3}completed\s+op",
+                             re.IGNORECASE)
+_NOT_A_COLUMN = re.compile(r"aggregate|limit|hazard|other\s+than", re.IGNORECASE)
+#: A premises column ("Prem./ Ops.", "Premise/Operations", "Premises & Operations").
+_PREMISES_COLUMN = re.compile(r"\bPrem(?:ise)?s?\.?\s{0,3}[/&]\s{0,3}Op", re.IGNORECASE)
+
+
+class _RatingColumns:
+    """``search(text)`` like a pattern: a products column, not a limit or form wording on the same line."""
+
+    @staticmethod
+    def search(text: str) -> bool:
+        for match in _RATING_COLUMNS.finditer(text):
+            if not match.group(0).lower().startswith("products"):
+                return True
+            line_start = text.rfind("\n", 0, match.start()) + 1
+            line_end = text.find("\n", match.end())
+            if not _NOT_A_COLUMN.search(text[line_start: line_end if line_end >= 0 else len(text)]):
+                return True
+        return False
+
+
 #: A coverage part's own minimum premium ("MINIMUM PREMIUM FOR GENERAL LIABILITY COVERAGE PART").
 _PART_MINIMUM = re.compile(r"\bminimum\s+premium\s+for\s+(?:the\s+)?([a-z][a-z /&-]{2,60}?)\s+coverage\s+part\b",
                            re.IGNORECASE)
 
 
-def _printing(pages: dict[int, str], pattern: re.Pattern[str]) -> list[int]:
+def _printing(pages: dict[int, str], pattern: Any) -> list[int]:
     return sorted(page for page, text in pages.items() if text and pattern.search(text))
 
 
@@ -111,34 +137,23 @@ def cycle3_findings(gold: dict[str, Any], pages: dict[int, str], *, lob: Any) ->
         elif not _FORM_TITLE.search(str(title.get("raw") or "")):
             out.append(("R1: a form with no number, not titled as a form (a service or marketing page?)", where,
                         f"{title.get('raw')!r} pages {title.get('page_ref')}"))
-    # A coverage's premium is the premium list's amount for the same coverage code AND the same units
-    # (`applies_to`): an auto policy lists each coverage once per vehicle, each with its own premium, and a code
-    # alone would hand vehicle 1's amount to every vehicle.
-    premium_items: dict[tuple, list] = {}
-    premium = gold.get("premium") if isinstance(gold.get("premium"), dict) else {}
-    for item in premium.get("items") or []:
-        if isinstance(item, dict) and item.get("unit_type") == "coverage" and _filled(item.get("amount")):
-            units = frozenset(item.get("applies_to") or [])
-            premium_items.setdefault((item.get("coverage_code"), units), []).append(item["amount"])
+    # No hint asks for a coverage's premium when the premium list holds it (removed 2026-12-14): a premium by
+    # coverage on a unit is held in `premium.items` (unit_type coverage, coverage_code, applies_to) and "not counted
+    # a second time in coverages[]" (CHANGELOG_auto.md, how a business auto policy is held); on the lines whose audit
+    # rule adds coverages[].premium and premium.items to the total (boppr, commercial_fire), copying it would count it
+    # twice. All 87 such hints on the 629 originals (318 on the twins) had the amount in premium.items already.
     for index, row in enumerate(gold.get("coverages") or []):
         if not isinstance(row, dict):
             continue
         where = f"coverages[{index}]"
-        if not _filled(row.get("coverage_name")):
+        # A coverage on a unit (`applies_to`: a vehicle's own limits, deductibles, INCL marks) is printed under its
+        # name only as a schedule's column header: 80 of the 104 hints on the originals were such rows.
+        if not _filled(row.get("coverage_name")) and not row.get("applies_to"):
             out.append(("R9: a coverage row with no coverage name", where, str(row.get("coverage_code") or "")))
         for ref in row.get("form_refs") or []:
             text = ref.get("raw") if isinstance(ref, dict) else ref
             if form_numbers and re.sub(r"[^0-9A-Z]", "", str(text or "").upper()) not in form_numbers:
                 out.append(("R2: a coverage form reference not in the forms list", where, repr(text)))
-        code = row.get("coverage_code")
-        amounts = premium_items.get((code, frozenset(row.get("applies_to") or [])), [])
-        if not _filled(row.get("premium")) and len(amounts) == 1:
-            amount = amounts[0]
-            out.append(("R3: coverage premium empty, its premium is in the premium list", where,
-                        f"{code} {amount.get('raw')!r} pages {amount.get('page_ref')}"))
-        elif not _filled(row.get("premium")) and len(amounts) > 1:
-            out.append(("R3: coverage premium empty, several premium-list amounts match it (check by hand)", where,
-                        f"{code} {[a.get('raw') for a in amounts]!r}"))
     # A location's number cited on no page its address is cited on: a window reading the address page is taught the
     # address without the number, one reading the number's page the number without the address, and the merge holds
     # them as two locations (property, Westchester: "Loc. No. 1" printed beside the address on page 4, cited on
@@ -155,12 +170,16 @@ def cycle3_findings(gold: dict[str, Any], pages: dict[int, str], *, lob: Any) ->
     for index, row in enumerate(rows):
         if not _filled(row.get("class_code")) and not _filled(row.get("class_description")):
             out.append(("R9: a rating row with no class code and no description", f"rating_exposures[{index}]", ""))
-    columns = _printing(pages, _RATING_COLUMNS)
+    rating_pages = _cited(rows)
+    columns = _printing({page: text for page, text in pages.items() if page in rating_pages} if rating_pages else pages,
+                        _RatingColumns)
     with_component = sum(_filled(row.get("rating_component")) for row in rows)
     if rows and columns and not with_component:
         out.append(("R6: Pr/Co and All Other columns may be printed, no rating component labelled", "rating_exposures",
                     f"pages {columns}"))
-    if with_component and not columns:
+    if with_component and not columns and not _printing(
+            {page: text for page, text in pages.items() if page in rating_pages} if rating_pages else pages,
+            _PREMISES_COLUMN):
         out.append(("R6: rating component labelled, no Pr/Co column found in the text", "rating_exposures", ""))
     policy = gold.get("policy") if isinstance(gold.get("policy"), dict) else {}
     if not _filled(policy.get("policy_type")):
