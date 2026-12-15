@@ -561,7 +561,8 @@ DELIVERED_SPLITS = ("train", "val", "test")
 HOLD_OUT_CARRIER_PER_LINE = False
 
 #: Fideon SPEC_09 amendment item 5: at most this many synthetic twins of one
-#: seed, per render mode, train.
+#: seed, per render mode, train. A seed is one real document; a family of several
+#: may keep this many for each (:func:`cap_twins`).
 MAX_TWINS_PER_SEED = 20
 
 
@@ -660,26 +661,35 @@ def cap_twins(documents: list[Any], assignment: GroupSplitAssignment, *,
               cap: int = MAX_TWINS_PER_SEED, seed: int = 42) -> list[Any]:
     """``documents`` with at most ``cap`` synthetic twins per seed and render mode in train.
 
-    A seed is a document's family. The twins kept are chosen by a seeded hash
+    A seed is the real document its twins were made from. A twin records that
+    document's family, not which one of it, so the limit is the family's: ``cap``
+    times its real documents (times one, when it has none), as :func:`cap_eval_twins`
+    counts. Until 2026-12-16 it was ``cap`` whatever the family held: a family is
+    one insured's policies, and cycle 3's lost 584 twins though no policy has more
+    than 10. The twins kept are chosen by a seeded hash
     of their ids, so the same corpus always keeps the same ones. Real documents
     and validation and test are never dropped. What was dropped is recorded on
     ``assignment`` and so in the corpus manifest.
     """
     counts: dict[tuple[str, str], list[Any]] = defaultdict(list)
+    reals: dict[str, int] = defaultdict(int)
     for document in documents:
-        if document.synthetic and assignment.assignment.get(document.family) == "train":
+        if not document.synthetic:
+            reals[document.family] += 1
+        elif assignment.assignment.get(document.family) == "train":
             counts[(document.family, getattr(document, "render_mode", None) or "default")].append(document)
     dropped: set[str] = set()
     assignment.twin_cap = cap
     for (family, _mode), twins in counts.items():
-        if len(twins) <= cap:
+        keep = cap * max(1, reals.get(family, 0))
+        if len(twins) <= keep:
             continue
         ordered = sorted(twins, key=lambda d: (_stable_hash(d.source_id, seed, "twin-cap"), d.source_id))
-        for document in ordered[cap:]:
+        for document in ordered[keep:]:
             dropped.add(document.source_id)
             assignment.twins_dropped[family] = assignment.twins_dropped.get(family, 0) + 1
     if dropped:
-        log.info("twin cap: %d twin(s) above %d per seed and render mode left out of train",
+        log.info("twin cap: %d twin(s) above %d per real document and render mode left out of train",
                  len(dropped), cap)
     return [d for d in documents if d.source_id not in dropped]
 

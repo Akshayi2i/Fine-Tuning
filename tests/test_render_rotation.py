@@ -10,13 +10,19 @@ import pytest
 
 from artifact_registry import paths
 from artifact_registry.blob_client import BlobClient, InMemoryBackend
-from training import corpus_view
+from training import corpus_view, data_mix
 from training.corpus_view import line_repeats, materialize, plan_render_rotation
 
 
 @pytest.fixture
 def client() -> BlobClient:
     return BlobClient(backend=InMemoryBackend(), container="main", raw_container="raw")
+
+
+@pytest.fixture(autouse=True)
+def every_twin_every_epoch(monkeypatch):
+    """Render rotation alone, whatever data_mix the config ships."""
+    monkeypatch.setattr(data_mix, "mix_settings", lambda: data_mix.MixSettings())
 
 
 def _seed_rows(line: str, seed: str, twins: int, *, scan_only: tuple[int, ...] = ()) -> list[dict]:

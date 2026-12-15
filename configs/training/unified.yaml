@@ -458,10 +458,15 @@ render_rotation: true
 #       rotation still picks the render), the next k the next epoch, seeded, so
 #       a seed's twins are all seen within ceil(twins / k) epochs. Real
 #       documents train every epoch. Recorded on the run manifest
-#       (data_stats.data_mix.twin_rotation). 5 since 2026-12-15 (user decision,
-#       lean plan): a seed is a template here - the copies of every real policy
-#       of one layout, of whatever line, up to 20 after the corpus's cap. They are
-#       dealt from the template's lines in turn, the smallest first.
+#       (data_stats.data_mix.twin_rotation). A seed is a
+#       family: one insured's real policies, of whatever line and layout, so a
+#       policy of a large family gets few. 5 on 2026-12-15, null since 2026-12-16.
+#   twins_every_n_epochs  null: off. A number n: each twin trains in one epoch of
+#       every n, each policy's own twins spread evenly over them, so a run of n
+#       epochs trains every twin once and a policy with more twins gets more. 3
+#       since 2026-12-16 (user decision): cycle 3's 2,443 twins once over the
+#       three epochs. Set it to num_train_epochs: a run of fewer epochs leaves
+#       twins out. Not with the key above. Recorded in the same place.
 #   blank_rows_every_n_epochs  null: a row trains in every epoch. A number n: a
 #       row whose answer states nothing (its pages hold none of its group's
 #       fields) trains in one epoch of every n, dealt so each epoch holds an even
@@ -472,7 +477,8 @@ render_rotation: true
 data_mix:
   synthetic_fraction: null
   scanned_share: null
-  twins_per_seed_per_epoch: 5
+  twins_per_seed_per_epoch: null
+  twins_every_n_epochs: 3
   blank_rows_every_n_epochs: 3
 
 # Hard examples (training.corpus_view.hard_fields): repeat the train windows

@@ -3,6 +3,9 @@
 - **Date:** 2026-12-15
 - **Decided by:** the user
 - **Replaces:** [Copies every epoch](2026-11-14-copies-every-epoch.md)
+- **Changed since:** the first row below was replaced on 2026-12-16 by
+  [Every practice copy once](2026-12-16-every-copy-once.md). What this note calls a template is a family: one insured's
+  policies, of any layout.
 - **Where it is written:** `configs/training/unified.yaml` (`data_mix`, `evaluation`), `configs/schema_sections.yaml` (`common_model`)
 
 ## The decision

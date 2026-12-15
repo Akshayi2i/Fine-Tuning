@@ -22,7 +22,8 @@ ones in every epoch (:mod:`training.data_mix`, Fideon SPEC_09 amendment items 6
 and 7). Every real document trains. With ``data_mix.twins_per_seed_per_epoch``
 set, each epoch trains that many twins of every seed instead, the next ones the
 next epoch (:func:`training.data_mix.plan_twin_rotation`); null trains every
-twin in every epoch. With ``data_mix.blank_rows_every_n_epochs`` set, a row whose
+twin in every epoch. With ``data_mix.twins_every_n_epochs`` set, each twin trains in
+one epoch of every that many (:func:`training.data_mix.plan_twins_once`). With ``data_mix.blank_rows_every_n_epochs`` set, a row whose
 answer states nothing trains in one epoch of every that many
 (:func:`training.data_mix.rest_blank_rows`).
 
@@ -96,7 +97,7 @@ class CorpusView:
     #: Render rotation as applied: on or off, and per line its documents, the
     #: documents of one epoch and the twins rotated (empty when off).
     render_rotation: dict = field(default_factory=dict)
-    #: Twin rotation as applied (data_mix.twins_per_seed_per_epoch; empty when off).
+    #: Twin rotation as applied (data_mix.twins_per_seed_per_epoch or twins_every_n_epochs; empty when off).
     twin_rotation: dict = field(default_factory=dict)
     #: Blank rows as rotated (data_mix.blank_rows_every_n_epochs; empty when off).
     blank_rows: dict = field(default_factory=dict)
@@ -802,7 +803,13 @@ def materialize(
     a section is weak through many mildly-wrong fields rather than one standout.
     """
     from common.config import training_config
-    from training.data_mix import mix_settings, plan_twin_rotation, rest_blank_rows, select_documents
+    from training.data_mix import (
+        mix_settings,
+        plan_twin_rotation,
+        plan_twins_once,
+        rest_blank_rows,
+        select_documents,
+    )
 
     view = CorpusView()
     files: dict[int, list[tuple[str, dict]]] = {}
@@ -871,13 +878,16 @@ def materialize(
                      plan.record["new_documents"], plan.record["old_documents"], share,
                      {line: (r["new"], r["old"], r["old_per_epoch"]) for line, r in plan.record["lines"].items()})
 
-    if settings.twins_per_seed_per_epoch:
-        twins = plan_twin_rotation(kept_rows, settings.twins_per_seed_per_epoch, seed=seed,
-                                   epochs=EPOCH_FILES, line_of=_line_of)
+    if settings.twins_per_seed_per_epoch or settings.twins_every_n_epochs:
+        twins = (plan_twins_once(kept_rows, settings.twins_every_n_epochs, seed=seed,
+                                 epochs=EPOCH_FILES, line_of=_line_of) if settings.twins_every_n_epochs else
+                 plan_twin_rotation(kept_rows, settings.twins_per_seed_per_epoch, seed=seed,
+                                    epochs=EPOCH_FILES, line_of=_line_of))
         view.twin_rotation = twins.as_dict()
         for epoch, ids in twins.rested.items():
             rested[epoch] |= ids
-        log.info("twin rotation: %d twin(s) of every seed per epoch: %s", twins.per_seed,
+        log.info("twin rotation: %s: %s", f"each twin in 1 epoch of {twins.every}" if twins.every
+                 else f"{twins.per_seed} twin(s) of every seed per epoch",
                  {line: (r["twins"], r["twins_by_epoch"]) for line, r in twins.lines.items()})
 
     rotation: RenderRotation | None = None

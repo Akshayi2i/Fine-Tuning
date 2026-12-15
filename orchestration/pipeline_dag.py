@@ -1361,7 +1361,7 @@ def plan_corpus(ctx: StageContext) -> CorpusPlan:
     # One modality draw per train document per epoch (arch v2.1 §6.1). This is
     # the only sampling step: v1's down-sampler discarded rows to fix a 33/33/33
     # expansion, and running it over epoch rows would drop documents from epochs.
-    # At most MAX_TWINS_PER_SEED twins of one seed per render mode train
+    # At most MAX_TWINS_PER_SEED twins of one real document per render mode train
     # (Fideon SPEC_09 amendment item 5). Before modes are drawn, so a dropped
     # twin draws nothing and the mix check measures what trains.
     from data_pipeline.dataset_builder.split_groups import cap_eval_twins, cap_twins

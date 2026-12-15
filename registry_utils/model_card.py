@@ -90,7 +90,10 @@ def _mix(stats: Any) -> list[str]:
     rested = mix.get("rested_documents") or 0
     out += ["", f"Train documents the shares left out: {rested}. Every real document trains.", ""]
     twins = mix.get("twin_rotation") or {}
-    out += [f"Twins of a seed trained per epoch: {twins['twins_per_seed_per_epoch']}, the next ones the next epoch."
+    out += [f"Twins: each trains in 1 epoch of {twins['twins_every_n_epochs']}; twins per epoch file, by line: "
+            f"{ {line: r.get('twins_by_epoch') for line, r in sorted((twins.get('lines') or {}).items())} }."
+            if twins.get("twins_every_n_epochs") else
+            f"Twins of a seed trained per epoch: {twins['twins_per_seed_per_epoch']}, the next ones the next epoch."
             if twins.get("enabled") else "Twins of a seed trained per epoch: every one.", ""]
     blanks = mix.get("blank_rows") or {}
     out += [f"Rows whose answer states nothing: each trains in 1 epoch of {blanks['every_n_epochs']}; rows resting "
@@ -148,7 +151,7 @@ def _hold_out(stats: Any) -> list[str]:
             + ("; ".join(f"{k}: {', '.join(v)}" for k, v in sorted(unnamed.items())) or "none") + ".",
             f"Families moved into test by the hold-out: "
             f"{sum((policy.get('moved_to_test') or {}).values())}.",
-            f"Twin cap per seed and render mode: {_value(policy.get('twin_cap'))}; twins it left out "
+            f"Twin cap per real document and render mode: {_value(policy.get('twin_cap'))}; twins it left out "
             f"of train: {policy.get('twins_dropped') or 0}.",
             f"Test twins kept per real document: {_value(policy.get('test_twin_cap'))}; left out of test: "
             f"{policy.get('test_twins_dropped') or 0}.",

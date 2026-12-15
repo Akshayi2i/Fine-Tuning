@@ -288,6 +288,17 @@ def _doc(source_id, family, synthetic=True, mode=None):
     return SimpleNamespace(source_id=source_id, family=family, synthetic=synthetic, render_mode=mode)
 
 
+def test_a_family_of_several_real_policies_keeps_twenty_twins_for_each():
+    """A family is one insured's policies: cycle 3's largest holds 12 with 94 twins, none of more than 10."""
+    docs = ([_doc(f"real-{i}", "f", synthetic=False) for i in range(3)] + [_doc(f"t-{i}", "f") for i in range(64)]
+            + [_doc(f"alone-{i}", "none") for i in range(21)])
+    assignment = GroupSplitAssignment(assignment={"f": "train", "none": "train"})
+    kept = cap_twins(docs, assignment, seed=42)
+    assert sum(d.family == "f" and d.synthetic for d in kept) == 60 and sum(not d.synthetic for d in kept) == 3
+    assert assignment.twins_dropped == {"f": 4, "none": 1}                   # no real policy: as one
+    assert len(cap_twins(docs[:63], GroupSplitAssignment(assignment={"f": "train"}), seed=42)) == 63
+
+
 def test_at_most_twenty_twins_of_one_seed_train_per_render_mode():
     assignment = GroupSplitAssignment(assignment={"f": "train", "v": "val"})
     docs = ([_doc("f-orig", "f", synthetic=False)]

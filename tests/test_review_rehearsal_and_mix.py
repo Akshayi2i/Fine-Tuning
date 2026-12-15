@@ -22,7 +22,7 @@ from training.corpus_view import (
     plan_rehearsal,
     target_fields,
 )
-from training.data_mix import DataMixError, MixSettings, parse_settings, plan_twin_rotation
+from training.data_mix import DataMixError, MixSettings, parse_settings, plan_twin_rotation, plan_twins_once
 
 MODES = {1: "ocr_plus_image", 2: "image_only", 3: "noisy_ocr_image", 4: "image_only"}
 
@@ -111,9 +111,11 @@ def test_the_shipped_config_is_the_lean_plan_and_leaves_the_rest_off():
     assert corpus_view._balance_options() == {"count": "documents", "distinct_repeats": False}
     assert corpus_view._rehearsal_settings() == (None, False)
     assert corpus_view._hard_settings() is None
-    # The lean plan (user decision, 2026-12-15): 5 copies of a template an epoch, a blank answer once in three.
+    # User decisions: a blank answer once in three epochs (2026-12-15), and every twin once in three (2026-12-16).
     mix = data_mix.mix_settings()
-    assert (mix.twins_per_seed_per_epoch, mix.blank_rows_every_n_epochs) == (5, 3) and not mix.steers
+    assert (mix.twins_per_seed_per_epoch, mix.blank_rows_every_n_epochs) == (None, 3) and not mix.steers
+    # A run of fewer epochs than this would leave twins out.
+    assert mix.twins_every_n_epochs == cfg["optimization"]["num_train_epochs"] == 3
     assert continued_training_problem(cfg) is None
 
 
@@ -368,6 +370,71 @@ def test_the_view_rotates_twins_and_render_rotation_still_picks_the_render(clien
         assert "homeowners__a" in ids and len(ids) == 3                 # the seed + 2 twins, one render each
     assert view.twin_rotation["enabled"] and view.twin_rotation["twins_per_seed_per_epoch"] == 2
     assert view.mix_settings["twins_per_seed_per_epoch"] == 2
+
+
+def _insured(policies: dict[tuple[str, str], int], family: str = "f1") -> list[dict]:
+    """One insured's real policies, {(line, name): twins}, each policy's twins numbered from 1."""
+    rows = []
+    for (line, name), twins in policies.items():
+        rows.append(_row(f"{line}__hybrid__{name}", line, family=family))
+        rows += [_row(f"{line}__twin__{name}_twin_{t:03d}", line, family=family, synthetic=True, twin=t,
+                      render="native") for t in range(1, twins + 1)]
+    return rows
+
+
+POLICIES = {("gl", "north_country_1"): 10, ("gl", "north_country_10"): 4, ("gl", "acme_dec"): 1,
+            ("motorcycle", "reliable_3"): 10, ("personal_auto", "main_street"): 5}
+
+
+def test_every_twin_trains_once_and_each_policy_s_are_spread_over_the_epochs():
+    rows = _insured(POLICIES) + _insured({("gl", "other"): 8}, family="f2")
+    plan = plan_twins_once(rows, 3, seed=42, epochs=4, line_of=lambda r: r["lob"])
+    twins = {r["source_id"] for r in rows if r["synthetic"]}
+    trained = [twins - plan.rested[e] for e in (1, 2, 3)]
+    assert sorted(s for ids in trained for s in ids) == sorted(twins)                 # all, once each
+    assert plan.rested[4] == plan.rested[1]                                           # and round again
+    for (line, name), count in [*POLICIES.items(), (("gl", "other"), 8)]:
+        own = [sum(s.startswith(f"{line}__twin__{name}_twin_") for s in ids) for ids in trained]
+        assert sum(own) == count and max(own) - min(own) <= 1, (name, own)
+    assert max(map(len, trained)) - min(map(len, trained)) <= 1
+    assert not any(r["source_id"] in ids for r in rows if not r["synthetic"] for ids in plan.rested.values())
+    assert plan.lines["gl"]["seeds"] == 2 and plan.lines["gl"]["twins"] == 23
+    assert plan.lines["gl"]["twins_seen_by_epoch"][3] == 23 == sum(plan.lines["gl"]["twins_by_epoch"][e]
+                                                                  for e in (1, 2, 3))
+    assert plan_twins_once(rows[::-1], 3, seed=42, epochs=4, line_of=lambda r: r["lob"]).rested == plan.rested
+
+
+def test_the_view_trains_each_twin_in_one_epoch_with_one_of_its_renders(client, plain, monkeypatch):
+    monkeypatch.setattr(corpus_view, "_rotation_enabled", lambda: True)
+    monkeypatch.setattr(data_mix, "mix_settings", lambda: MixSettings(twins_every_n_epochs=3))
+    _write_corpus(client, _seed("homeowners", "a", 6, renders=("digital", "scanned")))
+    view = materialize("v1", client)
+    epochs = [[r["source_id"] for r in rows] for rows in _epoch_rows(client, view)][:3]
+    assert all("homeowners__a" in ids and len(ids) == 3 for ids in epochs)            # the policy + 2 twins
+    twins = [s.removesuffix("__scan") for ids in epochs for s in ids if "__twin_" in s]
+    assert len(twins) == len(set(twins)) == 6
+    assert view.twin_rotation["enabled"] and view.twin_rotation["twins_every_n_epochs"] == 3
+    assert view.mix_settings["twins_every_n_epochs"] == 3
+
+
+def test_twins_every_n_epochs_is_a_whole_number_or_null_and_not_set_with_the_other_rotation():
+    assert parse_settings({"twins_every_n_epochs": 3}).twins_every_n_epochs == 3
+    assert parse_settings({}).twins_every_n_epochs is None
+    for bad in (0, 1.5, True, "2"):
+        with pytest.raises(DataMixError, match="twins_every_n_epochs"):
+            parse_settings({"twins_every_n_epochs": bad})
+    with pytest.raises(DataMixError, match="two ways to rotate"):
+        parse_settings({"twins_every_n_epochs": 3, "twins_per_seed_per_epoch": 5})
+
+
+def test_the_model_card_says_each_twin_trains_once():
+    from types import SimpleNamespace
+
+    from registry_utils.model_card import _mix
+
+    card = "\n".join(_mix(SimpleNamespace(data_mix={"settings": {}, "lines": {}, "twin_rotation": {
+        "enabled": True, "twins_every_n_epochs": 3, "lines": {"gl": {"twins_by_epoch": {1: 2, 2: 2, 3: 1}}}}})))
+    assert "Twins: each trains in 1 epoch of 3" in card and "{'gl': {1: 2, 2: 2, 3: 1}}" in card
 
 
 # --------------------------------------------------------------------------

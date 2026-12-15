@@ -341,7 +341,7 @@ tokenizer re-measures every staged row before launch (IMPL-06).
   run manifest's `split_policy` carries `lines_below_carrier_minimum` too.
 
 **Twin cap** (`split_groups.cap_twins`, drawn and delivered splits alike): at most `MAX_TWINS_PER_SEED` (20)
-synthetic twins of one seed (family) per render mode train, chosen by a seeded hash, before modes are drawn;
+synthetic twins per render mode for each real document of their family train, chosen by a seeded hash, before modes are drawn;
 recorded as `twin_cap` and `twins_dropped`. Real documents, validation and test are never dropped.
 
 Example — 1,920 personal-lines policies: ≈1,523 train / 206 val / 191 test, each measured line near 80/10/10.
@@ -495,4 +495,4 @@ lines holding none out, lines below the carrier minimum, frozen set, families mo
 - Common-model lines: a stated value with no page is placed on every page whose clean text prints it (`policy_windows.with_placed_pages`); a value that cannot be placed costs its window, not the document. The audit warns `no_page_ref` and blocks a real gold only when the value is printed on no text page and not listed.
 - A window whose answer overruns its reservation is trained as serving's halves (`window_halves`, serving's `_halves`); rows carry `window_half`. The plan id is unchanged.
 - Under fast, validation documents are read in ocr_plus_image and image_only only. Rows carry `synthetic` and (val/test) `carrier_seen_in_train`. The manifest gains `target_stats` (rows, empty targets, values per row by line x group x mode) and `target_counts` (verification, placed pages, halves, windows dropped), and records `mineru_tier` and each gold's `gold_sha256`.
-- The corpus view (all off by default): `twins_per_seed_per_epoch` rotates twins per seed; `line_balance.count` counts families or real documents, and `distinct_repeats` fills repeats from the other epoch files; `hard_examples` repeats (at most `max_repeat`) the train windows holding the parent's or promoted run's worst fields (`validation_errors.json`). Page texts are read 16 at a time.
+- The corpus view (all off by default): `twins_per_seed_per_epoch` rotates twins per seed; `twins_every_n_epochs` (3 since 2026-12-16) trains each twin in one epoch of three; `line_balance.count` counts families or real documents, and `distinct_repeats` fills repeats from the other epoch files; `hard_examples` repeats (at most `max_repeat`) the train windows holding the parent's or promoted run's worst fields (`validation_errors.json`). Page texts are read 16 at a time.

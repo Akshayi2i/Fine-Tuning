@@ -275,7 +275,7 @@ def test_the_model_card_lists_every_configured_value(client, monkeypatch):
         assert f"| {line} | {entry['real']} | {entry['synthetic_kept']} of {entry['synthetic_available']} |" in card
     for mode, share in MODALITY_MIX.items():
         assert f"| {mode} | {share:g} |" in card
-    assert "Zenith Mutual" in card and "ocean_marine" in card and "Twin cap per seed and render mode: 20" in card
+    assert "Zenith Mutual" in card and "ocean_marine" in card and "Twin cap per real document and render mode: 20" in card
     assert f"| lora_rank | {manifest.training_config.lora_rank} |" in card
     assert f"| learning_rate | {manifest.training_config.learning_rate:g} |" in card
     assert "Not gated yet." in card
