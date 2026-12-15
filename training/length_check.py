@@ -75,6 +75,9 @@ class LengthReport:
     histogram: dict[int, int] = field(default_factory=dict)
     #: Section group -> {"rows": n, "tokens": supervised tokens}.
     supervised: dict[str, dict[str, int]] = field(default_factory=dict)
+    #: File (resolved path) -> every row's tokens, in row order: what
+    #: ``training.row_order`` shares between the GPUs. Not in the summary.
+    lengths: dict[str, list[int]] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -168,6 +171,7 @@ def measure(
             json.loads(line)
             for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()
         ]
+        row_lengths = report.lengths.setdefault(str(Path(path).resolve()), [])
         for start in range(0, len(rows), batch):
             chunk = rows[start:start + batch]
             texts = [
@@ -192,6 +196,7 @@ def measure(
                 total = text_tokens + visual + TOKENS_PER_MESSAGE * len(row["messages"])
                 report.rows += 1
                 report.longest = max(report.longest, total)
+                row_lengths.append(total)
                 if counts:
                     group = row_groups[start + index] if row_groups else "unknown"
                     tally = report.supervised.setdefault(group, {"rows": 0, "tokens": 0})

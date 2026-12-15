@@ -76,6 +76,15 @@ class StagedData:
     #: ``lineblk`` ...; else its task), in row order - what the length check
     #: totals supervised tokens by. Beside the file, like ``output_caps``.
     groups: dict[str, list[str]] = field(default_factory=dict)
+    #: Per staged file, the window each row reads (:func:`_window_key`), in row
+    #: order - what ``training.shared_pages`` reads together.
+    windows: dict[str, list[str]] = field(default_factory=dict)
+
+
+def _window_key(row: dict[str, Any]) -> str:
+    """The document, pages and reading mode of a row: the field groups asked over
+    one window have it in common, and no other row of an epoch does."""
+    return json.dumps([row.get("source_id"), row.get("modality_mode"), row.get("window_pages")])
 
 
 def to_swift_row(row: dict[str, Any], local_image: Callable[[str], str]) -> dict[str, Any]:
@@ -173,7 +182,7 @@ def stage_training_data(
 
     # Convert first. The local path of every image is known before it exists, so
     # the conversion — and every refusal in it — runs before any download.
-    converted: list[tuple[str, list[dict[str, Any]], list[int], list[str]]] = []
+    converted: list[tuple[str, list[dict[str, Any]], list[int], list[str], list[str]]] = []
     keys: set[str] = set()
 
     def local_image(key: str) -> str:
@@ -189,6 +198,7 @@ def stage_training_data(
         converted.append((
             name, [to_swift_row(row, local_image) for row in rows], [_output_cap(r) for r in rows],
             [str(r.get("sections") or r.get("task") or "unknown") for r in rows],
+            [_window_key(r) for r in rows],
         ))
 
     # Where each page is cached: by its content, shared by every cycle that reads
@@ -201,7 +211,7 @@ def stage_training_data(
     missing = sorted(key for key in keys if not local[key].exists())
     _download_to(client, [(key, local[key]) for key in missing], workers)
 
-    for name, rows, caps, groups in converted:
+    for name, rows, caps, groups, windows in converted:
         target = root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
@@ -211,6 +221,7 @@ def stage_training_data(
         staged.rows += len(rows)
         staged.output_caps[str(target.resolve())] = caps
         staged.groups[str(target.resolve())] = groups
+        staged.windows[str(target.resolve())] = windows
         if name.startswith("val/"):
             staged.val_path, staged.val_rows = str(target.resolve()), len(rows)
         else:

@@ -70,6 +70,8 @@ have no page: the delivery of the new training set and schema (2026-10-22) and c
 | 2026-12-10 | [New canonical fields from the prompt — only with zero accuracy loss](2026-12-10-new-fields-without-retrain.md) |
 | 2026-12-10 | [A manual command to retrain on exactly what is failing — no automatic trigger](2026-12-10-manual-retrain-weak-fields-command.md) |
 | 2026-12-15 | [Lean training plan for the next run](2026-12-15-lean-training-plan.md) |
+| 2026-12-15 | [Share each step's rows evenly between the GPUs](2026-12-15-share-rows-between-gpus.md) |
+| 2026-12-15 | [Read each window's pages once, for all its questions](2026-12-15-read-shared-pages-once.md) |
 
 ## Template
 

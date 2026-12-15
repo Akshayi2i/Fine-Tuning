@@ -117,6 +117,7 @@ packages = [
     "training", "inference_core", "evaluation", "calibration",
     "postprocessing", "serving", "testing", "orchestration", "pilot", "scripts",
     "data_pipeline.labeling.review_tool", "azure_service", "contracts", "adapters",
+    "training.swift_plugins",
 ]
 
 [tool.pytest.ini_options]

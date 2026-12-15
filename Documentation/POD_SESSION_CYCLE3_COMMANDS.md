@@ -113,6 +113,41 @@ The loop:
 
 - [ ] Record the settings you kept and the before/after median s/step.
 
+**On a 4‑GPU pod: share the work evenly between the GPUs.** A GPU with short pages waits for the one
+with long pages. `balance_rows_across_gpus` puts long and short rows together. It is off until this test
+has been run. Calculated gain on the cycle‑3 rows: about 10% less time per step (waiting 17% → 6%).
+
+1. With `balance_rows_across_gpus: false`, run the benchmark above and note the **mean** s/step.
+2. Set `balance_rows_across_gpus: true` under `batch:` in `configs/training/unified.yaml`, run it again.
+   `benchmark.json` → `gpu_balance` shows the waiting calculated with and without it.
+3. Keep `true` if the mean step time fell. Compare means, not medians: the gain is in the slow steps.
+   Set it **before** the full run starts; a run cannot be resumed with the other value.
+
+- [ ] Record both means and the value kept.
+
+**Read each window's pages once.** Today the model reads the same pages again for each question (decl,
+arrays, forms). `share_page_reading` reads them once and asks the questions after them, each hidden from the
+others. Questions, answers and corpus stay the same. Off until both checks below have been done.
+Calculated on the cycle‑3 rows: 66% of the tokens, so about 41–45 h on 1 GPU and 13–15 h on 4.
+
+1. Set `share_page_reading: true` under `batch:` and run the benchmark above.
+   Note `training_hours_estimated` and `seconds_per_question`, and the same two from the run without it.
+   **Do not compare s/step:** a step holds a different number of questions.
+2. Check on this GPU that every question gives the same result both ways (one GPU, six windows):
+
+```bash
+/workspace/venv/bin/python scripts/check_shared_pages.py \
+  --data <staging>/benchmarks/policy/<vN>/data/train
+# must end with PASS; FAIL = set share_page_reading back to false
+```
+
+3. Keep `true` only if the check says PASS **and** `training_hours_estimated` fell. Look at the peak memory
+   too: the longest sequences are as long as before, but more of them are long.
+4. The pages are read faster, so the loader may become the slow part: try `dataloader_num_workers: 8` once.
+   Set everything **before** the full run starts; a run cannot be resumed with another value.
+
+- [ ] Record the check's numbers, both hour estimates and the values kept.
+
 ---
 
 ## 4. Verify the built work on the pod (code‑complete, never run on hardware)

@@ -173,6 +173,27 @@ batch:
   vit_gradient_checkpointing: false
   dataloader_num_workers: 4
   per_device_eval_batch_size: null
+  # Share each step's rows evenly between the GPUs (training/row_order.py): the
+  # rows of a step stay the ones a random shuffle put there, and long ones are
+  # put with short ones, so no GPU waits long for another. On the cycle-3 lean
+  # plan's rows, 4 GPUs: steps 17% longer than evenly shared ones without it, 6%
+  # with it, so about 10% less training time (2026-12-15, calculated from the
+  # rows' lengths; not measured on a pod). Nothing to gain on one GPU. Off until
+  # --benchmark-steps has shown it on the 4-GPU pod. It is in the run fingerprint:
+  # a run cannot resume with the other value, its steps would hold other rows.
+  balance_rows_across_gpus: false
+  # Read each window's pages once and all its questions (decl, arrays, forms) after
+  # them, each hidden from the others, instead of the pages again for every question
+  # (training/shared_pages.py, training/swift_plugins/fideon_shared_pages.py). The
+  # prompts, the answers and the corpus stay as they are, so serving does too. Off
+  # until the GPU check has passed (scripts/check_shared_pages.py) and the benchmark
+  # shows the time. In the run fingerprint, like the line above.
+  share_page_reading: false
+  # With share_page_reading, windows per optimizer step, over all GPUs, in place of
+  # effective_batch_size: 4 windows are 8.0 questions on average on cycle 3's lean
+  # plan (a damaged-text question counts as a window of its own: its pages differ
+  # from its neighbours', so it is read alone), as many as a step has without it.
+  windows_per_step: 4
 
 memory:
   # Logits for the assistant positions only, instead of a 151k-vocabulary

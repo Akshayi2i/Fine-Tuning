@@ -288,6 +288,28 @@ def test_the_benchmark_runs_n_steps_saves_nothing_and_writes_benchmark_json(clie
     assert not Path(paths.scoped_staging_adapter_dir("policy", "v9")).exists()
 
 
+def test_the_benchmark_times_the_rows_shared_between_the_gpus(client, monkeypatch, tmp_path):
+    from tests.test_row_order import in_turn
+    from tests.test_stage_data import _seed
+    from training import row_order
+
+    _seed(client)
+    _with_config(monkeypatch, batch={"balance_rows_across_gpus": True})
+    monkeypatch.setattr(row_order, "swift_dealing", in_turn)
+    launched = _as_if_on_the_pod(monkeypatch, tmp_path)
+    staged = {}
+    real = T._arrange_rows
+    monkeypatch.setattr(T, "_arrange_rows", lambda swift, data, *a: staged.update(files=data.epoch_files) or real(swift, data, *a))
+    result = T.benchmark(corpus_version="v1", out_version="v9", client=client, steps=4)
+
+    (config,) = launched
+    (ordered,) = config.args["dataset"]
+    assert config.args["train_dataloader_shuffle"] is False and config.args["dataset_shuffle"] is False
+    rows = [line for f in staged["files"] for line in Path(f).read_bytes().split(b"\n") if line]
+    assert rows and sorted(Path(ordered).read_bytes().split(b"\n")[:-1]) == sorted(r.rstrip(b"\r") for r in rows)
+    assert result["gpu_balance"]["rows"] == len(rows)
+
+
 def test_a_dry_run_benchmark_only_shows_the_command(client, monkeypatch, tmp_path):
     from tests.test_stage_data import _seed
 

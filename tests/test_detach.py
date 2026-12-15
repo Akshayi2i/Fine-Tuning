@@ -147,6 +147,8 @@ QUICK = {
     "scripts/count_empty_rows.py",
     # Reads one stored eval report and prints a per-line sample-size table: seconds, no model, no GPU.
     "scripts/eval_set_power.py",
+    # Reads six staged windows through the base model, beside a person waiting for PASS: minutes, saves nothing.
+    "scripts/check_shared_pages.py",
     # Reads one stored eval report and the frozen set's template ids and prints a per-template accuracy
     # table: seconds, no model, no GPU.
     "scripts/accuracy_by_template.py",

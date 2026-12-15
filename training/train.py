@@ -146,6 +146,54 @@ def throughput_args(batch: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def balances_rows(batch: dict[str, Any]) -> bool:
+    """``batch.balance_rows_across_gpus``: whether the run reads its rows in
+    :mod:`training.row_order`'s order. Absent or null = off."""
+    value = batch.get("balance_rows_across_gpus")
+    if value is not None and not isinstance(value, bool):
+        raise TrainingError(f"batch.balance_rows_across_gpus is {value!r}; it must be true or false")
+    return bool(value)
+
+
+def shares_pages(cfg: dict[str, Any]) -> bool:
+    """``batch.share_page_reading``: whether a window's questions are read as one
+    sequence, its pages once (:mod:`training.shared_pages`). Absent or null = off.
+
+    Refused, before anything is staged, with settings it cannot run with.
+    """
+    batch, memory = cfg["batch"], cfg.get("memory", {})
+    value = batch.get("share_page_reading")
+    if value is not None and not isinstance(value, bool):
+        raise TrainingError(f"batch.share_page_reading is {value!r}; it must be true or false")
+    if not value:
+        return False
+    needs = {
+        "batch.per_device_train_batch_size: 1": int(batch["per_device_train_batch_size"]) == 1,
+        "memory.padding_free: true": bool(memory.get("padding_free", True)),
+        "memory.length_grouped_sampling: false": not memory.get("length_grouped_sampling"),
+        "distributed.sequence_parallel_size: 1":
+            int((cfg.get("distributed") or {}).get("sequence_parallel_size") or 1) == 1,
+        "flash_attention_2 in configs/base_model.yaml":
+            base_model_config()["attention"]["attn_implementation"] == "flash_attention_2",
+    }
+    missing = [name for name, met in needs.items() if not met]
+    if missing:
+        raise TrainingError(f"batch.share_page_reading needs {', '.join(missing)}")
+    windows = batch.get("windows_per_step")
+    if not isinstance(windows, int) or isinstance(windows, bool) or windows < 1:
+        raise TrainingError(f"batch.windows_per_step is {windows!r}; with share_page_reading it must be a whole "
+                            "number >= 1 (an optimizer step then holds that many windows)")
+    return True
+
+
+def _window_accumulation(batch: dict[str, Any], gpus: int) -> int:
+    """Windows each GPU reads per optimizer step, refused when they do not split evenly."""
+    windows = int(batch["windows_per_step"])
+    if windows % gpus:
+        raise TrainingError(f"batch.windows_per_step is {windows}, which {gpus} GPU(s) cannot share evenly")
+    return windows // gpus
+
+
 def _eval_interval(
     train_rows: int | None, *, configured: int, effective_batch: int, evaluations: int | None = None,
 ) -> int:
@@ -679,6 +727,9 @@ def build_training_config(
     max_length = corpus_max_length()
     gpus = training_gpus(cfg.get("distributed", {}))
     accumulation = _accumulation_steps(batch, gpus)
+    balances_rows(batch)          # a wrong value is refused here, before anything is staged
+    if shares_pages(cfg):
+        _window_accumulation(batch, gpus)
     interval = _eval_interval(
         train_rows,
         configured=int(evaluation["eval_steps"]),
@@ -1298,6 +1349,7 @@ def train(
         if resumed is not None:
             assert_resumable(staging, fingerprint)
 
+    steps_of = (train_rows, int(recorded.effective_batch_size))        # the run's items, and items per step
     if not dry_run:
         # ms-swift reads LOCAL files in ITS row format. The view is Blob keys in
         # the corpus's own shape — handed over as-is, the trainer finds nothing,
@@ -1323,9 +1375,18 @@ def train(
         swift.args["val_dataset"] = [staged.val_path]
         lengths = _assert_rows_fit(swift, [*staged.epoch_files, staged.val_path], staged.output_caps,
                                    groups=staged.groups, stats_files=staged.epoch_files)
-        # The rows' lengths and the answer tokens per section group, on the manifest.
-        data_stats = data_stats.model_copy(update={"token_stats": lengths.summary()})
         _assert_masking(staged.epoch_files, swift)
+        run_cfg = training_config(ADAPTER.training_config)
+        arranged = _arrange_rows(swift, staged, lengths, run_cfg) or {}
+        shared = arranged.get("shared_pages")
+        if shared:
+            # A step is now so many windows: what the run saves on, resumes by and records.
+            steps_of = (shared["windows"], shared["windows_per_step"])
+            _window_cadence(swift, shared, run_cfg["evaluation"])
+            recorded.gradient_accumulation_steps = swift.args["gradient_accumulation_steps"]
+            recorded.effective_batch_size = shared["windows_per_step"]
+        # The rows' lengths and the answer tokens per section group, on the manifest.
+        data_stats = data_stats.model_copy(update={"token_stats": {**lengths.summary(), **arranged}})
 
     # Only the epochs this run uses. Four files are always materialized because
     # the §11a sweep tests up to four passes (§6.1), and a sweep that regenerates
@@ -1372,7 +1433,7 @@ def train(
                          "otherwise): %s", changed)
             swift.args.update(cadence)
         # ...and still never rotating away the two-thirds checkpoint.
-        _keep_two_thirds(swift.args, planned_steps(train_rows, int(recorded.effective_batch_size)))
+        _keep_two_thirds(swift.args, planned_steps(*steps_of))
         log.info("resuming the unfinished run from %s", resumed)
 
 
@@ -1483,6 +1544,82 @@ def _assert_rows_fit(
             "reach them."
         )
     return report
+
+
+def _arrange_rows(swift: SwiftConfig, staged: Any, lengths: Any, cfg: dict[str, Any]) -> dict[str, Any] | None:
+    """Point the run at one file holding its rows in our own shuffled order, when
+    the config shares each step's work between the GPUs (``batch.
+    balance_rows_across_gpus``, :mod:`training.row_order`), reads each window's pages
+    once (``batch.share_page_reading``, :mod:`training.shared_pages`), or both.
+
+    Returns what that comes to by the rows' lengths; None, nothing changed, with
+    both off. Applied on one GPU too: the rows of each step are then the same on any
+    number of GPUs, so a run can resume on another.
+    """
+    import json
+
+    from training import row_order, shared_pages
+
+    balance, share = balances_rows(cfg["batch"]), shares_pages(cfg)
+    if not (balance or share):
+        return None
+    if int(swift.args.get("sequence_parallel_size") or 1) > 1:
+        raise TrainingError("batch.balance_rows_across_gpus shares rows between GPUs that each read their "
+                            "own; with distributed.sequence_parallel_size over 1 they read one row together. "
+                            "Turn one of them off.")
+    files, gpus, seed = staged.epoch_files, max(1, int(swift.env.get("NPROC_PER_NODE") or 1)), int(cfg["seed"])
+    per_device = int(swift.args["per_device_train_batch_size"])
+    if share:
+        swift.args["gradient_accumulation_steps"] = _window_accumulation(cfg["batch"], gpus)
+    sizes = {"rows_per_step": per_device * int(swift.args["gradient_accumulation_steps"]) * gpus, "gpus": gpus}
+    tokens = [n for path in files for n in lengths.lengths[str(Path(path).resolve())]]
+    target = Path(files[0]).with_name("run_order.jsonl")
+    report: dict[str, Any] = {}
+    try:
+        row_order.assert_dealing(per_device=per_device, **sizes)
+        if share:
+            windows = shared_pages.group_windows(
+                files, staged.windows, lengths.lengths, max_length=int(swift.args["max_length"]),
+                count_tokens=_token_counter())
+            # What the trainer reads, shuffles and deals is a window: one item of one or more rows.
+            apart, tokens = sum(tokens), [w.tokens for w in windows]
+            order = row_order.run_order(tokens, seed=seed, **sizes)
+            rows, counts = shared_pages.row_sequence(windows, order)
+            report["shared_pages"] = {
+                "windows": len(windows), "questions": len(rows), "windows_per_step": sizes["rows_per_step"],
+                "questions_per_step": round(len(rows) / len(windows) * sizes["rows_per_step"], 2),
+                "questions_per_window": {str(n): counts.count(n) for n in sorted(set(counts))},
+                "longest_window_tokens": max(tokens), "mean_window_tokens": round(sum(tokens) / len(tokens)),
+                "tokens_share_of_reading_apart": round(sum(tokens) / apart, 4)}
+            sidecar = target.with_name("run_windows.json")
+            sidecar.write_text(json.dumps(counts), encoding="utf-8")
+            swift.env[shared_pages.WINDOWS_ENV] = str(sidecar.resolve())
+            swift.args["external_plugins"] = [str(shared_pages.PLUGIN)]
+            log.info("pages read once per window: %d questions in %d windows, %.1f%% of the tokens of reading "
+                     "them apart", len(rows), len(windows), 100 * sum(tokens) / apart)
+        else:
+            rows = order = row_order.run_order(tokens, seed=seed, **sizes)
+        ordered = row_order.write_ordered(files, rows, target)
+    except (row_order.RowOrderError, ValueError) as exc:
+        raise TrainingError(f"the run's rows cannot be arranged: {exc}") from exc
+    report["gpu_balance"] = row_order.balance_report(tokens, order, seed=seed, **sizes)
+    # One file already shuffled, for the whole run: neither of ms-swift's own shuffles.
+    swift.args.update({"dataset": [str(ordered.resolve())], "dataset_shuffle": False,
+                       "train_dataloader_shuffle": False})
+    log.info("work shared between %d GPU(s): steps are %.1f%% longer than evenly shared ones, %.1f%% if dealt at "
+             "random (by the tokens)", gpus, 100 * (report["gpu_balance"]["waiting_balanced"] - 1),
+             100 * (report["gpu_balance"]["waiting_unbalanced"] - 1))
+    return report
+
+
+def _window_cadence(swift: SwiftConfig, shared: dict[str, Any], evaluation: dict[str, Any]) -> None:
+    """Evaluate and save on the steps of a run over windows, not over rows: it takes fewer."""
+    windows, per_step = int(shared["windows"]), int(shared["windows_per_step"])
+    interval = _eval_interval(windows, configured=int(evaluation["eval_steps"]),
+                              evaluations=int(evaluation.get("evaluations_per_run") or 0) or None,
+                              effective_batch=per_step)
+    swift.args.update(_checkpoint_cadence(interval, evaluation, gpus=int(swift.env.get("NPROC_PER_NODE") or 1)))
+    _keep_two_thirds(swift.args, planned_steps(windows, per_step))
 
 
 #: Statuses a run can be overwritten from: one that never finished.
@@ -1953,6 +2090,29 @@ def _gpu_memory_gib() -> float | None:
     return None
 
 
+def run_time_estimate(result: dict[str, Any], arranged: dict[str, Any], *, questions: int) -> dict[str, Any]:
+    """What a benchmark says of the whole run, comparable between reading the
+    questions apart and together: a step holds another number of questions in each.
+
+    From the MEAN step: the long steps are part of the run. Training steps only -
+    no evaluation, saving or start-up.
+    """
+    shared = arranged.get("shared_pages")
+    per_step = shared["questions_per_step"] if shared else result["rows_per_step"]
+    out: dict[str, Any] = {"questions_per_step": per_step}
+    if shared:
+        median = result["step_seconds"]["median"]
+        tokens = shared["mean_window_tokens"] * shared["windows_per_step"]
+        out.update(tokens_per_step_estimated=tokens,
+                   tokens_per_second_estimated=round(tokens / median, 1) if median else None)
+    mean = result["step_seconds"]["mean"]
+    items = (shared["windows"], shared["windows_per_step"]) if shared else (questions, result["rows_per_step"])
+    steps = planned_steps(*items)
+    out.update(seconds_per_question=round(mean / per_step, 3) if mean else None, run_steps=steps,
+               training_hours_estimated=round(mean * steps / 3600, 2) if mean and steps else None)
+    return out
+
+
 def benchmark_result(
     swift: SwiftConfig, timings: dict[str, Any], lengths: Any, *, batch: dict[str, Any],
     steps: int, wall_seconds: float | None = None, gpu_memory_gib: float | None = None,
@@ -2064,6 +2224,7 @@ def benchmark(
     swift.args["dataset"] = staged.epoch_files
     lengths = _assert_rows_fit(swift, staged.epoch_files, staged.output_caps, groups=staged.groups)
     _assert_masking(staged.epoch_files, swift)
+    arranged = _arrange_rows(swift, staged, lengths, cfg) or {}
 
     started = time.monotonic()
     launch(swift)
@@ -2074,8 +2235,8 @@ def benchmark(
         log.warning("ms-swift wrote no logging.jsonl under %s: no step times to read", root / "run")
     result = benchmark_result(swift, timings, lengths, batch=dict(cfg["batch"]), steps=steps,
                               wall_seconds=wall, gpu_memory_gib=_gpu_memory_gib())
-    result.update({"corpus_version": corpus_version, "out_version": out_version,
-                   "log": str(logs[-1]) if logs else None})
+    result.update({"corpus_version": corpus_version, "out_version": out_version, **arranged,
+                   **run_time_estimate(result, arranged, questions=lengths.counted_rows), "log": str(logs[-1]) if logs else None})
     root.mkdir(parents=True, exist_ok=True)
     (root / BENCHMARK_FILE).write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
     seconds = result["step_seconds"]
