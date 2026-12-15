@@ -314,7 +314,9 @@ def test_the_policy_run_records_its_own_counts_not_the_corpus(client, tmp_path, 
     """The corpus holds Loss Runs as well; the run trains the policy rows only,
     and its manifest counts what it trains, not every row the corpus holds."""
     from common.config import training_config
+    from training import data_mix
 
+    monkeypatch.setattr(data_mix, "mix_settings", lambda: data_mix.MixSettings())   # no blank row rests
     built = _seed(client)
     client.write_text(paths.corpus_eval_split("v1", "test"), write_jsonl(built.rows_by_split["test"]))
     manifest, _ = _train(client, monkeypatch, tmp_path, dry_run=True)

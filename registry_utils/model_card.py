@@ -89,6 +89,13 @@ def _mix(stats: Any) -> list[str]:
             f"scanned_share {_value(configured[line].get('scanned_share'))})" for line in unused)]
     rested = mix.get("rested_documents") or 0
     out += ["", f"Train documents the shares left out: {rested}. Every real document trains.", ""]
+    twins = mix.get("twin_rotation") or {}
+    out += [f"Twins of a seed trained per epoch: {twins['twins_per_seed_per_epoch']}, the next ones the next epoch."
+            if twins.get("enabled") else "Twins of a seed trained per epoch: every one.", ""]
+    blanks = mix.get("blank_rows") or {}
+    out += [f"Rows whose answer states nothing: each trains in 1 epoch of {blanks['every_n_epochs']}; rows resting "
+            f"per epoch file: {blanks.get('rested_by_epoch')}."
+            if blanks.get("enabled") else "Rows whose answer states nothing: trained in every epoch.", ""]
     rotation = mix.get("render_rotation") or {}
     if not rotation.get("enabled"):
         return out + ["Render rotation: off - both renders of a twin train in every epoch.", ""]
@@ -144,7 +151,9 @@ def _hold_out(stats: Any) -> list[str]:
             f"Twin cap per seed and render mode: {_value(policy.get('twin_cap'))}; twins it left out "
             f"of train: {policy.get('twins_dropped') or 0}.",
             f"Test twins kept per real document: {_value(policy.get('test_twin_cap'))}; left out of test: "
-            f"{policy.get('test_twins_dropped') or 0}.", ""]
+            f"{policy.get('test_twins_dropped') or 0}.",
+            f"Validation twins kept per real document: {_value(policy.get('val_twin_cap'))}; left out of "
+            f"validation: {policy.get('val_twins_dropped') or 0}.", ""]
     return out
 
 

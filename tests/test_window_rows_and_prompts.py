@@ -70,7 +70,7 @@ def _prompt(group, lob="homeowners"):
 
 @pytest.mark.format_profile("standard")
 def test_a_window_with_no_required_keys_reads_as_a_sentence():
-    for group in ("arrays", "lineblk"):
+    for group in ("arrays", "forms"):
         text = _prompt(group)
         assert "Emit  always" not in text and "Emit a key only when the document states something" in text
     assert "Emit `document`, `carrier`, `named_insured` and `policy` always" in _prompt("decl")
@@ -81,7 +81,7 @@ def test_the_window_that_decides_extra_fields_is_told_what_other_windows_read():
     arrays = _prompt("arrays")
     assert ("read by other requests and are not shown here: `document`, `carrier`, `producer`, "
             "`named_insured`, `policy`, `lob_parts`, `premium`, `billing`, `forms_and_endorsements`, "
-            "`countersignature` and `participating_insurers`") in arrays   # homeowners 1.4.0: its own lineblk
+            "`countersignature` and `participating_insurers`") in arrays   # homeowners 1.4.0: its own blocks
     # Only where the additional fields are decided; and never in a whole-schema prompt.
     assert "read by other requests" not in _prompt("decl")
     assert "read by other requests" not in _prompt(None)

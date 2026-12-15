@@ -1,5 +1,7 @@
 # Copies every epoch
 
+**Replaced on 2026-12-15 by the [lean training plan](2026-12-15-lean-training-plan.md).**
+
 - **Date:** 2026-11-14
 - **Decided by:** the user (recorded in architecture v2.9 §0e)
 - **Where it is written:** Documentation/Architecture/finetuning-architecture-v2.9.docx §0e and the sections it names

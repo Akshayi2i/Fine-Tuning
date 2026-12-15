@@ -45,9 +45,9 @@ python -m scripts.split_leaks --input <cycle3-data-dir>
 it to the pod. Copy it to the pod, or regenerate it on the pod with the `--write` command above and
 re‑confirm it matches the approved moves. `prepare_bundles` reads it from `data/split_overrides.csv`.
 
-**Step C — 🛑 DECIDE the two yardstick settings (change the frozen set, so decide once, here):**
-- copies per real policy in the test set: **2 or 10** (#8);
-- `golden_noisy_share` / `run_to_run_share` (#9).
+**Step C — the yardstick settings, decided 2026-12-15** (`Documentation/decisions/2026-12-15-lean-training-plan.md`):
+- copies per real policy in the test and validation sets: **0**, real policies alone (#8);
+- `golden_noisy_share` **0.25**, `run_to_run_share` 1.0 (#9).
 
 **Step D — build the corpus (applies the overrides) then re‑freeze (pod; needs PyMuPDF; 🛑 confirm with
 Claude before freezing — it sets the permanent yardstick):**

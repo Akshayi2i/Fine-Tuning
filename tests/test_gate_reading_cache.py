@@ -31,6 +31,7 @@ def _stop_after(monkeypatch, calls, count):
     monkeypatch.setattr(pipeline, "extract", extract)
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_second_run_reads_nothing_and_scores_the_same(monkeypatch, tmp_path):
     calls: list = []
     _fake_extract(monkeypatch, calls)
@@ -45,6 +46,7 @@ def test_a_second_run_reads_nothing_and_scores_the_same(monkeypatch, tmp_path):
     assert [g for _e, g, _m in again] == [g for _e, g, _m in first]
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_stop_in_the_first_pass_costs_only_the_readings_not_yet_made(monkeypatch, tmp_path):
     calls: list = []
     _fake_extract(monkeypatch, calls)
@@ -63,6 +65,7 @@ def test_a_stop_in_the_first_pass_costs_only_the_readings_not_yet_made(monkeypat
     assert len(triples) == 6
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_stop_in_the_repeat_pass_reads_only_the_repeats_not_yet_made(monkeypatch, tmp_path):
     calls: list = []
     _fake_extract(monkeypatch, calls)
@@ -95,6 +98,7 @@ def test_a_reading_that_failed_is_not_kept_so_it_is_tried_again(monkeypatch, tmp
     assert calls == [("p1", "image_only", "reversed"), ("p2", "image_only", "reversed")]
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_another_key_reads_everything_fresh(monkeypatch, tmp_path):
     calls: list = []
     _fake_extract(monkeypatch, calls)
@@ -127,6 +131,7 @@ def test_the_cache_can_be_turned_off(monkeypatch):
                                          settings=()) is None
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_each_reading_logs_how_far_the_pass_is(monkeypatch, tmp_path, caplog):
     calls: list = []
     _fake_extract(monkeypatch, calls)

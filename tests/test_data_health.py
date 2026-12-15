@@ -148,7 +148,7 @@ def test_blank_pages_largest_pages_and_pictures_are_reported():
     assert summary["pictures_removed"] == 15 and summary["blank_pages"] == 2
     text = health.render()
     assert "policy_0002 page 1: 14 picture(s), 155,811 characters" in text
-    assert "frozen eval set and its families: 1" in text and "twins over the train or test cap: 1" in text
+    assert "frozen eval set and its families: 1" in text and "twins over the train, val or test cap: 1" in text
     assert "same image, different text: not checked" in text
 
 

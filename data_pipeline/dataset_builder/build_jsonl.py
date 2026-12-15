@@ -1069,6 +1069,10 @@ def share_twin_text(documents: list[SourceDocument]) -> int:
             renders.setdefault((document.family, document.twin_index), []).append(document)
     shared = 0
     for twin in renders.values():
+        # Two of one render mode are twins of two policies of the family that
+        # share a number, not renders of one twin (training.data_mix.twin_keys).
+        if len({d.render_mode for d in twin}) < len(twin):
+            continue
         digital = next((d for d in twin if d.render_mode == "digital"), None)
         if digital is None or len(twin) < 2:
             continue

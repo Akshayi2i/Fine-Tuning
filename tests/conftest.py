@@ -41,6 +41,16 @@ def three_page_schedule_windows(monkeypatch):
     monkeypatch.setattr(contracts.window_sizing, "pages_per_extraction_call", capacity)
 
 
+@pytest.fixture
+def every_noisy_reading(monkeypatch):
+    """Read every document in noisy_ocr_image, not the configured share of them
+    (``golden_noisy_share``, 0.25 since 2026-12-15), for tests of the reading
+    itself on a handful of documents: which of them the share takes is another test."""
+    from evaluation import golden_eval
+
+    monkeypatch.setattr(golden_eval, "golden_noisy_share", lambda: 1.0)
+
+
 @pytest.fixture(autouse=True)
 def _no_gate_cache(monkeypatch):
     """The gate keeps its readings on the pod's volume so a stopped run can resume. A test must not leave them

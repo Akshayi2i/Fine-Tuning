@@ -1228,7 +1228,7 @@ def train(
                      # Empty when off: which documents were new and which old
                      # ones each epoch rehearsed; twins per epoch; hard examples.
                      "rehearsal": view.rehearsal, "twin_rotation": view.twin_rotation,
-                     "hard_examples": view.hard_examples, "line_balance": view.line_balance},
+                     "blank_rows": view.blank_rows, "hard_examples": view.hard_examples, "line_balance": view.line_balance},
         "examples_by_line": view.examples_by_line,
     }
     data_stats = data_stats.model_copy(update=update)

@@ -76,17 +76,16 @@ def test_a_group_with_nothing_to_ask_for_is_not_a_window():
     assert "dtd" in group_names("equipment_breakdown")
     assert "dtd" in groups_for("business_owners")
     assert "dtd" not in groups_for("equipment_breakdown")
-    # The fallback composes the common model and has no line block: the
-    # forms list has a job of its own, so nothing is left for the remainder and
-    # it is never called, as on a personal line.
+    # The fallback composes the common model and has no line block: its
+    # remainder, `forms`, holds the forms list alone, as on a personal line.
     assert sections_for("forms", None) == ("forms_and_endorsements",)
-    assert sections_for("lineblk", None) == () and "lineblk" not in groups_for(None)
+    assert "lineblk" not in group_names(None)
     # The self-contained lines keep their forms in `arrays` (their prompts are frozen).
     assert "forms" in group_names("equipment_breakdown") and "forms" not in groups_for("equipment_breakdown")
 
 
 def test_the_remainder_group_claims_a_section_the_map_never_names():
-    """`lineblk` is defined as the remainder, not as a list.
+    """`lineblk`, and a common-model line's `forms`, are defined as the remainder, not as a list.
 
     EPLI's line block is called `employment_practices`, a farm policy's `farm`,
     and the delivered files added sections this file has never heard of. Naming
@@ -98,7 +97,7 @@ def test_the_remainder_group_claims_a_section_the_map_never_names():
     assert sections_for("lineblk", "agriculture_farm") == ("farm", *added)
     # The common-model profile's remainder as well: general liability's own
     # blocks are named nowhere in it.
-    assert {"claims_made_terms", "countersignature"} <= set(sections_for("lineblk", "gl"))
+    assert {"claims_made_terms", "countersignature"} <= set(sections_for("forms", "gl"))
 
 
 def test_a_slice_narrows_required_rather_than_keeping_it_whole():
@@ -254,11 +253,10 @@ THREE_GROUP_LINES = tuple(lob for lob in COMMON_MODEL_LINES if lob != "homeowner
 @pytest.mark.parametrize("lob", THREE_GROUP_LINES)
 def test_a_common_model_line_is_read_in_three_groups(lob):
     # Declarations, schedules, and the forms list as a job of its own (decision
-    # 2026-10-23). No line block, so the remainder holds nothing and is never
-    # called; never an annotation or the full-text tier.
+    # 2026-10-23). No line block, so the remainder is the forms list alone; never
+    # an annotation or the full-text tier.
     assert groups_for(lob) == ("decl", "arrays", "forms")
     assert sections_for("forms", lob) == ("forms_and_endorsements",)
-    assert sections_for("lineblk", lob) == ()
     for group in groups_for(lob):
         for section in sections_for(group, lob):
             assert not section.startswith("fideon:") and section != "text_sections"
@@ -268,11 +266,12 @@ def test_a_common_model_line_is_read_in_three_groups(lob):
     ("homeowners", {"countersignature", "participating_insurers"}),
     ("bopgl", {"claims_made_terms", "countersignature"}),
 ])
-def test_a_line_that_gained_its_own_blocks_reads_them_in_the_remainder(lob, blocks):
-    """Blocks a line newly composes, and no other group names, are asked for in
-    `lineblk` - not dropped - which is what defining it as the remainder is for."""
-    assert groups_for(lob) == ("decl", "arrays", "forms", "lineblk")
-    assert set(sections_for("lineblk", lob)) == blocks
+def test_a_line_that_gained_its_own_blocks_reads_them_with_its_forms(lob, blocks):
+    """Blocks a line newly composes, and no other group names, are asked for with
+    the forms list - not dropped, which is what defining it as the remainder is
+    for, and not in a request of their own (decision 2026-12-15)."""
+    assert groups_for(lob) == ("decl", "arrays", "forms")
+    assert set(sections_for("forms", lob)) == {"forms_and_endorsements"} | blocks
     for group in groups_for(lob):
         for section in sections_for(group, lob):
             assert not section.startswith("fideon:") and section != "text_sections"
@@ -337,20 +336,28 @@ def test_a_common_model_group_keeps_its_task_and_page_rule():
     assert task_for("decl") == "policy_declarations" and reads_declarations("decl")
     assert task_for("arrays") == "policy_schedule" and not reads_declarations("arrays")
     assert task_for("forms") == "policy_schedule" and not reads_declarations("forms")
-    assert group_names("homeowners") == ("decl", "arrays", "forms", "lineblk")
+    assert group_names("homeowners") == ("decl", "arrays", "forms")
     # No line is the fallback, which composes the common model since 1.1.0.
     assert group_names() == group_names("homeowners")
     assert group_names("equipment_breakdown") == ("decl", "arrays", "forms", "lineblk", "dtd")
 
 
-def test_general_liability_reads_its_forms_and_its_own_blocks_apart():
-    """The forms list is a job of its own; what is left of general liability's
-    schema - its claims-made terms, countersignature and (since gl 3.5.0, common
-    model 1.7.0) participating insurers - is the remainder's."""
-    assert groups_for("gl") == ("decl", "arrays", "forms", "lineblk")
-    assert sections_for("forms", "gl") == ("forms_and_endorsements",)
-    assert set(sections_for("lineblk", "gl")) == {
-        "claims_made_terms", "countersignature", "participating_insurers"}
+def test_general_liability_reads_its_forms_and_its_own_blocks_together():
+    """Decision 2026-12-15: what no other group names of general liability's schema -
+    its claims-made terms, countersignature and (since gl 3.5.0, common model
+    1.7.0) participating insurers - is asked in one request with the forms list."""
+    assert groups_for("gl") == ("decl", "arrays", "forms")
+    assert set(sections_for("forms", "gl")) == {
+        "forms_and_endorsements", "claims_made_terms", "countersignature", "participating_insurers"}
+
+
+def test_every_line_the_adapter_trains_is_asked_for_all_of_its_sections():
+    """Folding one request into another must leave no field unasked, on any line."""
+    from common.lob import adapter_lines
+    from common.schema_sections import assert_sections_cover_the_schema
+
+    for lob in (None, *sorted(adapter_lines())):
+        assert_sections_cover_the_schema(lob)
 
 
 def test_a_group_off_the_common_model_profile_keeps_its_task_and_page_rule():

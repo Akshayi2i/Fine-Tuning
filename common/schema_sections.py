@@ -148,8 +148,8 @@ def sections_for(group: str, lob: str | list[str] | None = None) -> tuple[str, .
 def groups_for(lob: str | list[str] | None = None) -> tuple[str, ...]:
     """The groups that have anything to ask for on this line.
 
-    ``dtd`` is carried by three lines out of thirty-three, and ``lineblk`` is
-    empty on the fallback schema. A group with no sections would render a prompt
+    ``dtd`` is carried by three lines out of thirty-three, and ``forms`` is
+    empty on the self-contained ones. A group with no sections would render a prompt
     with an empty schema and ask the model for ``{}`` — a wasted call whose
     output is indistinguishable from a page holding nothing.
     """

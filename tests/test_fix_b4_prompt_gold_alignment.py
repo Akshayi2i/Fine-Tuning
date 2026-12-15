@@ -83,7 +83,7 @@ def test_a_text_value_in_capitals_keeps_its_capitals(path, printed):
 
 def test_entity_type_is_shown_as_text_and_the_prompt_says_keep_capitals():
     fields = "\n".join(compact_fields_for_prompt("policy", None, "gl", group)["fields"]
-                       for group in ("decl", "arrays", "forms", "lineblk"))
+                       for group in ("decl", "arrays", "forms"))
     assert any(line.strip().startswith("entity_type: text") for line in fields.splitlines())
     assert "change capitalisation" in render_system_prompt("policy", "image_only", None, "gl", "decl")
 

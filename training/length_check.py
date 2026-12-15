@@ -51,7 +51,7 @@ HISTOGRAM_BUCKET = 4096
 #: The repeating-table groups. When their answers are more than
 #: :data:`HEAVY_GROUP_SHARE` of every supervised token, the declarations'
 #: fields - one value each, short answers - get a small share of the gradient.
-HEAVY_GROUPS = ("arrays", "lineblk")
+HEAVY_GROUPS = ("arrays", "forms", "lineblk")
 HEAVY_GROUP_SHARE = 0.6
 
 

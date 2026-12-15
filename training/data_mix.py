@@ -12,12 +12,17 @@ a seed trains instead: each epoch takes that many of the seed's kept twins, the
 next epoch the next ones, so every twin is seen over the epochs
 (:func:`plan_twin_rotation`).
 
+``blank_rows_every_n_epochs`` (null: every epoch) rotates the rows whose answer
+states nothing: each trains in one epoch of every that many, the rows that state
+a value in all of them (:func:`rest_blank_rows`).
+
 Configured in the training config::
 
     data_mix:
       synthetic_fraction: 0.8   # synthetic share of a line's train documents
       scanned_share: null       # scanned share of a line's train documents
       twins_per_seed_per_epoch: null   # twins of a seed per epoch, rotated
+      blank_rows_every_n_epochs: null  # a blank answer trains once in that many epochs
       lines:                    # per line, over the defaults above
         homeowners: {scanned_share: 0.4}
 
@@ -52,6 +57,8 @@ log = logging.getLogger(__name__)
 SHARES = ("synthetic_fraction", "scanned_share")
 #: ``data_mix`` keys beside the shares (scope-wide only, never per line).
 TWIN_ROTATION = "twins_per_seed_per_epoch"
+#: And the one that rotates the rows with nothing to answer (:func:`rest_blank_rows`).
+BLANK_ROTATION = "blank_rows_every_n_epochs"
 
 
 class DataMixError(RuntimeError):
@@ -67,6 +74,9 @@ class MixSettings:
     lines: dict[str, dict[str, float | None]] = field(default_factory=dict)
     #: Twins of a seed per epoch, rotated (:func:`plan_twin_rotation`); None: all.
     twins_per_seed_per_epoch: int | None = None
+    #: A row whose answer states nothing trains in one epoch of this many
+    #: (:func:`rest_blank_rows`); None: in every one.
+    blank_rows_every_n_epochs: int | None = None
 
     def for_line(self, line: str) -> tuple[float | None, float | None]:
         entry = self.lines.get(line, {})
@@ -86,7 +96,8 @@ class MixSettings:
     def as_dict(self) -> dict[str, Any]:
         return {"synthetic_fraction": self.synthetic_fraction, "scanned_share": self.scanned_share,
                 "lines": {line: dict(entry) for line, entry in sorted(self.lines.items())},
-                TWIN_ROTATION: self.twins_per_seed_per_epoch}
+                TWIN_ROTATION: self.twins_per_seed_per_epoch,
+                BLANK_ROTATION: self.blank_rows_every_n_epochs}
 
 
 def _share(value: Any, where: str) -> float | None:
@@ -102,14 +113,19 @@ def parse_settings(raw: dict[str, Any] | None, *, lines: frozenset[str] = frozen
     lines a per-line entry may name: a misspelt line would otherwise fall back
     to the defaults without a word."""
     raw = raw or {}
-    unknown = set(raw) - {*SHARES, TWIN_ROTATION, "lines"}
+    known = [*SHARES, TWIN_ROTATION, BLANK_ROTATION, "lines"]
+    unknown = set(raw) - set(known)
     if unknown:
         raise DataMixError(f"data_mix has unknown key(s) {sorted(unknown)}; "
-                           f"expected {[*SHARES, TWIN_ROTATION, 'lines']}")
+                           f"expected {known}")
     twins = raw.get(TWIN_ROTATION)
     if twins is not None and (isinstance(twins, bool) or not isinstance(twins, int) or twins < 1):
         raise DataMixError(f"data_mix.{TWIN_ROTATION} must be a whole number of twins of at least 1, "
                            f"or null; got {twins!r}")
+    blanks = raw.get(BLANK_ROTATION)
+    if blanks is not None and (isinstance(blanks, bool) or not isinstance(blanks, int) or blanks < 1):
+        raise DataMixError(f"data_mix.{BLANK_ROTATION} must be a whole number of epochs of at least 1, "
+                           f"or null; got {blanks!r}")
     per_line: dict[str, dict[str, float | None]] = {}
     for line, entry in (raw.get("lines") or {}).items():
         if lines and not set(str(line).split(",")) <= lines:
@@ -125,7 +141,7 @@ def parse_settings(raw: dict[str, Any] | None, *, lines: frozenset[str] = frozen
                          if (share := _share(v, f"data_mix.lines.{line}.{k}")) is not None}
     return MixSettings(_share(raw.get("synthetic_fraction"), "data_mix.synthetic_fraction"),
                        _share(raw.get("scanned_share"), "data_mix.scanned_share"), per_line,
-                       twins_per_seed_per_epoch=twins)
+                       twins_per_seed_per_epoch=twins, blank_rows_every_n_epochs=blanks)
 
 
 def mix_settings() -> MixSettings:
@@ -350,6 +366,35 @@ def select_documents(rows: list[dict[str, Any]], settings: MixSettings, *, seed:
 # Rotating the twins of a seed over the epochs
 # --------------------------------------------------------------------------
 
+#: One twin: its line, family and number, and the document itself where the
+#: number does not name one twin ("" where it does).
+TwinKey = tuple[str, str, int, str]
+
+
+def twin_keys(docs: dict[str, dict[str, Any]], line_of: Any) -> dict[str, TwinKey]:
+    """source_id -> the twin it is, for every synthetic document with a twin number.
+
+    Documents of one line, family and number are the renders of one twin - a
+    digital and a scanned PDF of one gold - only when each has a render mode of
+    its own. A family can hold several real policies of one layout, whose twins
+    are each numbered from 1: the cycle-3 delivery has 1,366 of 1,859 training
+    twins sharing a number with a twin of another policy, all of render mode
+    ``native``. Taken for renders, all but one of them rested every epoch. So
+    documents that share a number and a render mode, or have no mode, are twins
+    of their own.
+    """
+    groups: dict[tuple[str, str, int], list[str]] = defaultdict(list)
+    for source_id, row in docs.items():
+        if row.get("synthetic") and row.get("twin_index") is not None:
+            groups[(line_of(row), str(row.get("group_id") or source_id), int(row["twin_index"]))].append(source_id)
+    keys: dict[str, TwinKey] = {}
+    for group, ids in groups.items():
+        modes = [docs[source_id].get("render_mode") for source_id in ids]
+        renders = len(ids) == 1 or (all(modes) and len(set(modes)) == len(modes))
+        for source_id in ids:
+            keys[source_id] = (*group, "" if renders else source_id)
+    return keys
+
 
 @dataclass
 class TwinRotation:
@@ -358,7 +403,7 @@ class TwinRotation:
     per_seed: int = 0
     #: epoch -> source_ids that do not train in it (the seed's other twins do).
     rested: dict[int, set[str]] = field(default_factory=dict)
-    #: line -> seeds, twins, twins_per_epoch and the twins seen by the end of each epoch.
+    #: line -> seeds, twins, twins_by_epoch (trained in each) and the twins seen by the end of each epoch.
     lines: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
@@ -369,38 +414,86 @@ def plan_twin_rotation(rows: list[dict[str, Any]], per_seed: int, *, seed: int, 
                        line_of: Any) -> TwinRotation:
     """``per_seed`` twins of every seed in each epoch, the next ones the next epoch.
 
-    A twin is a synthetic document's (line, family, twin_index): its renders
-    are one twin, and render rotation picks which of them trains. A seed's twins
-    are ordered by a seeded hash; epoch ``e`` takes ``per_seed`` of them from
-    position ``(e - 1) * per_seed`` on, wrapping, so every twin is seen within
-    ``ceil(twins / per_seed)`` epochs and a rebuild takes the same ones. Real
-    documents, and synthetic ones with no twin index, train every epoch.
-    ``rows`` are one epoch's train rows, after the shares chose the documents.
+    A twin is a synthetic document's (line, family, twin_index), told apart from
+    another policy's twin of the same number (:func:`twin_keys`): its renders
+    are one twin, and render rotation picks which of them trains. A seed is a
+    family, whatever lines its twins are of (cycle 3: 43 of 162 templates hold
+    twins of several lines). Its twins are put in one order, dealt from its lines
+    in turn - the line with the fewest first, each line's own by a seeded hash -
+    so a small line's twins are not left behind a large one's. Epoch ``e`` takes
+    ``per_seed`` of them from position ``(e - 1) * per_seed`` on, wrapping, so
+    every twin is seen within ``ceil(twins / per_seed)`` epochs and a rebuild
+    takes the same ones. Real documents, and synthetic ones with no twin index,
+    train every epoch. ``rows`` are one epoch's train rows, after the shares
+    chose the documents.
     """
     docs: dict[str, dict[str, Any]] = {}
     for row in rows:
         docs.setdefault(str(row.get("source_id")), row)
-    twins: dict[tuple[str, str], dict[int, list[str]]] = defaultdict(lambda: defaultdict(list))
-    for source_id, row in docs.items():
-        if row.get("synthetic") and row.get("twin_index") is not None:
-            family = str(row.get("group_id") or source_id)
-            twins[(line_of(row), family)][int(row["twin_index"])].append(source_id)
+    twins: dict[str, dict[str, dict[TwinKey, list[str]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(list)))
+    for source_id, key in twin_keys(docs, line_of).items():
+        twins[key[1]][key[0]][key].append(source_id)
     plan = TwinRotation(per_seed=per_seed, rested={e: set() for e in range(1, epochs + 1)})
-    for (line, family), by_index in sorted(twins.items()):
-        order = sorted(by_index, key=lambda t: (_hash(f"twin_rotation:{family}:{t}", seed), t))
+
+    def position(key: TwinKey) -> tuple[int, int, str]:
+        _, family, index, own = key
+        name = f"{index}:{own}" if own else str(index)
+        return _hash(f"twin_rotation:{family}:{name}", seed), index, own
+
+    for _, by_line in sorted(twins.items()):
+        piles = [sorted(by_line[line], key=position)
+                 for line in sorted(by_line, key=lambda name: (len(by_line[name]), name))]
+        order = [pile[i] for i in range(max(map(len, piles))) for pile in piles if i < len(pile)]
         k = min(per_seed, len(order))
-        record = plan.lines.setdefault(line, {"seeds": 0, "twins": 0, "twins_per_epoch": 0,
-                                              "twins_seen_by_epoch": {e: 0 for e in range(1, epochs + 1)}})
-        record["seeds"] += 1
-        record["twins"] += len(order)
-        record["twins_per_epoch"] += k
-        seen: set[int] = set()
+        for line, keys in by_line.items():
+            record = plan.lines.setdefault(line, {
+                "seeds": 0, "twins": 0, "twins_by_epoch": {e: 0 for e in range(1, epochs + 1)},
+                "twins_seen_by_epoch": {e: 0 for e in range(1, epochs + 1)}})
+            record["seeds"] += 1
+            record["twins"] += len(keys)
+        seen: set[TwinKey] = set()
         for epoch in range(1, epochs + 1):
-            start = (epoch - 1) * k
-            chosen = {order[(start + i) % len(order)] for i in range(k)}
+            chosen = {order[((epoch - 1) * k + i) % len(order)] for i in range(k)}
             seen |= chosen
-            record["twins_seen_by_epoch"][epoch] += len(seen)
-            for index in order:
-                if index not in chosen:
-                    plan.rested[epoch].update(by_index[index])
+            for key in chosen:
+                plan.lines[key[0]]["twins_by_epoch"][epoch] += 1
+            for key in seen:
+                plan.lines[key[0]]["twins_seen_by_epoch"][epoch] += 1
+            for key in order:
+                if key not in chosen:
+                    plan.rested[epoch].update(by_line[key[0]][key])
     return plan
+
+
+# --------------------------------------------------------------------------
+# Rotating the rows whose answer states nothing
+# --------------------------------------------------------------------------
+
+
+def rest_blank_rows(rows: list[tuple[str, dict[str, Any]]], every: int, *, epoch: int,
+                    seed: int) -> list[tuple[str, dict[str, Any]]]:
+    """``rows`` without the blank ones that rest in ``epoch``.
+
+    Decision 2026-12-15 (user): a row whose answer states nothing - the pages of
+    its window hold none of its group's fields - trains in one epoch of every
+    ``every``; a row that states a value, or whose answer cannot be read, trains
+    in each. It still teaches "state nothing", once instead of every epoch.
+
+    A document's blank rows are taken in order (group, then pages) and dealt to
+    the epochs in turn, from a seeded start, so each epoch holds its even share
+    of every document's and, where the document is cut into the same windows
+    each epoch, each is trained exactly once in ``every`` of them.
+    """
+    from evaluation.validation_sample import target_state
+
+    blank: dict[str, list[int]] = defaultdict(list)
+    for position, (_, row) in enumerate(rows):
+        if target_state(row) == "empty":
+            blank[str(row.get("source_id"))].append(position)
+    rest: set[int] = set()
+    for source_id, positions in blank.items():
+        start = _hash(f"blank_rows:{source_id}", seed) % every
+        positions.sort(key=lambda p: (str(rows[p][1].get("sections")), rows[p][1].get("window_pages") or [], p))
+        rest.update(p for i, p in enumerate(positions) if (start + i + epoch) % every)
+    return [row for position, row in enumerate(rows) if position not in rest]

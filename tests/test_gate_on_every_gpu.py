@@ -49,6 +49,7 @@ def test_fewer_documents_than_gpus_leaves_shares_empty():
 
 # --- what the gate scores does not change --------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_readings_made_in_shares_are_the_gate_s_own_and_it_reads_none_again(monkeypatch, tmp_path):
     calls: list = []
     _fake_extract(monkeypatch, calls)
@@ -66,6 +67,7 @@ def test_readings_made_in_shares_are_the_gate_s_own_and_it_reads_none_again(monk
     assert [(e, g, m) for e, g, m in gate] == [(e, g, m) for e, g, m in single]       # and scores the same
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_the_gate_reads_itself_what_a_worker_left(monkeypatch, tmp_path):
     calls: list = []
     _fake_extract(monkeypatch, calls)

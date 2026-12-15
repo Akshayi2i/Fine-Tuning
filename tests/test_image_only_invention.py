@@ -235,6 +235,7 @@ def _fake_extract(monkeypatch, calls, image_only_number="HO-1"):
     monkeypatch.setattr("training.stage_data.localize_keys", lambda client, keys, root: {k: k for k in keys})
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_the_gates_image_only_reading_is_checked_on_the_documents_text(monkeypatch):
     from evaluation import golden_eval
     from evaluation.run_eval import BORROWED_TEXT, PRINTED_TEXT
@@ -331,6 +332,7 @@ def test_the_repeat_answer_rides_on_the_image_only_reading(monkeypatch):
     assert [c[2] for c in calls] == ["planned"]
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_the_gate_scores_an_image_only_reading_as_it_is_served(monkeypatch):
     """Production serves an image_only read with every value no page prints
     taken out (strict): the gate scores that, not the model's raw answer

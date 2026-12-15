@@ -868,6 +868,8 @@ def split_policy(split: dict[str, Any]) -> dict[str, Any]:
         "twins_dropped": sum((split.get("twins_dropped") or {}).values()),
         "test_twin_cap": split.get("test_twin_cap"),
         "test_twins_dropped": sum((split.get("test_twins_dropped") or {}).values()),
+        "val_twin_cap": split.get("val_twin_cap"),
+        "val_twins_dropped": sum((split.get("val_twins_dropped") or {}).values()),
     }
 
 
@@ -1280,7 +1282,7 @@ class CorpusPlan:
     delivered: bool
     modes: Any = None
     #: Left out by design, and reported (data_pipeline.data_health): documents in the frozen eval set
-    #: or its families, and synthetic twins over the train cap (per seed) or the test cap (per real document).
+    #: or its families, and synthetic twins over the train cap (per seed) or the val or test cap (per real document).
     excluded_eval: list[str] = field(default_factory=list)
     twins_left_out: list[str] = field(default_factory=list)
 
@@ -1362,12 +1364,15 @@ def plan_corpus(ctx: StageContext) -> CorpusPlan:
     # At most MAX_TWINS_PER_SEED twins of one seed per render mode train
     # (Fideon SPEC_09 amendment item 5). Before modes are drawn, so a dropped
     # twin draws nothing and the mix check measures what trains.
-    from data_pipeline.dataset_builder.split_groups import cap_test_twins, cap_twins
+    from data_pipeline.dataset_builder.split_groups import cap_eval_twins, cap_twins
 
     before_cap = {d.source_id for d in documents}
     documents = cap_twins(documents, assignment, seed=ctx.seed)
-    # ...and at most evaluation.test_twins_per_real per real document are tested (decision 2026-12-15).
-    documents = cap_test_twins(documents, assignment, per_real=twins_tested_per_real(), seed=ctx.seed)
+    # ...and at most evaluation.<split>_twins_per_real per real document are validated on and tested (decisions
+    # 2026-12-15: none).
+    for split in ("val", "test"):
+        documents = cap_eval_twins(documents, assignment, split=split, per_real=eval_twins_per_real(split),
+                                   seed=ctx.seed)
     twins_left_out = sorted(before_cap - {d.source_id for d in documents})
     # The global input-mode mix unless the training config sets its own
     # (training.data_mix); recorded on the corpus manifest, so a run that
@@ -1380,17 +1385,19 @@ def plan_corpus(ctx: StageContext) -> CorpusPlan:
                       excluded_eval=sorted(map(str, excluded)), twins_left_out=twins_left_out)
 
 
-def twins_tested_per_real() -> int | None:
-    """``evaluation.test_twins_per_real``: at most this many synthetic twins per
-    real document in the test split; null or absent, every one delivered."""
+def eval_twins_per_real(split: str) -> int | None:
+    """``evaluation.test_twins_per_real`` or ``evaluation.val_twins_per_real``: at
+    most this many synthetic twins per real document in that split, 0 for real
+    documents alone; null or absent, every one delivered."""
     from common.config import training_config
 
-    value = (training_config(ADAPTER.training_config).get("evaluation") or {}).get("test_twins_per_real")
+    name = f"{split}_twins_per_real"
+    value = (training_config(ADAPTER.training_config).get("evaluation") or {}).get(name)
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise PipelineError(f"evaluation.test_twins_per_real is {value!r}; it must be a whole number >= 0, or null "
-                            "to keep every twin delivered in test")
+        raise PipelineError(f"evaluation.{name} is {value!r}; it must be a whole number >= 0, or null "
+                            f"to keep every twin delivered in {split}")
     return value
 
 

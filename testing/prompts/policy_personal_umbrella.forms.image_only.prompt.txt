@@ -89,7 +89,7 @@ A policy states coverage that is in force. It is a layered document, and the lay
 
 # ---- user turn: the window's pages (each image, then `<page N of M>` and its text), then the request ----
 
-# Request: Forms and endorsements
+# Request: Forms, endorsements and line-specific sections
 Read the pages above for these top-level keys only: `forms_and_endorsements`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
 
 ## Fields

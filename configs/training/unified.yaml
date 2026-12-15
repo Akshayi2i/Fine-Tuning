@@ -322,16 +322,21 @@ evaluation:
   # documents. Part of the yardstick, like the mode.
   run_to_run_share: 1.0
   # The share of the frozen set the golden eval reads in noisy_ocr_image, a
-  # deterministic subset like the one above; 1.0 = every document, as today.
-  # The gate still averages the same modes; below 1.0 ocr_arbitration_accuracy
-  # is over fewer documents. Part of the yardstick.
-  golden_noisy_share: 1.0
-  # At most this many synthetic twins per real policy in the test split, applied
-  # when the corpus is built, so before the set is frozen (decision 2026-12-15).
-  # Cycle 3 delivers 354 twins beside 74 real test policies; 2 keeps 146. Scores
-  # over real policies do not depend on it; those over every document do. A
-  # twin left out of test is not trained on either. null = keep every one.
-  test_twins_per_real: 2
+  # deterministic subset like the one above; 1.0 = every document, as before
+  # 2026-12-15. 0.25 since then (user decision): production reads page images,
+  # not corrupted text. The gate still averages the same modes; below 1.0
+  # ocr_arbitration_accuracy is over fewer documents. Part of the yardstick.
+  golden_noisy_share: 0.25
+  # At most this many synthetic twins per real policy in the test and validation
+  # splits, applied when the corpus is built, so before the test set is frozen.
+  # 0 = real policies alone (decision 2026-12-15, user; 2 in test before it that
+  # day): a twin has its policy's layout, and cycle 2's twins scored what their
+  # policies did. Cycle 3 has 74 real test and 72 real validation policies. Scores
+  # over real policies do not depend on it; those over every document do, and
+  # calibration has fewer answers to fit on. A twin left out is not trained on
+  # either. null = keep every one.
+  test_twins_per_real: 0
+  val_twins_per_real: 0
   # Golden-eval readings sent at once, on a backend that answers requests as
   # they finish (a served vLLM). Results are put back in order.
   golden_documents_in_flight: 4
@@ -420,7 +425,7 @@ render_rotation: true
 # synthetic document trains). A line's own value, under `lines:`, overrides the
 # default, e.g.  lines: {homeowners: {scanned_share: 0.4}}
 #
-# Both are null until set: every document trains. The values used, and what
+# Both shares are null until set: they leave no document out. The values used, and what
 # each line came to, are recorded on the run manifest (data_stats.data_mix) and
 # in the run's model card. scanned_share stays null until it is measured: set it
 # to the scanned share of the policies production actually receives (per line
@@ -432,11 +437,22 @@ render_rotation: true
 #       rotation still picks the render), the next k the next epoch, seeded, so
 #       a seed's twins are all seen within ceil(twins / k) epochs. Real
 #       documents train every epoch. Recorded on the run manifest
-#       (data_stats.data_mix.twin_rotation).
+#       (data_stats.data_mix.twin_rotation). 5 since 2026-12-15 (user decision,
+#       lean plan): a seed is a template here - the copies of every real policy
+#       of one layout, of whatever line, up to 20 after the corpus's cap. They are
+#       dealt from the template's lines in turn, the smallest first.
+#   blank_rows_every_n_epochs  null: a row trains in every epoch. A number n: a
+#       row whose answer states nothing (its pages hold none of its group's
+#       fields) trains in one epoch of every n, dealt so each epoch holds an even
+#       share of every document's; a row that states a value trains in all. 3
+#       since 2026-12-15 (user decision, lean plan): once over a three-epoch
+#       run. Watch the gate's invented values: these rows teach "state nothing".
+#       Recorded (data_stats.data_mix.blank_rows).
 data_mix:
   synthetic_fraction: null
   scanned_share: null
-  twins_per_seed_per_epoch: null
+  twins_per_seed_per_epoch: 5
+  blank_rows_every_n_epochs: 3
 
 # Hard examples (training.corpus_view.hard_fields): repeat the train windows
 # whose targets hold a field the last model got most wrong on validation.

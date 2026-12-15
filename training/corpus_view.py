@@ -22,7 +22,9 @@ ones in every epoch (:mod:`training.data_mix`, Fideon SPEC_09 amendment items 6
 and 7). Every real document trains. With ``data_mix.twins_per_seed_per_epoch``
 set, each epoch trains that many twins of every seed instead, the next ones the
 next epoch (:func:`training.data_mix.plan_twin_rotation`); null trains every
-twin in every epoch.
+twin in every epoch. With ``data_mix.blank_rows_every_n_epochs`` set, a row whose
+answer states nothing trains in one epoch of every that many
+(:func:`training.data_mix.rest_blank_rows`).
 
 **Rehearsal** (``continued_training.rehearsal_old_share``, null by default): a
 run that continues the promoted adapter trains, in each epoch, every NEW
@@ -96,6 +98,8 @@ class CorpusView:
     render_rotation: dict = field(default_factory=dict)
     #: Twin rotation as applied (data_mix.twins_per_seed_per_epoch; empty when off).
     twin_rotation: dict = field(default_factory=dict)
+    #: Blank rows as rotated (data_mix.blank_rows_every_n_epochs; empty when off).
+    blank_rows: dict = field(default_factory=dict)
     #: Rehearsal of a continued run: its new and old documents, and the old ones
     #: each epoch trains (continued_training.rehearsal_old_share; empty when off).
     rehearsal: dict = field(default_factory=dict)
@@ -288,7 +292,8 @@ def plan_render_rotation(rows: list[dict], *, seed: int, epochs: int = EPOCH_FIL
     """One render per twin per epoch, from one epoch's train rows.
 
     A twin is a synthetic document's (line, family, twin_index); the documents
-    sharing one are its renders, which share one gold. Each epoch trains one of
+    sharing one, each in a render mode of its own, are its renders, which share
+    one gold (:func:`training.data_mix.twin_keys`). Each epoch trains one of
     them, the next epoch the next. A family's twins are ordered by a seeded
     hash and start on alternate renders, so every epoch holds about as many of
     each render. A line whose documents per epoch would fall under the balance
@@ -296,21 +301,19 @@ def plan_render_rotation(rows: list[dict], *, seed: int, epochs: int = EPOCH_FIL
     line balance counts it - is not rotated: both renders are distinct inputs,
     where line balance would repeat identical rows.
     """
-    import hashlib
+    from training.data_mix import TwinKey, twin_keys
 
     docs: dict[str, dict] = {}
     for row in rows:
         docs.setdefault(str(row.get("source_id")), row)
     by_line: dict[str, set[str]] = {}
-    twins: dict[tuple[str, str, int], list[str]] = {}
+    twins: dict[TwinKey, list[str]] = {}
     for source_id, row in docs.items():
-        line = _document_line(row)
-        by_line.setdefault(line, set()).add(source_id)
-        if row.get("synthetic") and row.get("twin_index") is not None:
-            key = (line, str(row.get("group_id") or source_id), int(row["twin_index"]))
-            twins.setdefault(key, []).append(source_id)
+        by_line.setdefault(_document_line(row), set()).add(source_id)
+    for source_id, key in twin_keys(docs, _document_line).items():
+        twins.setdefault(key, []).append(source_id)
     rotating = {key: ids for key, ids in twins.items() if len(ids) > 1}
-    per_epoch = {line: len(ids) - sum(len(r) - 1 for (ln, _, _), r in rotating.items() if ln == line)
+    per_epoch = {line: len(ids) - sum(len(r) - 1 for key, r in rotating.items() if key[0] == line)
                  for line, ids in by_line.items()}
     plan = RenderRotation()
     if min_documents > 0 and per_epoch:
@@ -321,10 +324,10 @@ def plan_render_rotation(rows: list[dict], *, seed: int, epochs: int = EPOCH_FIL
         row = docs[source_id]                    # digital first, then scanned
         return (bool(row.get("is_scanned")), str(row.get("render_mode") or ""), source_id)
 
-    def position(key: tuple[str, str, int]) -> str:
+    def position(key: TwinKey) -> str:
         return hashlib.sha256(f"{seed}:render_rotation:{key[1]}:{key[2]}".encode()).hexdigest()
 
-    families: dict[tuple[str, str], list[tuple[str, str, int]]] = {}
+    families: dict[tuple[str, str], list[TwinKey]] = {}
     for key in rotating:
         if key[0] not in small:
             families.setdefault(key[:2], []).append(key)
@@ -799,7 +802,7 @@ def materialize(
     a section is weak through many mildly-wrong fields rather than one standout.
     """
     from common.config import training_config
-    from training.data_mix import mix_settings, plan_twin_rotation, select_documents
+    from training.data_mix import mix_settings, plan_twin_rotation, rest_blank_rows, select_documents
 
     view = CorpusView()
     files: dict[int, list[tuple[str, dict]]] = {}
@@ -875,7 +878,7 @@ def materialize(
         for epoch, ids in twins.rested.items():
             rested[epoch] |= ids
         log.info("twin rotation: %d twin(s) of every seed per epoch: %s", twins.per_seed,
-                 {line: (r["twins"], r["twins_per_epoch"]) for line, r in twins.lines.items()})
+                 {line: (r["twins"], r["twins_by_epoch"]) for line, r in twins.lines.items()})
 
     rotation: RenderRotation | None = None
     if _rotation_enabled():
@@ -890,7 +893,21 @@ def materialize(
         log.info("render rotation: documents per epoch %s", {
             line: (r["documents"], r["documents_per_epoch"]) for line, r in rotation.lines.items()})
 
-    epoch_rows = [row for row in kept_rows if str(row.get("source_id")) not in rested[1]]
+    if every := settings.blank_rows_every_n_epochs:
+        # A document's own choice, so a repeat taken from another epoch's file
+        # (line balance, hard examples) finds that file as that epoch trains it.
+        view.blank_rows = {"enabled": True, "every_n_epochs": every, "rested_by_epoch": {}}
+        for epoch in range(1, EPOCH_FILES + 1):
+            docs = keep - rested[epoch]
+            before = sum(str(row.get("source_id")) in docs for _, row in files[epoch])
+            files[epoch] = rest_blank_rows(files[epoch], every, epoch=epoch, seed=seed)
+            view.blank_rows["rested_by_epoch"][epoch] = before - sum(
+                str(row.get("source_id")) in docs for _, row in files[epoch])
+        log.info("blank rows: each trains in 1 epoch of %d; resting per epoch: %s", every,
+                 view.blank_rows["rested_by_epoch"])
+
+    epoch_rows = [row for _, row in files[1]
+                  if (doc := str(row.get("source_id"))) in keep and doc not in rested[1]]
     view.examples_by_line["train"] = examples_by_line(epoch_rows)
     # Render rotation fixes the documents a line is raised toward before a
     # small line keeps both renders. Counted in families or real documents, or

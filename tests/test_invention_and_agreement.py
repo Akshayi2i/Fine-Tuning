@@ -187,6 +187,7 @@ def _fake_extract(monkeypatch, calls, *, fail_repeat=False):
     monkeypatch.setattr("training.stage_data.localize_keys", lambda client, keys, root: {k: k for k in keys})
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_the_repeat_mode_is_read_again_with_its_windows_reversed_after_the_normal_passes(monkeypatch):
     """The repeat reads image_only, the mode production reads (decision
     2026-10-26; it read ocr_plus_image before), and the image_only reading is

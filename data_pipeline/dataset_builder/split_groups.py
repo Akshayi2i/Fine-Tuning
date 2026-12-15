@@ -143,9 +143,11 @@ class GroupSplitAssignment:
     #: The per-seed twin cap applied to train, and twins it dropped, per family.
     twin_cap: int | None = None
     twins_dropped: dict[str, int] = field(default_factory=dict)
-    #: The test split's own cap (twins per real document), and twins it dropped, per family.
+    #: The test and validation splits' own caps (twins per real document), and twins they dropped, per family.
     test_twin_cap: int | None = None
     test_twins_dropped: dict[str, int] = field(default_factory=dict)
+    val_twin_cap: int | None = None
+    val_twins_dropped: dict[str, int] = field(default_factory=dict)
 
     #: Groups per split per line of business, per doc type — what the ratio
     #: actually produced for each line.
@@ -212,6 +214,8 @@ class GroupSplitAssignment:
             "twins_dropped": dict(sorted(self.twins_dropped.items())),
             "test_twin_cap": self.test_twin_cap,
             "test_twins_dropped": dict(sorted(self.test_twins_dropped.items())),
+            "val_twin_cap": self.val_twin_cap,
+            "val_twins_dropped": dict(sorted(self.val_twins_dropped.items())),
             "continues": self.continues,
             "pinned_to_train": {k: dict(sorted(v.items()))
                                 for k, v in sorted(self.pinned_to_train.items())},
@@ -680,39 +684,43 @@ def cap_twins(documents: list[Any], assignment: GroupSplitAssignment, *,
     return [d for d in documents if d.source_id not in dropped]
 
 
-def cap_test_twins(documents: list[Any], assignment: GroupSplitAssignment, *,
+def cap_eval_twins(documents: list[Any], assignment: GroupSplitAssignment, *, split: str,
                    per_real: int | None, seed: int = 42) -> list[Any]:
-    """``documents`` with at most ``per_real`` synthetic twins per real document in test.
+    """``documents`` with at most ``per_real`` synthetic twins per real document in
+    ``split``, ``test`` or ``val``; 0 keeps the real documents alone.
 
-    Decision 2026-12-15 (user): a test twin is read as often as a real policy and
-    no score of the real policies depends on it. A twin records its source
+    Decisions 2026-12-15 (user): a twin is read as often as a real policy and
+    tells little more - it has its policy's layout. A twin records its source
     document's family, not which real policy of it, so the limit is the family's:
-    ``per_real`` times its real test documents (times one, when it has none). The
-    twins kept are chosen by a seeded hash of their ids. Real documents, train and
-    validation are never dropped. None: no limit. A twin left out of test trains
+    ``per_real`` times its real documents of the split (times one, when it has
+    none). The twins kept are chosen by a seeded hash of their ids. Real documents
+    and the other splits are never dropped. None: no limit. A twin left out trains
     nowhere: it is in the corpus no more. Recorded on ``assignment``.
     """
+    if split not in ("test", "val"):
+        raise ValueError(f"twins are capped per real document in test and val, not in {split!r}")
     if per_real is None:
         return documents
     reals: dict[str, int] = defaultdict(int)
     twins: dict[str, list[Any]] = defaultdict(list)
     for document in documents:
-        if assignment.assignment.get(document.family) != "test":
+        if assignment.assignment.get(document.family) != split:
             continue
         if document.synthetic:
             twins[document.family].append(document)
         else:
             reals[document.family] += 1
     dropped: set[str] = set()
-    assignment.test_twin_cap = per_real
+    setattr(assignment, f"{split}_twin_cap", per_real)
+    left_out: dict[str, int] = getattr(assignment, f"{split}_twins_dropped")
     for family, members in twins.items():
         keep = per_real * max(1, reals[family])
-        ordered = sorted(members, key=lambda d: (_stable_hash(d.source_id, seed, "test-twin-cap"), d.source_id))
+        ordered = sorted(members, key=lambda d: (_stable_hash(d.source_id, seed, f"{split}-twin-cap"), d.source_id))
         if over := ordered[keep:]:
             dropped.update(d.source_id for d in over)
-            assignment.test_twins_dropped[family] = len(over)
+            left_out[family] = len(over)
     if dropped:
-        log.info("test twin cap: %d twin(s) above %d per real document left out of test", len(dropped), per_real)
+        log.info("%s twin cap: %d twin(s) above %d per real document left out", split, len(dropped), per_real)
     return [d for d in documents if d.source_id not in dropped]
 
 

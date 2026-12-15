@@ -308,7 +308,7 @@ def test_at_most_twenty_twins_of_one_seed_train_per_render_mode():
 
 def test_the_test_split_keeps_so_many_twins_per_real_document():
     """Decision 2026-12-15: a family's limit is per real test document of it; real documents and train are untouched."""
-    from data_pipeline.dataset_builder.split_groups import cap_test_twins
+    from data_pipeline.dataset_builder.split_groups import cap_eval_twins
 
     split = {"one": "test", "three": "test", "none": "test", "few": "test", "t": "train", "v": "val"}
     docs = [_doc("one-r", "one", synthetic=False), *(_doc(f"one-{i}", "one") for i in range(9)),
@@ -318,7 +318,7 @@ def test_the_test_split_keeps_so_many_twins_per_real_document():
             _doc("few-r", "few", synthetic=False), _doc("few-0", "few"),
             *(_doc(f"t-{i}", "t") for i in range(9)), *(_doc(f"v-{i}", "v") for i in range(9))]
     assignment = GroupSplitAssignment(assignment=split)
-    kept = cap_test_twins(docs, assignment, per_real=2)
+    kept = cap_eval_twins(docs, assignment, split="test", per_real=2)
 
     def count(family, synthetic):
         return sum(1 for d in kept if d.family == family and d.synthetic is synthetic)
@@ -327,33 +327,50 @@ def test_the_test_split_keeps_so_many_twins_per_real_document():
     assert (count("one", False), count("three", False), count("few", False)) == (1, 3, 1)
     assert assignment.test_twins_dropped == {"one": 7, "three": 14, "none": 3}
     assert assignment.as_dict()["test_twin_cap"] == 2
-    again = cap_test_twins(list(reversed(docs)), GroupSplitAssignment(assignment=split), per_real=2)
+    again = cap_eval_twins(list(reversed(docs)), GroupSplitAssignment(assignment=split), split="test", per_real=2)
     assert {d.source_id for d in again} == {d.source_id for d in kept}            # the same twins every build
 
 
 def test_no_test_limit_keeps_every_twin_and_zero_keeps_none():
-    from data_pipeline.dataset_builder.split_groups import cap_test_twins
+    from data_pipeline.dataset_builder.split_groups import cap_eval_twins
 
     docs = [_doc("r", "f", synthetic=False), *(_doc(f"f-{i}", "f") for i in range(5))]
     split = GroupSplitAssignment(assignment={"f": "test"})
-    assert cap_test_twins(docs, split, per_real=None) == docs and split.test_twin_cap is None
-    assert [d.source_id for d in cap_test_twins(docs, split, per_real=0)] == ["r"]
+    assert cap_eval_twins(docs, split, split="test", per_real=None) == docs and split.test_twin_cap is None
+    assert [d.source_id for d in cap_eval_twins(docs, split, split="test", per_real=0)] == ["r"]
 
 
-def test_the_test_limit_is_the_configs_and_a_wrong_one_is_refused(monkeypatch):
+def test_validation_has_its_own_limit_and_the_other_splits_are_untouched():
+    """Decision 2026-12-15: real policies alone are validated on and tested."""
+    from data_pipeline.dataset_builder.split_groups import cap_eval_twins
+
+    split = {"v": "val", "t": "test", "n": "train"}
+    docs = [d for f in split for d in (_doc(f"{f}-r", f, synthetic=False), *(_doc(f"{f}-{i}", f) for i in range(4)))]
+    assignment = GroupSplitAssignment(assignment=split)
+    kept = cap_eval_twins(docs, assignment, split="val", per_real=0)
+    assert [d.source_id for d in kept if d.family == "v"] == ["v-r"]
+    assert sum(d.family == "t" for d in kept) == sum(d.family == "n" for d in kept) == 5
+    record = assignment.as_dict()
+    assert (record["val_twin_cap"], record["val_twins_dropped"]) == (0, {"v": 4})
+    assert (record["test_twin_cap"], record["test_twins_dropped"]) == (None, {})
+    with pytest.raises(ValueError, match="train"):
+        cap_eval_twins(docs, assignment, split="train", per_real=0)
+
+
+@pytest.mark.parametrize("split", ["test", "val"])
+def test_the_limit_is_the_configs_and_a_wrong_one_is_refused(monkeypatch, split):
     import common.config
-    from orchestration.pipeline_dag import PipelineError, twins_tested_per_real
+    from orchestration.pipeline_dag import PipelineError, eval_twins_per_real
 
-    assert twins_tested_per_real() == 2                                          # the shipped setting
+    name = f"{split}_twins_per_real"
+    assert eval_twins_per_real(split) == 0                                       # the shipped setting
     for value, want in ((None, None), (0, 0), (5, 5)):
-        monkeypatch.setattr(common.config, "training_config",
-                            lambda *_a, v=value: {"evaluation": {"test_twins_per_real": v}})
-        assert twins_tested_per_real() == want
+        monkeypatch.setattr(common.config, "training_config", lambda *_a, v=value: {"evaluation": {name: v}})
+        assert eval_twins_per_real(split) == want
     for value in (-1, 1.5, "2", True):
-        monkeypatch.setattr(common.config, "training_config",
-                            lambda *_a, v=value: {"evaluation": {"test_twins_per_real": v}})
-        with pytest.raises(PipelineError, match="test_twins_per_real"):
-            twins_tested_per_real()
+        monkeypatch.setattr(common.config, "training_config", lambda *_a, v=value: {"evaluation": {name: v}})
+        with pytest.raises(PipelineError, match=name):
+            eval_twins_per_real(split)
 
 
 # --------------------------------------------------------------------------

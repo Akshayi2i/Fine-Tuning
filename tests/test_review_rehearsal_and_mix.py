@@ -99,7 +99,7 @@ def plain_real_overrides(monkeypatch):
 # --------------------------------------------------------------------------
 
 
-def test_the_shipped_config_leaves_every_new_option_off():
+def test_the_shipped_config_is_the_lean_plan_and_leaves_the_rest_off():
     from common.config import continued_training_problem, training_config
 
     cfg = training_config("unified")
@@ -107,12 +107,13 @@ def test_the_shipped_config_leaves_every_new_option_off():
     assert cfg["continued_training"]["rehearsal_weight_by_line_errors"] is False
     assert cfg["continued_training"]["num_train_epochs"] is None
     assert cfg["continued_training"]["learning_rate"] is None
-    assert cfg["data_mix"]["twins_per_seed_per_epoch"] is None
     assert cfg["hard_examples"] == {"top_fields": None, "sections": None, "max_repeat": 2, "min_values": 30}
     assert corpus_view._balance_options() == {"count": "documents", "distinct_repeats": False}
     assert corpus_view._rehearsal_settings() == (None, False)
     assert corpus_view._hard_settings() is None
-    assert data_mix.mix_settings().twins_per_seed_per_epoch is None
+    # The lean plan (user decision, 2026-12-15): 5 copies of a template an epoch, a blank answer once in three.
+    mix = data_mix.mix_settings()
+    assert (mix.twins_per_seed_per_epoch, mix.blank_rows_every_n_epochs) == (5, 3) and not mix.steers
     assert continued_training_problem(cfg) is None
 
 
@@ -233,6 +234,118 @@ def test_twin_rotation_takes_k_twins_a_seed_each_epoch_and_every_twin_over_the_e
     assert plan.lines["homeowners"]["twins_seen_by_epoch"][3] == 11
     again = plan_twin_rotation(rows, 2, seed=42, epochs=4, line_of=corpus_view._line_of)
     assert again.rested == plan.rested
+
+
+def _two_policies_of_one_template(twins: int) -> list[dict]:
+    """Cycle 3's delivery: two real policies of one family, each with its own twins
+    numbered from 1, every one of render mode ``native``."""
+    return [row for policy in ("p1", "p2") for row in (
+        _row(f"gl__{policy}", "gl", family="gl/t"),
+        *(_row(f"gl__{policy}__twin_{t:03d}", "gl", family="gl/t", synthetic=True, twin=t, render="native")
+          for t in range(1, twins + 1)))]
+
+
+def test_twins_of_two_policies_that_share_a_number_are_not_one_twin():
+    rows = _two_policies_of_one_template(6)
+    every = {r["source_id"] for r in rows}
+    plan = plan_twin_rotation(rows, 5, seed=42, epochs=3, line_of=corpus_view._line_of)
+    trained = [every - plan.rested[e] for e in (1, 2, 3)]
+    assert [len(ids) for ids in trained] == [2 + 5] * 3                 # 5 documents, not 5 numbers (up to 10)
+    assert len(set().union(*trained)) == 2 + 12                         # 12 twins, all seen in 3 epochs
+    assert plan.lines["gl"]["twins"] == 12
+
+
+def test_a_template_of_several_lines_trains_k_twins_in_all_dealt_from_each_line():
+    rows = [_row(f"{line}__{t}", line, family="layout", synthetic=True, twin=t, render="native")
+            for line, n in (("commercial_package", 17), ("flood", 3)) for t in range(1, n + 1)]
+    plan = plan_twin_rotation(rows, 5, seed=42, epochs=3, line_of=corpus_view._line_of)
+    every = {r["source_id"] for r in rows}
+    trained = [every - plan.rested[e] for e in (1, 2, 3)]
+    assert [len(ids) for ids in trained] == [5, 5, 5]                    # of the template, not of each line
+    assert len(set().union(*trained)) == 15
+    assert plan.lines["flood"]["twins_seen_by_epoch"][3] == 3            # the small line's are all seen
+    assert plan.lines["flood"]["twins_by_epoch"] == {1: 3, 2: 0, 3: 0}  # flood, package, flood, ...
+    assert plan.lines["commercial_package"]["twins_by_epoch"] == {1: 2, 2: 5, 3: 5}
+
+
+def test_render_rotation_does_not_take_two_policies_twins_for_two_renders():
+    """Found 2026-12-15: 1,366 of cycle 3's 1,859 training twins share a number with
+    a twin of another policy, and all but one of each number rested every epoch."""
+    rows = _two_policies_of_one_template(6)
+    plan = corpus_view.plan_render_rotation(rows, seed=42)
+    assert not any(plan.rested.values())
+    assert plan.lines["gl"]["documents_per_epoch"] == 14 and plan.lines["gl"]["twins_rotated"] == 0
+    for row in rows:
+        row["render_mode"] = None                                        # nothing says it is a render
+    assert not any(corpus_view.plan_render_rotation(rows, seed=42).rested.values())
+
+
+# --------------------------------------------------------------------------
+# Rows whose answer states nothing (decision 2026-12-15)
+# --------------------------------------------------------------------------
+
+BLANK = json.dumps({"forms_and_endorsements": []})
+
+
+def _windows(source_id: str, blank: int, stated: int) -> list[dict]:
+    return [{**_row(source_id, "gl", answer=BLANK if w < blank else None), "window_pages": [w + 1]}
+            for w in range(blank + stated)]
+
+
+def test_a_blank_row_trains_once_in_three_epochs_and_a_stated_one_in_each():
+    rows = [("text", r) for s in ("a", "b", "c") for r in _windows(s, 7, 4)]
+    kept = [data_mix.rest_blank_rows(rows, 3, epoch=e, seed=42) for e in (1, 2, 3)]
+
+    def windows(chosen, *, blank):
+        return [(r["source_id"], r["window_pages"][0]) for _, r in chosen if (r["window_pages"][0] <= 7) is blank]
+
+    assert all(len(windows(k, blank=False)) == 12 for k in kept)
+    trained = [w for k in kept for w in windows(k, blank=True)]
+    assert len(trained) == len(set(trained)) == 21                       # every blank window once, none twice
+    for k in kept:                                                       # and an even share of every document's
+        assert all(2 <= sum(s == d for s, _ in windows(k, blank=True)) <= 3 for d in "abc")
+    assert data_mix.rest_blank_rows(rows, 3, epoch=1, seed=42) == kept[0]
+    assert data_mix.rest_blank_rows(rows, 1, epoch=1, seed=42) == rows
+
+
+def test_a_row_whose_answer_cannot_be_read_trains_every_epoch():
+    unread = [("text", {**_row(f"d{i}", "gl"), "messages": [{"role": "assistant", "content": "{not json"}]})
+              for i in range(6)]
+    assert data_mix.rest_blank_rows(unread, 3, epoch=1, seed=42) == unread
+
+
+def test_the_view_rests_blank_rows_records_them_and_leaves_validation_whole(client, plain, monkeypatch):
+    monkeypatch.setattr(data_mix, "mix_settings", lambda: MixSettings(blank_rows_every_n_epochs=3))
+    _write_corpus(client, [r for s in ("a", "b") for r in _windows(s, 6, 2)], val=_windows("v", 6, 2))
+    view = materialize("v1", client)
+    written = _epoch_rows(client, view)
+    assert [len(rows) for rows in written] == [4 + 4] * 4                # 4 stated and 12 blank, a third of them
+    seen = [(r["source_id"], r["window_pages"][0]) for rows in written[:3] for r in rows if r["window_pages"][0] <= 6]
+    assert len(seen) == len(set(seen)) == 12
+    assert view.blank_rows == {"enabled": True, "every_n_epochs": 3, "rested_by_epoch": {1: 8, 2: 8, 3: 8, 4: 8}}
+    assert view.examples_by_line["train"]["gl"]["rows"] == 8 and view.val_rows == 8
+    assert view.mix_settings["blank_rows_every_n_epochs"] == 3
+
+
+def test_blank_rows_every_n_epochs_is_a_whole_number_or_null():
+    assert parse_settings({"blank_rows_every_n_epochs": 3}).blank_rows_every_n_epochs == 3
+    assert parse_settings({}).blank_rows_every_n_epochs is None
+    for bad in (0, 1.5, True, "3"):
+        with pytest.raises(DataMixError, match="blank_rows_every_n_epochs"):
+            parse_settings({"blank_rows_every_n_epochs": bad})
+
+
+def test_the_model_card_says_how_twins_and_blank_rows_rotated():
+    from types import SimpleNamespace
+
+    from registry_utils.model_card import _mix
+
+    card = "\n".join(_mix(SimpleNamespace(data_mix={
+        "settings": {}, "lines": {}, "twin_rotation": {"enabled": True, "twins_per_seed_per_epoch": 5},
+        "blank_rows": {"enabled": True, "every_n_epochs": 3, "rested_by_epoch": {1: 8}}})))
+    assert "Twins of a seed trained per epoch: 5" in card and "each trains in 1 epoch of 3" in card
+    off = "\n".join(_mix(SimpleNamespace(data_mix={"settings": {}, "lines": {}})))
+    assert "per epoch: every one" in off and "trained in every epoch" in off
 
 
 def test_twins_per_seed_per_epoch_is_a_whole_number_or_null():

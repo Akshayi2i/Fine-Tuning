@@ -132,6 +132,7 @@ def _stored_report(client: BlobClient, version: str = "v1") -> dict:
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_the_golden_eval_stores_every_reading_it_scored_under_the_tenant(client, monkeypatch):
     _freeze(client)
     _serve(monkeypatch)
@@ -300,6 +301,7 @@ def test_a_reading_the_settings_now_ask_for_that_was_never_made_is_refused(clien
     assert report is None and "golden_p1 was not read twice in ocr_plus_image" in why
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_smaller_share_now_leaves_the_readings_it_no_longer_asks_for_out(client, monkeypatch):
     _freeze(client)
     _serve(monkeypatch)

@@ -194,6 +194,7 @@ def _fake_extract(monkeypatch, calls, *, fail=None):
 # #16 Failed readings
 # --------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_reading_that_fails_once_is_read_again_and_scored(monkeypatch):
     from evaluation import golden_eval
 
@@ -204,6 +205,7 @@ def test_a_reading_that_fails_once_is_read_again_and_scored(monkeypatch):
     assert [(r["source_id"], r["mode"]) for r in triples.retried] == [("p1", "image_only")]
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_reading_that_fails_twice_is_not_scored_and_is_recorded(monkeypatch):
     from evaluation import golden_eval
 
@@ -265,6 +267,7 @@ def test_infrastructure_failures_reach_the_gate_which_blocks_and_asks_for_a_reru
 # #10 Noisy readings held to the clean text
 # --------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_a_noisy_reading_is_sent_the_corruption_and_held_to_the_clean_text(monkeypatch):
     import serving.pipeline as pipeline
     from evaluation import golden_eval
@@ -287,6 +290,7 @@ def test_a_noisy_reading_is_sent_the_corruption_and_held_to_the_clean_text(monke
     assert meta[PRINTED_TEXT] == "clean"
 
 
+@pytest.mark.usefixtures("every_noisy_reading")
 def test_without_printed_texts_in_serving_the_noisy_reading_says_what_it_was_held_to(monkeypatch):
     from evaluation import golden_eval
 
@@ -335,7 +339,7 @@ def test_the_shares_are_configured_and_part_of_the_yardstick(monkeypatch):
     from evaluation.run_eval import yardstick_difference, yardstick_settings
 
     settings = yardstick_settings()
-    assert settings["golden_noisy_share"] == 1.0 and settings["run_to_run_share"] == 1.0
+    assert settings["golden_noisy_share"] == 0.25 and settings["run_to_run_share"] == 1.0
     record = {"tenant_id": "t", "frozen_at": "x", "frozen_from_corpus": "c", "scoring_fingerprint": "f"}
     assert "golden_noisy_share" in yardstick_difference({**record, "golden_noisy_share": 1.0},
                                                         {**record, "golden_noisy_share": 0.5}, "t")

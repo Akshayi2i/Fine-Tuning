@@ -92,12 +92,17 @@ A policy states coverage that is in force. It is a layered document, and the lay
 
 # ---- user turn: the window's pages (each image, then `<page N of M>` and its text), then the request ----
 
-# Request: Forms and endorsements
-Read the pages above for these top-level keys only: `forms_and_endorsements`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
+# Request: Forms, endorsements and line-specific sections
+Read the pages above for these top-level keys only: `forms_and_endorsements`, `countersignature` and `participating_insurers`. Emit a key only when these pages state something under it. A key whose kind is a list holds its entries in document order, and is left out when these pages show none.
 
 ## Fields
 `key: kind - meaning`, one per line, under the object that holds them. `[kind]` is a list.
 forms_and_endorsements: [Form]
+countersignature - Countersignature, when a name or date is actually printed. A blank signature line is not one.
+  representative_name: text - Name of the authorised representative who countersigned.
+  date: date - Date of the countersignature.
+  representative_title: text - Title of the person who signed or countersigned ('President & CEO').
+participating_insurers: [ParticipatingInsurer]
 Form - A form or endorsement listed in the forms schedule or attached to the policy.
   form_number: text - Form number as printed.
   edition_date: text - Edition date of the form. `v` is its month and year as MM/YY ('05 11' -> '05/11'), or null when no month and year is printed.
@@ -107,11 +112,19 @@ Form - A form or endorsement listed in the forms schedule or attached to the pol
   sequence: text - Sequence or item number printed after the form number, as printed.
   building_number: text - Number of the building the form is listed for, as printed beside it. Omitted for a form that applies to the whole policy.
   location_number: text - Number of the location of the building the form is listed for, as printed beside it ("Loc 2/Bldg 1": 2). Omitted when no location is printed with the building.
+ParticipatingInsurer - An insurer that takes part in the policy (quota share, layered or co-insured participation).
+  name: text - Name of the participating insurer.
+  policy_number: text - Policy number the participating insurer issued for its share.
+  share_percent: percent - Share of the loss the insurer takes (quota share %, participation).
+  limit: money - Limit of liability of the insurer's share.
+  premium: money - Premium of the insurer's share.
 
 ## Value kinds
 Written as `{"r", "v", "p"}`; what `v` holds:
 text: string/number/boolean
+date: string - A date. `v` is MM/DD/YYYY, or null when the printed wording is not a date (e.g. a retroactive date printed 'Full Prior Acts').
 money: number - An amount of money. `v` is a number, or null when the printed wording is not an amount ('Included', 'Not Covered'). Where the entry has an `included` field, whether it applies is recorded there.
+percent: number - A percentage. `v` is a number: 5% -> 5.
 
 ## Codes
 FormType: declarations | schedule | coverage_form | endorsement | notice | application | correspondence | other
