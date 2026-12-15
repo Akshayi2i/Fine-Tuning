@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # A whole cycle on the pod in one command, from the documents already imported to the packaged release:
 #
-#   bash scripts/pod_run.sh start cycle -- bash scripts/full_cycle.sh [--after RUN]... [--tenant T] [-- FINETUNE_OPTIONS]
+#   bash scripts/pod_run.sh start cycle -- bash scripts/full_cycle.sh [--after RUN]... [--built V] [--tenant T] [-- FINETUNE_OPTIONS]
 #
 #   e.g. bash scripts/pod_run.sh start cycle2 -- bash scripts/full_cycle.sh --after importc2 --after ocrloop -- --skip-ingest --fresh
+#
+#   --built V: the corpus of version V was built already, on a machine that costs less (decision 2026-12-15), and its
+#              store copied here. Nothing is built: the cycle starts at training, under that version.
 #
 # 1. Waits for each --after run (a pod_run.sh name: the import, an OCR pass) to finish, and stops if one did not
 #    exit 0 - a cycle trained on half an import is not the cycle that was asked for.
@@ -14,11 +17,15 @@
 # 4. Freezes V's test split as the tenant's eval set when none is frozen (the gate scores the frozen set; nothing
 #    in the build makes it), and copies the frozen golds' review records (the gate refuses a gold without one).
 # 5. Runs `package --version V --keep-staging` (calibration, the gate on every GPU, the release, left gated).
+# 6. With the stages' data on this machine's disk (FIDEON_STORAGE=local): saves the trained adapter to Azure as soon
+#    as it is selected, and adapter, reports and release again at the end. That the save CAN be made is checked before
+#    anything is trained. A last save that fails leaves the pod up, whatever FULL_CYCLE_STOP_POD says.
 #
 # It stops at the first step that fails and says how to resume from there; nothing after a failed step runs.
 #   FIDEON_PYTHON     /workspace/venv/bin/python   the interpreter the steps run with
 #   FIDEON_LOG_DIR    /workspace/logs              where pod_run.sh keeps each run's .exit marker
 #   FULL_CYCLE_POLL_S 60                           seconds between looks at an --after run
+#   FULL_CYCLE_SAVE_HOURS 120                      the Azure login must last at least this long from the start
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,9 +36,11 @@ export FIDEON_DETACHED=1
 
 after=()
 tenant=""
+built=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --after) [ $# -ge 2 ] || { echo "full_cycle: --after needs a run name" >&2; exit 2; }; after+=("$2"); shift 2 ;;
+    --built) [ $# -ge 2 ] || { echo "full_cycle: --built needs a version" >&2; exit 2; }; built="$2"; shift 2 ;;
     --tenant) [ $# -ge 2 ] || { echo "full_cycle: --tenant needs a name" >&2; exit 2; }; tenant="$2"; shift 2 ;;
     --) shift; break ;;
     *) echo "full_cycle: unknown option $1 (finetune's options go after --)" >&2; exit 2 ;;
@@ -96,18 +105,45 @@ say "stopping the MinerU servers: training needs the GPUs"
 bash scripts/mineru_server.sh stop
 
 # 3. The cycle.
-version="$(value 'import sys
+if [ -n "$built" ]; then
+  version="$built"
+else
+  version="$(value 'import sys
 from artifact_registry.blob_client import BlobClient
 from registry_utils.releases import next_cycle_version
 print(next_cycle_version(BlobClient(), sys.argv[1] or None))')"
+fi
 case "$version" in
   v[0-9]*) ;;
   *) say "could not work out the next version (got '$version'): stopping"; exit 1 ;;
 esac
-say "this cycle is $version: finetune $* (build the corpus, freeze beside training, then train)"
+if [ -n "$built" ]; then
+  say "this cycle is $version, its corpus already built: finetune $* (freeze beside training, then train)"
+else
+  say "this cycle is $version: finetune $* (build the corpus, freeze beside training, then train)"
+fi
+
+# The stages' data stays on this disk: the trained adapter must reach Azure before the pod stops. Asked now, not
+# after days of training: a login that ends before the run does, or a version name Azure already holds.
+local_store="$(value 'from artifact_registry.blob_client import uses_local_storage
+print(uses_local_storage())')"
+push_args=()
+case "$local_store" in
+  True)
+    push_args=(--push-adapters)
+    if ! "$PY" -m scripts.save_to_azure --version "$version" --check --needs-hours "${FULL_CYCLE_SAVE_HOURS:-120}"; then
+      say "the trained model could not be saved to Azure at the end: stopping before any work"
+      exit 1
+    fi ;;
+  False) ;;
+  *) say "could not tell where the stages keep their data (got '$local_store'): stopping"; exit 1 ;;
+esac
+save_to_azure() { "$PY" -m scripts.save_to_azure --version "$version" ${tenant_args[@]+"${tenant_args[@]}"}; }
 
 # 3a. Build the corpus (ingest through dataset_build): the test split must exist before it can freeze.
-if ! "$PY" -m orchestration.run finetune --version "$version" --to-stage dataset_build \
+if [ -n "$built" ]; then
+  say "not building a corpus: training reads the one built as $version"
+elif ! "$PY" -m orchestration.run finetune --version "$version" --to-stage dataset_build \
       ${tenant_args[@]+"${tenant_args[@]}"} "$@"; then
   say "the corpus build stopped. Resume it: bash scripts/pod_run.sh start ${version}r -- $PY -m" \
       "orchestration.run finetune --version $version --from-stage <the stage that failed> $*   then package as below"
@@ -141,7 +177,13 @@ fi
 say "training and checkpoint selection for $version"
 train_rc=0
 "$PY" -m orchestration.run finetune --version "$version" --from-stage training \
-    ${tenant_args[@]+"${tenant_args[@]}"} "$@" || train_rc=$?
+    ${push_args[@]+"${push_args[@]}"} ${tenant_args[@]+"${tenant_args[@]}"} "$@" || train_rc=$?
+
+# The selected adapter is in the store (--push-adapters): saved now, before the hours of calibration and testing.
+if [ "$train_rc" = "0" ] && [ "$local_store" = "True" ]; then
+  say "saving the trained adapter of $version to Azure"
+  save_to_azure || say "this save failed; it is tried again at the end, and the pod stays up if that fails too"
+fi
 
 # 3d. The background freeze must have finished AND succeeded before the gate reads the set.
 if [ -n "$freeze_pid" ]; then
@@ -179,6 +221,15 @@ if ! "$PY" -m orchestration.run package --version "$version" --keep-staging ${te
   say "package stopped. Resume it: bash scripts/pod_run.sh start ${version}p -- $PY -m orchestration.run package" \
       "--version $version --from-stage <calibrate|evaluation_gate|package> --keep-staging"
   exit 1
+fi
+if [ "$local_store" = "True" ]; then
+  say "saving $version to Azure: adapter, reports, release"
+  if ! save_to_azure; then
+    STOP_POD=never
+    say "$version is trained and packaged but NOT saved to Azure: the pod is left up, and bills. Save it, then stop" \
+        "the pod by hand: $PY -m scripts.save_to_azure --version $version"
+    exit 1
+  fi
 fi
 say "done: $version is packaged and gated, not promoted (shadow, then promote, decide that)"
 if [ "$STOP_POD" != "never" ]; then

@@ -175,7 +175,7 @@ class DataHealth:
         if self.excluded_eval:
             out.append(f"  left out by design, frozen eval set and its families: {len(self.excluded_eval)}")
         if self.twins_left_out:
-            out.append(f"  left out by design, twins over the per-seed cap: {len(self.twins_left_out)}")
+            out.append(f"  left out by design, twins over the train or test cap: {len(self.twins_left_out)}")
         out.append(f"  pages whose OCR text held pictures (taken out): {summary['pages_with_pictures']} "
                    f"({summary['pictures_removed']} pictures, {summary['characters_removed']:,} characters)")
         for page in self.picture_pages[:SHOWN]:

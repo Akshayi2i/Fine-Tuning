@@ -33,8 +33,16 @@ if [ "$1" = "-c" ]; then
   case "$2" in
     *next_cycle_version*) echo "INFO some library line"; echo "v4" ;;
     *is_frozen*) echo "${FROZEN:-False}" ;;
+    *uses_local_storage*) echo "${LOCAL-False}" ;;
   esac
   exit 0
+fi
+if [ "$2" = "scripts.save_to_azure" ]; then
+  case "$*" in
+    *--check*) exit "${CHECK_EXIT:-0}" ;;
+    *) n=$(grep -c "save_to_azure --version v[0-9]*$" "$S/calls"); [ "$n" -gt 1 ] && exit "${LAST_SAVE_EXIT:-0}"
+       exit "${FIRST_SAVE_EXIT:-0}" ;;
+  esac
 fi
 case "$3" in
   finetune) case "$*" in
@@ -183,3 +191,70 @@ def test_the_pod_is_left_up_when_told_never(tmp_path):
                              before='chmod +x "$S/runpodctl"')
     assert code == 0
     assert not any("runpodctl stop" in c for c in calls)
+
+
+# --------------------------------------------------------------------------
+# The stages' data on this machine's disk: the model reaches Azure before the pod stops (decision 2026-12-15)
+# --------------------------------------------------------------------------
+
+POD = 'PATH="$S:$PATH" RUNPOD_POD_ID=pod123'
+
+
+def _with_pod(tmp_path: Path, args: str, env: str) -> tuple[int, list[str], str]:
+    (tmp_path / "runpodctl").write_bytes(b'#!/usr/bin/env bash\necho "runpodctl $*" >> "$S/calls"\n')
+    return _run(tmp_path, args, env=f"{POD} {env}", before='chmod +x "$S/runpodctl"')
+
+
+def _at(calls: list[str], text: str) -> list[int]:
+    return [i for i, call in enumerate(calls) if text in call]
+
+
+def test_a_local_run_saves_after_training_and_again_before_the_pod_stops(tmp_path):
+    code, calls, out = _with_pod(tmp_path, "-- --fresh", "LOCAL=True")
+    assert code == 0, out
+    check, saves = _at(calls, "save_to_azure --version v4 --check"), _at(calls, "save_to_azure --version v4")
+    train, package, stop = _at(calls, "--from-stage training"), _at(calls, "run package"), _at(calls, "runpodctl stop")
+    assert len(check) == len(train) == len(package) == len(stop) == 1 and len(saves) == 3
+    assert check[0] < _at(calls, "--to-stage dataset_build")[0]          # asked before any work
+    assert train[0] < saves[1] < package[0] < saves[2] < stop[0]
+    assert "--push-adapters" in calls[train[0]]                           # what puts the adapter in the store
+
+
+def test_a_run_whose_stages_use_azure_saves_nothing_twice(tmp_path):
+    code, calls, _out = _run(tmp_path, "-- --fresh")
+    assert code == 0 and not _at(calls, "save_to_azure") and not _at(calls, "--push-adapters")
+
+
+def test_a_login_that_cannot_save_stops_the_cycle_before_any_work(tmp_path):
+    code, calls, out = _run(tmp_path, "-- --fresh", env="LOCAL=True CHECK_EXIT=1")
+    assert code == 1 and not _at(calls, "run finetune") and "stopping before any work" in out
+
+
+def test_not_knowing_where_the_data_is_kept_stops_the_cycle(tmp_path):
+    code, calls, out = _run(tmp_path, "-- --fresh", env="LOCAL=")
+    assert code == 1 and not _at(calls, "run finetune") and "could not tell where" in out
+
+
+@pytest.mark.parametrize("when", ["success", "always"])
+def test_a_model_not_saved_leaves_the_pod_up(tmp_path, when):
+    code, calls, out = _with_pod(tmp_path, "-- --fresh", f"LOCAL=True LAST_SAVE_EXIT=1 FULL_CYCLE_STOP_POD={when}")
+    assert code == 1 and not _at(calls, "runpodctl stop") and "NOT saved to Azure" in out
+
+
+def test_a_first_save_that_failed_does_not_stop_the_test(tmp_path):
+    code, calls, out = _with_pod(tmp_path, "-- --fresh", "LOCAL=True FIRST_SAVE_EXIT=1")
+    assert code == 0, out
+    assert _at(calls, "run package") and _at(calls, "runpodctl stop")
+
+
+def test_a_corpus_built_elsewhere_is_trained_not_built_again(tmp_path):
+    code, calls, out = _run(tmp_path, "--built v7 -- --fresh")
+    assert code == 0, out
+    assert not _at(calls, "next_cycle_version") and not _at(calls, "--to-stage dataset_build")
+    assert _at(calls, "finetune --version v7 --from-stage training --fresh")
+    assert _at(calls, "freeze-eval-set --corpus v7") and _at(calls, "package --version v7 --keep-staging")
+
+
+def test_a_built_version_that_is_no_version_is_refused(tmp_path):
+    code, calls, _out = _run(tmp_path, "--built latest -- --fresh")
+    assert code == 1 and not _at(calls, "run finetune")

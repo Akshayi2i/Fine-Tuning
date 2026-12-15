@@ -143,6 +143,9 @@ class GroupSplitAssignment:
     #: The per-seed twin cap applied to train, and twins it dropped, per family.
     twin_cap: int | None = None
     twins_dropped: dict[str, int] = field(default_factory=dict)
+    #: The test split's own cap (twins per real document), and twins it dropped, per family.
+    test_twin_cap: int | None = None
+    test_twins_dropped: dict[str, int] = field(default_factory=dict)
 
     #: Groups per split per line of business, per doc type — what the ratio
     #: actually produced for each line.
@@ -207,6 +210,8 @@ class GroupSplitAssignment:
             "held_out_source_ids": sorted(self.held_out_source_ids),
             "twin_cap": self.twin_cap,
             "twins_dropped": dict(sorted(self.twins_dropped.items())),
+            "test_twin_cap": self.test_twin_cap,
+            "test_twins_dropped": dict(sorted(self.test_twins_dropped.items())),
             "continues": self.continues,
             "pinned_to_train": {k: dict(sorted(v.items()))
                                 for k, v in sorted(self.pinned_to_train.items())},
@@ -672,6 +677,42 @@ def cap_twins(documents: list[Any], assignment: GroupSplitAssignment, *,
     if dropped:
         log.info("twin cap: %d twin(s) above %d per seed and render mode left out of train",
                  len(dropped), cap)
+    return [d for d in documents if d.source_id not in dropped]
+
+
+def cap_test_twins(documents: list[Any], assignment: GroupSplitAssignment, *,
+                   per_real: int | None, seed: int = 42) -> list[Any]:
+    """``documents`` with at most ``per_real`` synthetic twins per real document in test.
+
+    Decision 2026-12-15 (user): a test twin is read as often as a real policy and
+    no score of the real policies depends on it. A twin records its source
+    document's family, not which real policy of it, so the limit is the family's:
+    ``per_real`` times its real test documents (times one, when it has none). The
+    twins kept are chosen by a seeded hash of their ids. Real documents, train and
+    validation are never dropped. None: no limit. A twin left out of test trains
+    nowhere: it is in the corpus no more. Recorded on ``assignment``.
+    """
+    if per_real is None:
+        return documents
+    reals: dict[str, int] = defaultdict(int)
+    twins: dict[str, list[Any]] = defaultdict(list)
+    for document in documents:
+        if assignment.assignment.get(document.family) != "test":
+            continue
+        if document.synthetic:
+            twins[document.family].append(document)
+        else:
+            reals[document.family] += 1
+    dropped: set[str] = set()
+    assignment.test_twin_cap = per_real
+    for family, members in twins.items():
+        keep = per_real * max(1, reals[family])
+        ordered = sorted(members, key=lambda d: (_stable_hash(d.source_id, seed, "test-twin-cap"), d.source_id))
+        if over := ordered[keep:]:
+            dropped.update(d.source_id for d in over)
+            assignment.test_twins_dropped[family] = len(over)
+    if dropped:
+        log.info("test twin cap: %d twin(s) above %d per real document left out of test", len(dropped), per_real)
     return [d for d in documents if d.source_id not in dropped]
 
 

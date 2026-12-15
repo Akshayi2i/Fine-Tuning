@@ -143,6 +143,14 @@ bash scripts/pod_run.sh start cycle3 -- bash scripts/full_cycle.sh \
 - `full_cycle.sh` runs ingest → corpus → train → (freeze in parallel) → calibrate → gate → package,
   then **stops the pod** (`FULL_CYCLE_STOP_POD=success`). To keep it up for debugging:
   `FULL_CYCLE_STOP_POD=never bash scripts/full_cycle.sh ...`.
+- **Corpus built beforehand on another machine** (decision 2026-12-15: prepare everything before renting). There:
+  `orchestration.run finetune --version <vN> --to-stage dataset_build --fresh` with `FIDEON_STORAGE=local`, then copy
+  its store folder (`/workspace/store`) to the pod's `/workspace/store`. On the pod:
+  `bash scripts/pod_run.sh start cycle3 -- bash scripts/full_cycle.sh --built <vN> -- --fresh`.
+  `<vN>` must be a version Azure does not hold yet (v4 is cycle 2's).
+- **The model is saved to Azure before the pod stops** when `FIDEON_STORAGE=local`: once when the adapter is selected,
+  again after packaging. The Azure login is checked first and must last 120 h (`FULL_CYCLE_SAVE_HOURS`). If the last
+  save fails the pod stays up. Not yet run on a pod.
 - Watch it: `bash scripts/pod_run.sh status cycle3` and `bash scripts/cycle_status.sh`.
 
 **During the run — decide the 2.7‑pass stop (#3):** when checkpoint selection runs, compare the last

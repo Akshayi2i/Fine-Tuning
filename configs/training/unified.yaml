@@ -326,6 +326,12 @@ evaluation:
   # The gate still averages the same modes; below 1.0 ocr_arbitration_accuracy
   # is over fewer documents. Part of the yardstick.
   golden_noisy_share: 1.0
+  # At most this many synthetic twins per real policy in the test split, applied
+  # when the corpus is built, so before the set is frozen (decision 2026-12-15).
+  # Cycle 3 delivers 354 twins beside 74 real test policies; 2 keeps 146. Scores
+  # over real policies do not depend on it; those over every document do. A
+  # twin left out of test is not trained on either. null = keep every one.
+  test_twins_per_real: 2
   # Golden-eval readings sent at once, on a backend that answers requests as
   # they finish (a served vLLM). Results are put back in order.
   golden_documents_in_flight: 4

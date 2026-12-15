@@ -201,3 +201,75 @@ def test_a_checkpoint_folder_is_saved_once(tmp_path):
     assert save_dir(azure, checkpoint, "adapters/scope/policy/v4/checkpoint-300") == 2
     assert azure.read_bytes("adapters/scope/policy/v4/checkpoint-300/adapter_model.safetensors") == b"w"
     assert save_dir(azure, checkpoint, "adapters/scope/policy/v4/checkpoint-300") == 0
+
+
+# --------------------------------------------------------------------------
+# A whole version, saved before the machine stops (decision 2026-12-15)
+# --------------------------------------------------------------------------
+
+NOW = datetime(2026, 12, 20, tzinfo=UTC)
+
+
+def _trained(local) -> BlobClient:
+    from common.adapter import ADAPTER
+
+    store = BlobClient(backend=local)
+    run = ADAPTER.run_id("v5")
+    for key in ("adapters/scope/policy/v5/adapter_config.json", "adapters/scope/policy/v5/adapter_model.safetensors",
+                "eval-reports/v5/scope/policy/summary.json", paths.eval_answers_key(run),
+                paths.run_manifest(run, "unified"), f"{paths.release_dir('v5')}/bundle.json",
+                # another version's, the corpus and the eval set: not this model's
+                "eval-reports/v50/scope/policy/summary.json", paths.corpus_manifest("v5"),
+                f"{paths.golden_eval_set_dir()}/manifest.json"):
+        store.write_bytes(key, key.encode())
+    return store
+
+
+def _sas(hours: float) -> dict[str, str]:
+    return {"AZURE_STORAGE_SAS_TOKEN": f"sp=rwl&se={NOW + timedelta(hours=hours):%Y-%m-%dT%H:%M:%SZ}&sig=x"}
+
+
+def test_a_version_is_saved_whole_and_nothing_else(local):
+    from scripts.save_to_azure import version_prefixes
+
+    store, azure = _trained(local), BlobClient(backend=InMemoryBackend())
+    assert save_prefixes(store, azure, version_prefixes(store, "v5")) == (6, 0)
+    saved = azure.list("")
+    assert "adapters/scope/policy/v5/adapter_model.safetensors" in saved and len(saved) == 6
+    assert not [k for k in saved if k.startswith(("corpus", "golden-eval-set", "eval-reports/v50"))]
+    assert save_prefixes(store, azure, version_prefixes(store, "v5")) == (0, 6)      # the last save sends what is new
+
+
+def test_records_without_the_model_are_refused(local):
+    from scripts.save_to_azure import version_prefixes
+
+    store = _trained(local)
+    store.delete("adapters/scope/policy/v5/adapter_model.safetensors")
+    with pytest.raises(BlobError, match="adapter_model.safetensors. Nothing was sent"):
+        version_prefixes(store, "v5")
+
+
+def test_what_would_stop_the_save_is_said_before_the_run(local):
+    from scripts.save_to_azure import another_model_there, version_problems
+
+    store, azure = _trained(local), BlobClient(backend=InMemoryBackend())
+    assert version_problems(store, azure, "v5", _sas(200), needs_hours=120, now=NOW) == []
+    assert "less than the 120 hours" in version_problems(store, azure, "v5", _sas(50), needs_hours=120, now=NOW)[0]
+    assert "expired" in version_problems(store, azure, "v5", _sas(-1), now=NOW)[0]
+    weights = "adapters/scope/policy/v5/adapter_model.safetensors"
+    azure.write_bytes(weights, store.read_bytes(weights))
+    assert another_model_there(store, azure, "v5") is None                           # this run's own, saved earlier
+    azure.write_bytes(weights, b"an earlier cycle's model")
+    assert "already holds another model as v5" in version_problems(store, azure, "v5", _sas(200), now=NOW)[0]
+
+
+def test_a_login_that_cannot_write_is_found_before_the_run(local, monkeypatch):
+    from scripts.save_to_azure import version_problems
+
+    azure = BlobClient(backend=InMemoryBackend())
+
+    def refused(*_a, **_k):
+        raise AccessDeniedError("no write")
+
+    monkeypatch.setattr(azure, "write_bytes", refused)
+    assert "cannot be written to" in version_problems(_trained(local), azure, "v5", _sas(200), now=NOW)[0]

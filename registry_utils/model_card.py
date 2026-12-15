@@ -142,7 +142,9 @@ def _hold_out(stats: Any) -> list[str]:
             f"Families moved into test by the hold-out: "
             f"{sum((policy.get('moved_to_test') or {}).values())}.",
             f"Twin cap per seed and render mode: {_value(policy.get('twin_cap'))}; twins it left out "
-            f"of train: {policy.get('twins_dropped') or 0}.", ""]
+            f"of train: {policy.get('twins_dropped') or 0}.",
+            f"Test twins kept per real document: {_value(policy.get('test_twin_cap'))}; left out of test: "
+            f"{policy.get('test_twins_dropped') or 0}.", ""]
     return out
 
 
