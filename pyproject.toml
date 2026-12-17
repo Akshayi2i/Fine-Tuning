@@ -132,6 +132,7 @@ markers = [
     "azure: requires live Azure (skipped in CI; use the mock blob backend)",
     "slow: long-running",
     "format_profile(name): run in this format profile, not the shipped one (tests/conftest.py)",
+    "shipped_page_reading: read batch.share_page_reading as shipped, not off (tests/conftest.py)",
 ]
 filterwarnings = ["ignore::DeprecationWarning:pytest_asyncio.*"]
 

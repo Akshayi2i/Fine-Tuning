@@ -127,11 +127,12 @@ has been run. Calculated gain on the cycle‑3 rows: about 10% less time per ste
 
 **Read each window's pages once.** Today the model reads the same pages again for each question (decl,
 arrays, forms). `share_page_reading` reads them once and asks the questions after them, each hidden from the
-others. Questions, answers and corpus stay the same. Off until both checks below have been done.
-Calculated on the cycle‑3 rows: 66% of the tokens, so about 41–45 h on 1 GPU and 13–15 h on 4.
+others. Questions, answers and corpus stay the same. **On in the config since 2026-12-17** (user decision);
+both checks below must still be done before the full run. Calculated on the cycle‑3 rows: 66% of the tokens,
+so about 41–45 h on 1 GPU and 13–15 h on 4.
 
-1. Set `share_page_reading: true` under `batch:` and run the benchmark above.
-   Note `training_hours_estimated` and `seconds_per_question`, and the same two from the run without it.
+1. Run the benchmark above once as configured (`share_page_reading: true`) and once with it set to `false`.
+   Note `training_hours_estimated` and `seconds_per_question` from both.
    **Do not compare s/step:** a step holds a different number of questions.
 2. Check on this GPU that every question gives the same result both ways (one GPU, six windows):
 

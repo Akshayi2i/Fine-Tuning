@@ -14,8 +14,10 @@ The prompts, the answers, the corpus and serving do not change.
 It uses the flash attention the run already uses: each question is a sequence whose attended side is the pages
 plus itself, and it keeps the positions it has when read alone. No attention mask is built.
 
-It ships off. It is turned on after scripts/check_shared_pages.py says PASS on the GPU and the benchmark shows
-the time (POD_SESSION_CYCLE3_COMMANDS.md, section 3).
+It shipped off. **2026-12-17: turned on in the config by the user's decision** (all 16 time changes adopted,
+2026-12-17-adopt-all-16-time-changes.md). scripts/check_shared_pages.py must still say PASS on the GPU, and the
+benchmark show the time, before the full run (POD_SESSION_CYCLE3_COMMANDS.md, section 3); FAIL = set it back
+to false.
 
 ## What is known
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import pytest
@@ -81,6 +82,27 @@ def _format_profile(request, monkeypatch):
 
         profile = marker.args[0]
         monkeypatch.setattr(common.config, "shared_format_config", lambda: {"profile": profile})
+
+
+@pytest.fixture(autouse=True)
+def _pages_read_per_question(request, monkeypatch):
+    """``batch.share_page_reading`` is on in the shipped config since 2026-12-17 (user decision). Its run path
+    asks the installed ms-swift how rows are dealt to the GPUs (training.row_order.swift_dealing), and the
+    laptop has no ms-swift. So tests run with it off, as before that date; the shared-reading tests set it
+    themselves (tests/test_shared_pages.py), and ``@pytest.mark.shipped_page_reading`` reads it as shipped."""
+    if request.node.get_closest_marker("shipped_page_reading") is not None:
+        return
+    import common.config
+
+    real = common.config._profiled_training_config
+
+    def per_question(name, profile):
+        cfg = copy.deepcopy(real(name, profile))
+        if isinstance(cfg.get("batch"), dict) and "share_page_reading" in cfg["batch"]:
+            cfg["batch"]["share_page_reading"] = False
+        return cfg
+
+    monkeypatch.setattr(common.config, "_profiled_training_config", per_question)
 
 
 @pytest.fixture

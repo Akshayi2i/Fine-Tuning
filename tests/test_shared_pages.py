@@ -170,9 +170,11 @@ def test_windows_that_the_gpus_cannot_share_evenly_are_refused_before_staging(mo
         T.build_training_config(corpus_paths=[f"e{i}" for i in range(4)], output_dir="/o", train_rows=100)
 
 
-def test_it_ships_off():
+@pytest.mark.shipped_page_reading
+def test_shared_reading_is_on_and_row_balance_off():
+    # share_page_reading on since 2026-12-17 (user decision); the GPU check still runs before the full run.
     cfg = T.training_config("unified")
-    assert cfg["batch"]["share_page_reading"] is False and cfg["batch"]["balance_rows_across_gpus"] is False
+    assert cfg["batch"]["share_page_reading"] is True and cfg["batch"]["balance_rows_across_gpus"] is False
 
 
 def test_the_benchmark_compares_the_two_ways_per_question():

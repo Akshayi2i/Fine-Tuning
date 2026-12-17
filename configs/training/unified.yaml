@@ -185,10 +185,11 @@ batch:
   # Read each window's pages once and all its questions (decl, arrays, forms) after
   # them, each hidden from the others, instead of the pages again for every question
   # (training/shared_pages.py, training/swift_plugins/fideon_shared_pages.py). The
-  # prompts, the answers and the corpus stay as they are, so serving does too. Off
-  # until the GPU check has passed (scripts/check_shared_pages.py) and the benchmark
-  # shows the time. In the run fingerprint, like the line above.
-  share_page_reading: false
+  # prompts, the answers and the corpus stay as they are, so serving does too. On
+  # since 2026-12-17 (user decision: all 16 time changes adopted). The GPU check
+  # (scripts/check_shared_pages.py) must still say PASS on the pod before the full
+  # run; FAIL = set this back to false. In the run fingerprint, like the line above.
+  share_page_reading: true
   # With share_page_reading, windows per optimizer step, over all GPUs, in place of
   # effective_batch_size: 4 windows are 8.0 questions on average on cycle 3's lean
   # plan (a damaged-text question counts as a window of its own: its pages differ
