@@ -75,7 +75,8 @@ ANSWERS_FORMAT = 1
 _KIND = "golden_eval_answers"
 
 #: The settings the golden eval read under, as its report records them.
-_SETTINGS: tuple[str, ...] = ("run_to_run_check", "run_to_run_mode", "run_to_run_share", "golden_noisy_share")
+_SETTINGS: tuple[str, ...] = ("run_to_run_check", "run_to_run_mode", "run_to_run_share", "golden_noisy_share",
+                               "golden_ocr_share")
 
 #: What the eval report records of the readings themselves, not of how they
 #: were scored: carried onto the re-scored report as it was.
@@ -414,12 +415,13 @@ def _readings(documents: Sequence[Any], rows: Sequence[dict[str, Any]]
 
     repeat, repeat_mode = golden_eval.run_to_run_check(), golden_eval.run_to_run_mode()
     noisy_share, repeat_share = golden_eval.golden_noisy_share(), golden_eval.run_to_run_share()
+    ocr_share = golden_eval.golden_ocr_share()
     stored = {(str(row["metadata"].get("source_id")), str(row["metadata"].get("modality_mode"))): row
               for row in rows}
     triples: list[tuple[Any, Any, dict[str, Any]]] = []
     for doc in documents:
         for mode in golden_eval.golden_modes():
-            if mode == "noisy_ocr_image" and not golden_eval.in_share(doc.source_id, noisy_share, "noisy"):
+            if not golden_eval.reads_in_mode(doc.source_id, mode, noisy_share, ocr_share):
                 continue
             row = stored.get((doc.source_id, mode))
             if row is None:
@@ -435,5 +437,6 @@ def _readings(documents: Sequence[Any], rows: Sequence[dict[str, Any]]
                 metadata.pop(REPEAT_ANSWER, None)
             triples.append((doc.golden, row["answer"], metadata))
     settings = {"run_to_run_check": repeat, "run_to_run_mode": repeat_mode,
-                "run_to_run_share": repeat_share, "golden_noisy_share": noisy_share}
+                "run_to_run_share": repeat_share, "golden_noisy_share": noisy_share,
+                "golden_ocr_share": ocr_share}
     return triples, settings

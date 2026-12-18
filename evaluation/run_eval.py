@@ -318,11 +318,14 @@ def yardstick_settings() -> dict[str, Any]:
     readings is scored, so another number). And the modes it reads, when not
     all three (``golden_modes``, time change 13): a report over image_only alone
     is another number than one over every mode. Left out when all three are read,
-    so the reports made before the setting keep their fingerprint."""
+    so the reports made before the setting keep their fingerprint. And the share
+    read in ocr_plus_image (``golden_ocr_share``, time change 13 part only), when
+    below 1.0, for the same reason."""
     from evaluation.golden_eval import (
         GOLDEN_MODES,
         golden_modes,
         golden_noisy_share,
+        golden_ocr_share,
         run_to_run_mode,
         run_to_run_share,
     )
@@ -332,6 +335,8 @@ def yardstick_settings() -> dict[str, Any]:
     modes = golden_modes()
     if tuple(modes) != tuple(GOLDEN_MODES):
         settings["golden_modes"] = list(modes)
+    if golden_ocr_share() < 1.0:
+        settings["golden_ocr_share"] = golden_ocr_share()
     return settings
 
 
@@ -419,7 +424,7 @@ def yardstick_difference(
     if all(modes) and modes[0] != modes[1]:
         return (f"the two read their run-to-run repeat in different modes (the promoted release "
                 f"{modes[0]}, the candidate {modes[1]}), so their run_to_run_agreement are two numbers")
-    for share in ("golden_noisy_share", "run_to_run_share"):
+    for share in ("golden_noisy_share", "golden_ocr_share", "run_to_run_share"):
         shares = (promoted.get(share), candidate.get(share))
         if all(s is not None for s in shares) and float(shares[0]) != float(shares[1]):
             return (f"the two read different shares of the frozen set ({share}: the promoted release "

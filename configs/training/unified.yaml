@@ -352,22 +352,20 @@ evaluation:
   # The golden eval reads every document a second time in run_to_run_mode, its
   # windows sent in reverse order, and the gate holds the release to
   # run_to_run_agreement (evaluation.golden_eval). Costs one more pass in that
-  # mode over the frozen set. Off since 2026-12-18 (time change 13, full
-  # version, the owner's decision of 2026-12-17): the test is read once, so
-  # run_to_run_agreement is not measured for the release; the gate reports it
-  # unmeasured and still flags it (user, 2026-12-18). Model selection's own
-  # repeat (selection_run_to_run_check, above) is not this setting.
-  run_to_run_check: false
-  # The ways the golden eval reads each document (evaluation.golden_eval.golden_modes);
-  # unset = all three: ocr_plus_image, noisy_ocr_image, image_only. image_only alone
-  # since 2026-12-18 (time change 13, full version, owner's decision of 2026-12-17):
-  # 2,304 readings of the 74 real test policies instead of 7,709. Still measured: the
-  # served score, made-up values (held to the frozen page text, not to another
-  # reading) and the tier. Not measured: the text+picture score
-  # (real_ocr_plus_image_accuracy) and the damaged-text score
-  # (ocr_arbitration_accuracy); the gate reports them unmeasured and still flags
-  # them (user, 2026-12-18). Part of the yardstick (run_eval.yardstick_settings).
-  golden_modes: [image_only]
+  # mode over the frozen set. On, on every test policy (run_to_run_share 1.0):
+  # it is the only check that tells a bad run from a noisy one. It was off on
+  # 18 Dec (time change 13, full version) and is back on the same day (user,
+  # after the review of the 16 changes: change 13 in part only). Model
+  # selection's own repeat (selection_run_to_run_check, above) is not this setting.
+  run_to_run_check: true
+  # The ways the golden eval reads each document (evaluation.golden_eval.golden_modes):
+  # a list of ocr_plus_image, noisy_ocr_image, image_only; unset = all three. Unset
+  # (time change 13, part only, user 2026-12-18 after the review of the 16 changes):
+  # every mode is read, ocr_plus_image and noisy_ocr_image each on a quarter of the
+  # test (golden_ocr_share, golden_noisy_share below). It was [image_only] earlier on
+  # 18 Dec (the full version), which left the text+picture, damaged-text and
+  # same-answer-twice scores unmeasured. Part of the yardstick when set.
+  # golden_modes: [image_only]
   # Reading engines a GPU for selection, calibration and the gate
   # (inference_core.engine_slots; null or 1 = one, as before). An engine prepares
   # one request's page images at a time while the GPU waits; three on a card
@@ -397,6 +395,13 @@ evaluation:
   # not corrupted text. The gate still averages the same modes; below 1.0
   # ocr_arbitration_accuracy is over fewer documents. Part of the yardstick.
   golden_noisy_share: 0.25
+  # The share of the frozen set the golden eval reads in ocr_plus_image (the
+  # text+picture route), a deterministic subset like the two above; 1.0 = every
+  # document. 0.25 since 2026-12-18 (time change 13, part only): the text+picture
+  # score (real_ocr_plus_image_accuracy) is still measured, on about 18 of the 74
+  # real test policies. image_only made-up values are held to the frozen page
+  # text, whatever this share. Part of the yardstick (below 1.0).
+  golden_ocr_share: 0.25
   # At most this many synthetic twins per real policy in the test and validation
   # splits, applied when the corpus is built, so before the test set is frozen.
   # 0 = real policies alone (decision 2026-12-15, user; 2 in test before it that

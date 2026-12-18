@@ -90,3 +90,20 @@ give numbers.
   38-46 h.
 - **Not changed by this:** the review's other points (keep the second test reading on all 74 policies; stricter checks
   for 7 and 9; SXM only at the NVL price) are not acted on yet.
+
+## 18 December, later still: change 13 in part only; stricter checks for 7 and 9
+
+- **Decided by:** the user ("fix change 13 and the 7 and 9 checks first"), following the same review.
+- **Change 13, part only** (configs/training/unified.yaml):
+  - `run_to_run_check: true`, on every test policy (`run_to_run_share: 1.0`): the only check that tells a bad
+    run from a noisy one (the review). The gate measures `run_to_run_agreement` again.
+  - `golden_modes` unset: every mode is read again. The damaged-text reading on a quarter (`golden_noisy_share:
+    0.25`, change 5 as adopted) and the text+picture reading on a quarter: new setting `golden_ocr_share: 0.25`
+    (evaluation/golden_eval.py `golden_ocr_share`, `reads_in_mode`; part of the yardstick when below 1.0).
+  - Nothing is flagged as unmeasured any more (`switched_off_metrics()` is empty). The full version can still be
+    set (`golden_modes: [image_only]`, `run_to_run_check: false`) and is then flagged as before.
+- **Checks for 7 and 9** (scripts/compare_benchmarks.py, runbook §3): 200 steps a run instead of 30 (fewer
+  cannot be judged: exit 2), the same seed (42) and rows; and a steady-drift test besides the gap test: the
+  candidate's average signed difference from today's two runs must be within 3 standard errors of 0 (3 is a
+  chosen limit). Five 200-step runs: about 5.6 h on one H200, about 2.3 h on four (calculated, not measured).
+  Not built: the review's short evaluation slice (a benchmark run saves no adapter).

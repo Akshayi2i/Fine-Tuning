@@ -48,6 +48,7 @@ re‑confirm it matches the approved moves. `prepare_bundles` reads it from `dat
 **Step C — the yardstick settings, decided 2026-12-15** (`Documentation/decisions/2026-12-15-lean-training-plan.md`):
 - copies per real policy in the test and validation sets: **0**, real policies alone (#8);
 - `golden_noisy_share` **0.25**, `run_to_run_share` 1.0 (#9).
+- since 2026-12-18 (time change 13, part only, after the review of the 16 changes): every mode read, `golden_ocr_share` **0.25** (text+picture on a quarter), `run_to_run_check` **true** on every policy (`golden_modes` unset).
 
 **Step D — build the corpus (applies the overrides) then re‑freeze (pod; needs PyMuPDF; 🛑 confirm with
 Claude before freezing — it sets the permanent yardstick):**
@@ -162,22 +163,31 @@ package (Liger, change 9) by itself: it rebuilds the environment when `requireme
 | 10 | Keeps the page-position tables for each page size instead of rebuilding them for every page | `speed.cache_vision_positions` |
 | 11 | Three reading engines on each GPU for selection, calibration and the test | `evaluation.engines_per_gpu: 3` |
 
-Changes 7, 8 and 9: three or more benchmarks of 30 steps, compared by a script. Copy each `benchmark.json`
-aside before the next run (they all write to one folder).
+Changes 7, 8 and 9: five benchmarks of **200 steps** (raised from 30 on 2026-12-18, after the review of the
+16 changes), compared by a script. Every run uses the same seed (`seed: 42` in the training config) and the
+same rows in the same order. Copy each `benchmark.json` aside before the next run (they all write to one
+folder). Time: 200 steps x 20.28 s = about 68 min a run, 5 runs = about 5.6 h on one H200; on four H200s,
+one run a card, about 2.3 h (two rounds). Calculated from the one measured step time, not measured.
 
 ```bash
 B=<staging>/benchmarks/policy/<vN>/benchmark.json
 # today's setup, twice: all four speed switches false
-/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 30 && cp $B /workspace/logs/today-1.json
-/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 30 && cp $B /workspace/logs/today-2.json
-# then ONE switch true at a time (7, then 9, then 8), each run copied aside as above, then compared:
+/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 200 && cp $B /workspace/logs/today-1.json
+/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 200 && cp $B /workspace/logs/today-2.json
+# then ONE switch true at a time (7, then 9, then 8), --benchmark-steps 200, each copied aside as above, then:
 /workspace/venv/bin/python scripts/compare_benchmarks.py --base /workspace/logs/today-1.json \
   --base /workspace/logs/today-2.json --candidate /workspace/logs/lora16.json
 # change 8 also must stay under 88% of the card's memory:
 /workspace/venv/bin/python scripts/compare_benchmarks.py --base /workspace/logs/today-1.json \
   --base /workspace/logs/today-2.json --candidate /workspace/logs/recompute.json --peak-share 0.88
-# PASS = the loss stays inside today's normal gap AND the steps are faster (AND under 88% for 8). FAIL = false.
+# PASS = the loss stays inside today's normal gap AND shows no steady drift (its average difference from
+# today's, signed, within 3 standard errors of 0: catches a loss always a little higher, or lower) AND the
+# steps are faster (AND under 88% for 8). FAIL = false. Exit 2 = cannot compare: fewer than 200 steps, runs
+# of different corpora or batch sizes, or today's two runs identical at every step (then compare by hand).
 ```
+
+Not covered by this check: answers on validation documents (a benchmark run saves no adapter). The review
+asked for a short evaluation slice too; it is not built.
 
 Each run's log also says what it applied: lines starting `[fideon speed]`. Change 7 prints how many casts it
 skipped; change 9 prints the Liger pieces it switched on. No such line = the switch did not reach the trainer.

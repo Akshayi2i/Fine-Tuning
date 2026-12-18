@@ -103,12 +103,14 @@ def _pages_read_per_question(request, monkeypatch):
         cfg = copy.deepcopy(real(name, profile))
         if not shipped_pages and isinstance(cfg.get("batch"), dict) and "share_page_reading" in cfg["batch"]:
             cfg["batch"]["share_page_reading"] = False
-        # Time change 13 (2026-12-18): the shipped golden eval reads image_only once. The gate's tests were
-        # written for every mode read and the repeat made, and test what they test under that; the shipped
-        # reading is ``@pytest.mark.shipped_test_reading`` (tests/test_golden_modes.py).
+        # Time change 13, part only (2026-12-18): the shipped golden eval reads ocr_plus_image on a quarter of
+        # the test (golden_ocr_share 0.25). The gate's tests were written for every mode read on every document
+        # and the repeat made, and test what they test under that; the shipped reading is
+        # ``@pytest.mark.shipped_test_reading`` (tests/test_golden_modes.py).
         evaluation = cfg.get("evaluation")
         if not shipped_test and isinstance(evaluation, dict):
             evaluation.pop("golden_modes", None)
+            evaluation.pop("golden_ocr_share", None)
             evaluation["run_to_run_check"] = True
         # Time change 11 (2026-12-18): the shipped readings after training run 3 engines a GPU. The tests of
         # the parallel readings count one a GPU, as they were written; the shipped setting is

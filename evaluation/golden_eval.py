@@ -301,6 +301,7 @@ def evaluate(
     repeat_share: float | None = None,
     in_flight: int | None = None,
     cache: Any = None,
+    ocr_share: float | None = None,
 ) -> GoldenTriples:
     """``(expected, got, metadata)`` triples for :func:`run_eval.build_report`,
     in document order, then mode order - however many documents were in flight.
@@ -318,6 +319,11 @@ def evaluate(
     the corruption is noise in what the model reads, never in what the page
     prints. Until serving takes ``printed_texts`` the reading is held to the
     corrupted text, as before, and the metadata says so.
+
+    ``ocr_share`` (default :func:`golden_ocr_share`, 1.0: every document) reads
+    ocr_plus_image on that share of the documents alone, the same way. The
+    image_only readings' made-up values are held to the frozen page text either
+    way (:func:`borrowed_printed_check`), not to an ocr_plus_image reading.
 
     ``run_to_run`` (default: :func:`run_to_run_check`): after the normal
     passes, the ``repeat_mode`` reading (default: :func:`run_to_run_mode`,
@@ -351,6 +357,7 @@ def evaluate(
     repeat = run_to_run_check() if run_to_run is None else run_to_run
     repeat_mode = _known_mode(run_to_run_mode() if repeat_mode is None else repeat_mode)
     noisy_share = golden_noisy_share() if noisy_share is None else float(noisy_share)
+    ocr_share = golden_ocr_share() if ocr_share is None else float(ocr_share)
     repeat_share = run_to_run_share() if repeat_share is None else float(repeat_share)
     if repeat and repeat_mode not in modes:
         log.warning("golden eval: the run-to-run repeat reads %s, which this pass does not read (%s): "
@@ -366,7 +373,7 @@ def evaluate(
                     "to the corrupted text they are sent (not the clean frozen text)")
     with _documents_share_calls(model):
         return _evaluate_read(documents, model, modes, local, calibrators, thresholds, seed, clean_text,
-                              noisy_share, repeat, repeat_mode, repeat_share, in_flight, cache)
+                              noisy_share, repeat, repeat_mode, repeat_share, in_flight, cache, ocr_share)
 
 
 def _documents_share_calls(model: Any) -> Any:
@@ -406,7 +413,7 @@ def _documents_share_calls(model: Any) -> Any:
 def _evaluate_read(documents: Sequence[GoldenDocument], model: Any, modes: Sequence[str], local: Any,
                    calibrators: Any, thresholds: Any, seed: int, clean_text: bool, noisy_share: float,
                    repeat: bool, repeat_mode: str | None, repeat_share: float, in_flight: int | None,
-                   cache: Any) -> GoldenTriples:
+                   cache: Any, ocr_share: float = 1.0) -> GoldenTriples:
     from evaluation.run_eval import REPEAT_ANSWER
 
     workers = documents_in_flight(model) if in_flight is None else max(1, int(in_flight))
@@ -414,7 +421,7 @@ def _evaluate_read(documents: Sequence[GoldenDocument], model: Any, modes: Seque
                            seed=seed, clean_text=clean_text)
 
     plan = [(doc, mode) for doc in documents for mode in modes
-            if mode != "noisy_ocr_image" or in_share(doc.source_id, noisy_share, "noisy")]
+            if reads_in_mode(doc.source_id, mode, noisy_share, ocr_share)]
     progress = _Progress(len(plan))
     readings = _in_order([
         (lambda doc=doc, mode=mode: progress.done_with(
@@ -760,7 +767,7 @@ def _takes_printed_texts(request_type: Any) -> bool:
 
 def in_share(source_id: str, share: float, salt: str) -> bool:
     """Whether ``source_id`` is in the deterministic ``share`` of the frozen set
-    picked for ``salt`` (``noisy``, ``repeat``): a hash of the two, so the same
+    picked for ``salt`` (``noisy``, ``ocr``, ``repeat``): a hash of the two, so the same
     documents are picked on every run and machine, and a larger share holds
     every document of a smaller one. 1.0 picks every document, 0 none."""
     if share >= 1.0:
@@ -786,6 +793,25 @@ def _share(key: str) -> float:
     return share
 
 
+def reads_in_mode(source_id: str, mode: str, noisy_share: float, ocr_share: float) -> bool:
+    """Whether the golden eval reads ``source_id`` in ``mode``: noisy_ocr_image on ``noisy_share`` of the set,
+    ocr_plus_image on ``ocr_share`` (each a deterministic subset, :func:`in_share`), image_only always."""
+    if mode == "noisy_ocr_image":
+        return in_share(source_id, noisy_share, "noisy")
+    if mode == "ocr_plus_image":
+        return in_share(source_id, ocr_share, "ocr")
+    return True
+
+
+def golden_ocr_share() -> float:
+    """The share of the frozen set the golden eval reads in ocr_plus_image (the text+picture route):
+    ``golden_ocr_share`` under ``evaluation`` in the adapter's training config, 1.0 (every document) when
+    unset. 0.25 since 2026-12-18 (time change 13, part only, after the review of the 16 changes): the
+    text+picture score is still measured, on about a quarter of the policies. A deterministic subset
+    (:func:`in_share`); part of the yardstick (``run_eval.yardstick_settings``) when below 1.0."""
+    return _share("golden_ocr_share")
+
+
 def golden_noisy_share() -> float:
     """The share of the frozen set the golden eval reads in noisy_ocr_image:
     ``golden_noisy_share`` under ``evaluation`` in the adapter's training
@@ -797,11 +823,11 @@ def golden_noisy_share() -> float:
 def golden_modes() -> tuple[str, ...]:
     """The ways the golden eval reads each document: ``golden_modes`` under ``evaluation`` in the
     adapter's training config, every one of :data:`GOLDEN_MODES` (in that order) when unset.
-    image_only alone since 2026-12-18 (time change 13, the owner's decision of 2026-12-17): the
-    served score, invention (on the frozen page text, :func:`borrowed_printed_check`) and the tier
-    are still measured; ocr_plus_image, noisy_ocr_image and, with ``run_to_run_check`` off,
-    run_to_run_agreement are not, and the gate reports them unmeasured. Part of the yardstick
-    (``run_eval.yardstick_settings``). A mode the gate does not know is refused, and image_only
+    Unset since 2026-12-18 (time change 13, part only): every mode is read, ocr_plus_image and
+    noisy_ocr_image each on their share (:func:`golden_ocr_share`, :func:`golden_noisy_share`). Set to
+    image_only alone (time change 13, full version, 18 Dec until the review), ocr_plus_image,
+    noisy_ocr_image and, with ``run_to_run_check`` off, run_to_run_agreement are not measured, and the
+    gate reports them unmeasured. Part of the yardstick (``run_eval.yardstick_settings``). A mode the gate does not know is refused, and image_only
     may not be left out: it is what production reads."""
     from common.adapter import ADAPTER
     from common.config import training_config
@@ -1118,6 +1144,7 @@ def evaluate_version(
     from serving.pipeline import ExtractionRequest
 
     body["golden_noisy_share"] = noisy_share
+    body["golden_ocr_share"] = golden_ocr_share()
     body["noisy_held_to"] = "clean" if _takes_printed_texts(ExtractionRequest) else "corrupted"
     # What hallucination_rate could not check directly: image_only readings
     # checked on the document's page text (borrowed: the text the
@@ -1247,6 +1274,7 @@ def gate_reading_key(*, version: str, corpus_version: str, tenant_id: str | None
         model=model_tag, commit=capture_git_commit(),
         calibrators=repr(calibrators), thresholds=repr(thresholds), settings=repr(settings),
         documents=sorted(d.source_id for d in documents), modes=list(golden_modes()),
+        ocr_share=golden_ocr_share(),
     )
 
 
@@ -1277,16 +1305,18 @@ def split_by_pages(documents: Sequence[GoldenDocument], parts: int) -> list[list
 
 def planned_readings(documents: Sequence[GoldenDocument], settings: Sequence[Any]) -> list[tuple[str, str, str]]:
     """Every reading the gate makes of ``documents`` under ``settings`` (:func:`gate_settings`), as the saved
-    readings name them - ``(source_id, mode, first or repeat)``: each mode (noisy_ocr_image on its share), and the
+    readings name them - ``(source_id, mode, first or repeat)``: each mode (noisy_ocr_image and ocr_plus_image on
+    their shares), and the
     repeat mode again on the repeat share. A repeat is made only after its first reading succeeds, so this is
     what a complete gate keeps."""
     from evaluation.reading_cache import FIRST, REPEAT
 
     repeat, repeat_mode, noisy_share, repeat_share = settings
+    ocr_share = golden_ocr_share()
     planned = []
     for doc in documents:
         for mode in golden_modes():
-            if mode == "noisy_ocr_image" and not in_share(doc.source_id, noisy_share, "noisy"):
+            if not reads_in_mode(doc.source_id, mode, noisy_share, ocr_share):
                 continue
             planned.append((doc.source_id, mode, FIRST))
             if repeat and mode == repeat_mode and in_share(doc.source_id, repeat_share, "repeat"):

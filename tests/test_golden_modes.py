@@ -1,5 +1,8 @@
-"""Time change 13 (2026-12-18): the golden eval reads the test once, image_only alone, and the gate
-still flags what that leaves unmeasured (user, 2026-12-18)."""
+"""Time change 13, part only (2026-12-18, after the review of the 16 changes): the golden eval reads every
+test policy in image_only and a second time for run_to_run_agreement; ocr_plus_image and noisy_ocr_image
+each on a deterministic quarter. The full version (image_only once) stays possible by setting
+``golden_modes: [image_only]`` and ``run_to_run_check: false``; the gate then still flags what that leaves
+unmeasured (user, 2026-12-18)."""
 
 from __future__ import annotations
 
@@ -11,54 +14,110 @@ from tests.test_image_only_invention import _fake_extract, _golden
 
 pytestmark = pytest.mark.shipped_test_reading
 
+# With the shares at 0.25 (the deterministic subsets, golden_eval.in_share): p1 is read in image_only alone,
+# p6 also in ocr_plus_image, p15 also in noisy_ocr_image, p19 in all three.
+DOCS = ("p1", "p6", "p15", "p19")
 
-def test_shipped_the_test_is_read_once_in_the_mode_production_reads():
-    assert golden_eval.golden_modes() == ("image_only",)
-    assert golden_eval.run_to_run_check() is False
+
+def _full_version(monkeypatch):
+    """The full version of change 13, as shipped earlier on 18 Dec: image_only once."""
+    import common.config
+
+    real = common.config.training_config
+
+    def full(name):
+        cfg = real(name)
+        return {**cfg, "evaluation": {**cfg["evaluation"], "golden_modes": ["image_only"],
+                                      "run_to_run_check": False}}
+
+    monkeypatch.setattr(common.config, "training_config", full)
 
 
-def test_each_document_is_read_once_and_nothing_twice(monkeypatch):
+def test_shipped_every_mode_is_read_the_text_routes_on_a_quarter_and_the_repeat_on_every_policy():
+    assert golden_eval.golden_modes() == golden_eval.GOLDEN_MODES
+    assert golden_eval.run_to_run_check() is True
+    assert golden_eval.run_to_run_share() == 1.0
+    assert golden_eval.golden_ocr_share() == 0.25
+    assert golden_eval.golden_noisy_share() == 0.25
+    assert golden_eval.switched_off_metrics() == {}
+
+
+def test_each_policy_is_read_in_image_only_and_twice_and_in_the_text_routes_on_its_share(monkeypatch):
     calls: list[tuple[str, str, str]] = []
     _fake_extract(monkeypatch, calls)
-    triples = golden_eval.evaluate([_golden("p1"), _golden("p2")], object(), object(), "/tmp")
-    assert [(c[0], c[1]) for c in calls] == [("p1", "image_only"), ("p2", "image_only")]
-    assert [m["modality_mode"] for _e, _g, m in triples] == ["image_only", "image_only"]
+    golden_eval.evaluate([_golden(d) for d in DOCS], object(), object(), "/tmp", in_flight=1)
+    read = sorted((c[0], c[1]) for c in calls)
+    assert sorted(set(read)) == sorted([
+        ("p1", "image_only"),
+        ("p6", "ocr_plus_image"), ("p6", "image_only"),
+        ("p15", "noisy_ocr_image"), ("p15", "image_only"),
+        ("p19", "ocr_plus_image"), ("p19", "noisy_ocr_image"), ("p19", "image_only"),
+    ])
+    # The second reading (windows reversed) of every policy, in image_only.
+    repeats = sorted(c[0] for c in calls if c[2] == "reversed")
+    assert repeats == sorted(DOCS)
+    assert all(c[1] == "image_only" for c in calls if c[2] == "reversed")
 
 
-def test_made_up_values_are_still_measured_on_the_frozen_page_text(monkeypatch):
+def test_the_gate_plans_and_keeps_those_readings():
+    from evaluation.reading_cache import FIRST, REPEAT
+
+    planned = golden_eval.planned_readings([_golden(d) for d in DOCS], golden_eval.gate_settings())
+    assert planned == [
+        ("p1", "image_only", FIRST), ("p1", "image_only", REPEAT),
+        ("p6", "ocr_plus_image", FIRST), ("p6", "image_only", FIRST), ("p6", "image_only", REPEAT),
+        ("p15", "noisy_ocr_image", FIRST), ("p15", "image_only", FIRST), ("p15", "image_only", REPEAT),
+        ("p19", "ocr_plus_image", FIRST), ("p19", "noisy_ocr_image", FIRST), ("p19", "image_only", FIRST),
+        ("p19", "image_only", REPEAT),
+    ]
+
+
+def test_the_text_and_picture_share_is_part_of_the_yardstick(monkeypatch):
+    from evaluation.run_eval import yardstick_settings
+
+    assert yardstick_settings()["golden_ocr_share"] == 0.25
+    assert "golden_modes" not in yardstick_settings()
+    monkeypatch.setattr(golden_eval, "golden_ocr_share", lambda: 1.0)
+    assert "golden_ocr_share" not in yardstick_settings()      # reports made before keep their fingerprint
+
+
+def test_two_reports_on_different_text_and_picture_shares_are_not_compared():
+    from evaluation.run_eval import yardstick_difference
+
+    record = {"tenant_id": "default", "frozen_at": "t", "frozen_from_corpus": "c", "scoring_fingerprint": "f",
+              "eval_set_size": 74}
+    why = yardstick_difference({**record, "golden_ocr_share": 1.0}, {**record, "golden_ocr_share": 0.25},
+                               "default")
+    assert why and "golden_ocr_share" in why
+
+
+def test_made_up_values_of_a_policy_read_in_image_only_alone_are_still_measured(monkeypatch):
     from evaluation.run_eval import build_report
 
     _fake_extract(monkeypatch, [], image_only_number="ZZ-404-9")
-    triples = golden_eval.evaluate([_golden()], object(), object(), "/tmp")
+    triples = golden_eval.evaluate([_golden("p1")], object(), object(), "/tmp", run_to_run=False)
     metrics = build_report("v1", triples).gate_metrics()
-    # 1 invented of the image_only reading's 2 checked values (every mode read: 1 of 6).
+    # p1 is outside both quarters: only its image_only reading, 1 invented of its 2 checked values.
     assert metrics["hallucination_rate"] == pytest.approx(1 / 2)
-    assert "ocr_arbitration_accuracy" not in metrics and "real_ocr_plus_image_accuracy" not in metrics
-    assert "run_to_run_agreement" not in metrics
 
 
-def test_the_gate_plans_and_keeps_only_those_readings():
-    from evaluation.reading_cache import FIRST
-
-    planned = golden_eval.planned_readings([_golden("p1"), _golden("p2")], golden_eval.gate_settings())
-    assert planned == [("p1", "image_only", FIRST), ("p2", "image_only", FIRST)]
-
-
-def test_reading_one_way_is_another_yardstick(monkeypatch):
-    from evaluation.run_eval import yardstick_settings
-
-    assert yardstick_settings()["golden_modes"] == ["image_only"]
-    monkeypatch.setattr(golden_eval, "golden_modes", lambda: golden_eval.GOLDEN_MODES)
-    assert "golden_modes" not in yardstick_settings()          # reports made before keep their fingerprint
+def test_the_full_version_reads_once_in_image_only_alone(monkeypatch):
+    _full_version(monkeypatch)
+    calls: list[tuple[str, str, str]] = []
+    _fake_extract(monkeypatch, calls)
+    golden_eval.evaluate([_golden("p1"), _golden("p19")], object(), object(), "/tmp", in_flight=1)
+    assert [(c[0], c[1]) for c in calls] == [("p1", "image_only"), ("p19", "image_only")]
 
 
-def test_the_three_it_leaves_out_are_named():
+def test_the_full_version_names_the_three_it_leaves_out(monkeypatch):
+    _full_version(monkeypatch)
     off = golden_eval.switched_off_metrics()
     assert set(off) == {"real_ocr_plus_image_accuracy", "ocr_arbitration_accuracy", "run_to_run_agreement"}
     assert all("time change 13" in why for why in off.values())
 
 
-def test_the_gate_flags_each_even_with_no_baseline_that_measured_it():
+def test_the_gate_flags_each_even_with_no_baseline_that_measured_it(monkeypatch):
+    _full_version(monkeypatch)
     measured = {"field_exact_match": 0.9, "field_normalized_match": 0.9, "image_only_accuracy": 0.9,
                 "hallucination_rate": 0.01, "served_field_match": 0.9}
     result = promotion_gate(dict(measured), None, switched_off=golden_eval.switched_off_metrics(),
@@ -75,21 +134,16 @@ def test_a_metric_measured_after_all_is_not_flagged():
     assert "run_to_run_agreement" not in result.failed_gates
 
 
-def test_without_the_setting_all_three_are_read_and_nothing_is_switched_off(monkeypatch):
+@pytest.mark.parametrize("value", [0, -0.1, 1.5, "a quarter"])
+def test_a_text_and_picture_share_out_of_range_is_refused(monkeypatch, value):
     import common.config
 
     real = common.config.training_config
-
-    def unset(name):
-        cfg = real(name)
-        evaluation = dict(cfg["evaluation"])
-        evaluation.pop("golden_modes", None)
-        evaluation["run_to_run_check"] = True
-        return {**cfg, "evaluation": evaluation}
-
-    monkeypatch.setattr(common.config, "training_config", unset)
-    assert golden_eval.golden_modes() == golden_eval.GOLDEN_MODES
-    assert golden_eval.switched_off_metrics() == {}
+    monkeypatch.setattr(common.config, "training_config",
+                        lambda name: {**real(name), "evaluation": {**real(name)["evaluation"],
+                                                                   "golden_ocr_share": value}})
+    with pytest.raises(golden_eval.GoldenEvalError, match="golden_ocr_share"):
+        golden_eval.golden_ocr_share()
 
 
 @pytest.mark.parametrize(("value", "message"), [
