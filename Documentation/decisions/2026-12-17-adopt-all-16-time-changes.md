@@ -71,3 +71,22 @@ were built already, 16 is a GPU choice, not code. Nothing of this has run on a G
 
 The run-time figures above were calculated before any of 7-11 was measured; they change only when the checks
 give numbers.
+
+## 18 December, later: changes 2, 3, 14 and 15 taken out
+
+- **Decided by:** the user, after the review "6 LLM And Gemini" (the two parts of that document are the same text).
+  It answered "No" to 2, 3, 14 and 15.
+- **Why (the review's reasons):**
+  - 2 and 3: with 74 real test policies, a loss under about 3.6 points cannot be seen, so both are a bet that cannot be checked.
+    2 also touches made-up values, where v4 has the least room to spare (1.2%). 3 cuts the repetition of the copies,
+    which are 78% of the questions, and new layouts are the model's weak spot (v4: 0.878 seen, 0.697 unseen).
+  - 14: it removes blank examples again, on top of 2.
+  - 15: it takes the coverage-code meanings out of the main-details question, and nothing in the decoder stops an invented code.
+- **What changed:** `data_mix.twins_every_n_epochs` and `data_mix.blank_rows_every_n_epochs` in
+  configs/training/unified.yaml go from 3 to null. Every twin and every blank-answer row trains in every epoch again,
+  as decided on 14 Nov. 14 and 15 were never built, so there was nothing to undo.
+- **Time:** the workbook's "Recommended release run" row: 78.3-97.3 h on 1 x H200 ($414-515), 25.8-34.0 h on
+  4 x H200 ($546-720), calculated, not measured. This assumes 6-11 pass their checks; if 6 fails, about 127-146 h and
+  38-46 h.
+- **Not changed by this:** the review's other points (keep the second test reading on all 74 policies; stricter checks
+  for 7 and 9; SXM only at the NVL price) are not acted on yet.

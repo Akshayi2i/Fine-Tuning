@@ -111,11 +111,12 @@ def test_the_shipped_config_is_the_lean_plan_and_leaves_the_rest_off():
     assert corpus_view._balance_options() == {"count": "documents", "distinct_repeats": False}
     assert corpus_view._rehearsal_settings() == (None, False)
     assert corpus_view._hard_settings() is None
-    # User decisions: a blank answer once in three epochs (2026-12-15), and every twin once in three (2026-12-16).
+    # User decision 2026-12-18 (after the review of the 16 time changes): time changes 2 and 3 are
+    # left out of the release run, so every blank-answer row and every twin trains in every epoch.
     mix = data_mix.mix_settings()
-    assert (mix.twins_per_seed_per_epoch, mix.blank_rows_every_n_epochs) == (None, 3) and not mix.steers
-    # A run of fewer epochs than this would leave twins out.
-    assert mix.twins_every_n_epochs == cfg["optimization"]["num_train_epochs"] == 3
+    assert (mix.twins_per_seed_per_epoch, mix.twins_every_n_epochs, mix.blank_rows_every_n_epochs) == (None, None, None)
+    assert not mix.steers
+    assert cfg["optimization"]["num_train_epochs"] == 3
     assert continued_training_problem(cfg) is None
 
 

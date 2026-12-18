@@ -513,22 +513,28 @@ render_rotation: true
 #   twins_every_n_epochs  null: off. A number n: each twin trains in one epoch of
 #       every n, each policy's own twins spread evenly over them, so a run of n
 #       epochs trains every twin once and a policy with more twins gets more. 3
-#       since 2026-12-16 (user decision): cycle 3's 2,443 twins once over the
-#       three epochs. Set it to num_train_epochs: a run of fewer epochs leaves
+#       on 2026-12-16-18 (cycle 3's 2,443 twins once over the three epochs),
+#       null since 2026-12-18 (time change 3 left out, below). Set it to num_train_epochs: a run of fewer epochs leaves
 #       twins out. Not with the key above. Recorded in the same place.
 #   blank_rows_every_n_epochs  null: a row trains in every epoch. A number n: a
 #       row whose answer states nothing (its pages hold none of its group's
 #       fields) trains in one epoch of every n, dealt so each epoch holds an even
 #       share of every document's; a row that states a value trains in all. 3
-#       since 2026-12-15 (user decision, lean plan): once over a three-epoch
-#       run. Watch the gate's invented values: these rows teach "state nothing".
+#       on 2026-12-15-18 (lean plan: once over a three-epoch run), null since
+#       2026-12-18 (time change 2 left out, below). Watch the gate's invented values: these rows teach "state nothing".
 #       Recorded (data_stats.data_mix.blank_rows).
 data_mix:
   synthetic_fraction: null
   scanned_share: null
   twins_per_seed_per_epoch: null
-  twins_every_n_epochs: 3
-  blank_rows_every_n_epochs: 3
+  # Both off since 2026-12-18 (user decision, after the "6 LLM and Gemini" review of the
+  # 16 time changes): time changes 2 and 3 are left out of the release run. Each is
+  # expected to cost a small loss (2: more made-up values; 3: less repetition of the
+  # copies), and with 74 real test policies a drop under about 3.6 points cannot be
+  # seen. So every twin and every blank-answer row trains in every epoch, as decided
+  # on 14 Nov. Was 3 and 3 (2026-12-15 / 2026-12-16).
+  twins_every_n_epochs: null
+  blank_rows_every_n_epochs: null
 
 # Hard examples (training.corpus_view.hard_fields): repeat the train windows
 # whose targets hold a field the last model got most wrong on validation.
