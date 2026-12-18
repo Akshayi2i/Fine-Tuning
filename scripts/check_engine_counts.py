@@ -17,9 +17,13 @@ shipped config) of one finished checkpoint, with the code checkpoint selection r
 three engines, one engine: a warm-up advantage then helps neither side. Exit code 0 = PASS (keep
 ``evaluation.engines_per_gpu: 3``), 1 = FAIL (set it to 1), 2 = the passes cannot be compared.
 
+Every pass reads on the cards selection, calibration and the gate read on (``CUDA_VISIBLE_DEVICES``, else every
+card, up to ``distributed.gpus``): all four on a four-GPU machine, so the change is checked as the run uses it
+(user, 2026-12-19: every test on the four GPUs). ``--gpus 0,1`` names others.
+
     python -m scripts.check_engine_counts --checkpoint <run>/checkpoint-NNNN \\
         --val-path <the corpus's validation split key> --images-root <the corpus's train images dir> \\
-        --work-dir /workspace/engine_check --gpu 0
+        --work-dir /workspace/engine_check
 
 Every pass's answers, scores and time are written to ``--work-dir`` (``verdict.json``), so a verdict can be
 looked at again. Built 2026-12-18 (the review of the 16 time changes: "only if the 400-question comparison
@@ -116,7 +120,8 @@ def describe(verdict: dict[str, Any]) -> str:
     word = lambda ok: "ok" if ok else "FAILED"  # noqa: E731
     score, made_up, seconds = verdict["field_score"], verdict["made_up_rate"], verdict["seconds"]
     return "\n".join([
-        f"{'PASS' if verdict['passed'] else 'FAIL'}: three engines a GPU on {verdict['readings']} questions",
+        f"{'PASS' if verdict['passed'] else 'FAIL'}: three engines a GPU on {verdict['readings']} questions"
+        + (f", read on {len(verdict['gpus'])} card(s) ({','.join(verdict['gpus'])})" if verdict.get("gpus") else ""),
         f"  same answers [{word(checks['same_answers'])}]: {verdict['answers_neither_one_engine_run_gave']} answer(s) "
         f"neither one-engine run gave; the one-engine runs differ on {verdict['answers_the_one_engine_runs_differ_on']}",
         f"  field score [{word(checks['score_kept'])}]: three engines {score['three_engines']:.4f}, one engine "
@@ -130,16 +135,32 @@ def describe(verdict: dict[str, Any]) -> str:
     ])
 
 
+def cards(named: str | None) -> list[str]:
+    """The cards the passes read on: those ``--gpus`` names (``"0,1,2,3"``), else the ones selection, calibration
+    and the gate read on - ``CUDA_VISIBLE_DEVICES`` or every card, no more than training uses
+    (``distributed.gpus``). Empty off a GPU machine."""
+    if named is not None:
+        return [card.strip() for card in named.split(",") if card.strip()]
+    from common.adapter import ADAPTER
+    from common.config import training_config
+    from evaluation.checkpoint_eval import scoring_gpus
+    from training.train import training_gpus
+
+    distributed = training_config(ADAPTER.training_config).get("distributed") or {}
+    return scoring_gpus()[: training_gpus(distributed)]
+
+
 def run_pass(*, rows: list[dict[str, Any]], checkpoint: str, val_path: str, images_root: str | None,
-             sample_rows: int, gpu: str, engines: int, work_dir: Path, name: str) -> dict[str, Any]:
-    """One pass of ``rows`` on ``engines`` engines of card ``gpu``, as checkpoint selection reads its sample."""
+             sample_rows: int, gpus: list[str], engines: int, work_dir: Path, name: str) -> dict[str, Any]:
+    """One pass of ``rows`` on ``engines`` engines of each card of ``gpus``, as checkpoint selection reads its
+    sample."""
     from evaluation.checkpoint_eval import generate_sharded
     from inference_core.engine_slots import slots
 
     started = time.monotonic()
     made = generate_sharded(rows=rows, val_path=val_path, images_root=images_root, sample_rows=sample_rows,
                             full=False, full_modes=None, checkpoints=[checkpoint],
-                            gpus=slots([gpu], per_gpu=engines), work_dir=work_dir / name, kind="engines")
+                            gpus=slots(gpus, per_gpu=engines), work_dir=work_dir / name, kind="engines")
     seconds = time.monotonic() - started
     done = made.get(checkpoint)
     if done is None or done.error or done.generations is None:
@@ -153,7 +174,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--val-path", required=True, help="the corpus's validation split, as selection reads it")
     parser.add_argument("--images-root", default=None, help="the corpus's train images directory")
     parser.add_argument("--work-dir", required=True, type=Path)
-    parser.add_argument("--gpu", default="0", help="the card the three passes run on")
+    parser.add_argument("--gpus", "--gpu", dest="gpus", default=None,
+                        help="the cards the passes read on, e.g. 0,1,2,3 (default: the cards selection reads on - "
+                             "every card of the machine, all four on a four-GPU one)")
     parser.add_argument("--engines", type=int, default=None,
                         help="engines a GPU to test (default: evaluation.engines_per_gpu, 3 shipped)")
     parser.add_argument("--rows", type=int, default=None,
@@ -176,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
     sample_rows = args.rows or int(evaluation.get("validation_sample_rows") or 400)
     if engines < 2:
         parser.error("--engines must be 2 or more: one engine is what it is compared with")
+    gpus = cards(args.gpus)
+    if not gpus:
+        parser.error("no GPU to read on: this machine shows none (or --gpus named none)")
+    print(f"reading on {len(gpus)} card(s): {','.join(gpus)}", flush=True)
     client = BlobClient()
     rows = pass_rows(read_rows(corpus_text(client, args.val_path)), sample_rows=sample_rows, full=False)
     if args.images_root:
@@ -184,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for name, count in ORDER:
             passes[name] = run_pass(rows=rows, checkpoint=args.checkpoint, val_path=args.val_path,
-                                    images_root=args.images_root, sample_rows=sample_rows, gpu=args.gpu,
+                                    images_root=args.images_root, sample_rows=sample_rows, gpus=gpus,
                                     engines=count or engines, work_dir=args.work_dir, name=name)
             print(f"{name}: {len(passes[name]['generations'])} readings in {passes[name]['seconds']:.0f} s", flush=True)
         verdict = compare(passes)
@@ -192,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"cannot compare: {exc}", file=sys.stderr)
         return 2
     verdict["engines"] = engines
+    verdict["gpus"] = gpus
     record = {k: v for k, v in verdict.items() if k != "metrics"} | {"metrics": verdict["metrics"]}
     args.work_dir.mkdir(parents=True, exist_ok=True)
     (args.work_dir / "verdict.json").write_text(json.dumps(record, indent=2), encoding="utf-8")

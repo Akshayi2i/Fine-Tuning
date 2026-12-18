@@ -130,3 +130,61 @@ def test_the_one_engine_runs_come_before_and_after_the_candidate():
     """One engine, three, one: a warm-up advantage helps neither side."""
     assert [name for name, _ in C.ORDER] == ["one_engine_first", "three_engines", "one_engine_second"]
     assert [count for _, count in C.ORDER] == [1, None, 1]
+
+
+# --- the cards the passes read on (user, 2026-12-19: every test on the four GPUs) ---------------------------------
+
+
+def test_the_passes_read_on_every_card_selection_reads_on(monkeypatch):
+    """No --gpus: the cards selection, calibration and the gate read on - all four on a four-GPU machine."""
+    from evaluation import checkpoint_eval
+    from training import train
+
+    # a four-GPU machine: torch counts four, so distributed.gpus "auto" trains on four
+    monkeypatch.setattr(checkpoint_eval, "scoring_gpus", lambda: ["0", "1", "2", "3"])
+    monkeypatch.setattr(train, "training_gpus", lambda distributed: 4)
+    assert C.cards(None) == ["0", "1", "2", "3"]
+    # the same cards selection reads on (orchestration.pipeline_dag._calibration_gpus, one engine a card)
+    from inference_core import engine_slots
+    from orchestration import pipeline_dag
+
+    monkeypatch.setattr(engine_slots, "engines_per_gpu", lambda: 1)
+    assert pipeline_dag._calibration_gpus() == C.cards(None)
+
+
+def test_named_cards_are_read_on_as_named():
+    assert C.cards("0,1, 2,3") == ["0", "1", "2", "3"]
+    assert C.cards("1") == ["1"]
+    assert C.cards("") == []
+
+
+def test_each_pass_gives_every_card_its_engines(monkeypatch):
+    """One engine a card for the one-engine passes, three a card for the candidate, on all four cards."""
+    from evaluation import checkpoint_eval
+
+    seen: list[list[str]] = []
+
+    @dataclass
+    class Done:
+        generations: list[Any]
+        error: str | None = None
+
+    def fake_generate(**kwargs):
+        seen.append(kwargs["gpus"])
+        return {kwargs["checkpoints"][0]: Done([Gen(_row(0), {"a": 1})])}
+
+    monkeypatch.setattr(checkpoint_eval, "generate_sharded", fake_generate)
+    for engines in (1, 3):
+        C.run_pass(rows=[], checkpoint="ck", val_path="v", images_root=None, sample_rows=400,
+                   gpus=["0", "1", "2", "3"], engines=engines, work_dir=__import__("pathlib").Path("w"), name="p")
+    assert seen[0] == ["0", "1", "2", "3"]
+    assert sorted(seen[1]) == sorted(["0", "1", "2", "3", "0#1", "1#1", "2#1", "3#1", "0#2", "1#2", "2#2", "3#2"])
+    assert {slot.split("#")[0] for slot in seen[1]} == {"0", "1", "2", "3"}
+
+
+def test_the_verdict_names_the_cards_it_read_on():
+    v = _verdict(_pass(BASE, score=0.8, made_up=0.01, seconds=100),
+                 _pass(BASE, score=0.8, made_up=0.01, seconds=50),
+                 _pass(BASE, score=0.8, made_up=0.01, seconds=100))
+    v["gpus"] = ["0", "1", "2", "3"]
+    assert "read on 4 card(s) (0,1,2,3)" in C.describe(v)

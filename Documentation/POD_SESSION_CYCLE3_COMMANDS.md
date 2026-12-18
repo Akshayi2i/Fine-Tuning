@@ -209,8 +209,9 @@ code selection reads with). Run it after training, before checkpoint selection, 
 ```bash
 /workspace/venv/bin/python -m scripts.check_engine_counts --checkpoint <run>/checkpoint-NNNN \
     --val-path <the corpus's validation split key> --images-root <the corpus's train images dir> \
-    --work-dir /workspace/engine_check --gpu 0
-# exit 0 = PASS: keep engines_per_gpu: 3. exit 1 = FAIL: set evaluation.engines_per_gpu: 1. exit 2 = cannot compare
+    --work-dir /workspace/engine_check
+# reads on all four cards, as selection, calibration and the gate do (it prints "reading on 4 card(s)");
+# --gpus 0,1 would name others. exit 0 = PASS: keep engines_per_gpu: 3. exit 1 = FAIL: set evaluation.engines_per_gpu: 1. exit 2 = cannot compare
 ```
 
 PASS = three engines give no more new answers than the two one-engine runs differ on between themselves (two
