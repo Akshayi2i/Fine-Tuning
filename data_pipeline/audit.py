@@ -134,6 +134,9 @@ class DocumentAudit:
     split: str | None = None
     synthetic: bool = False
     template_id: str | None = None
+    #: metadata ``copy_of_eval_policy``: a copy of a validation or test policy delivered as train on purpose (the
+    #: owner's decision, 18 Dec 2026); its family is its own copy set (``pipeline_dag.use_delivered_families``).
+    copy_of_eval_policy: bool = False
     #: The label's part in label_consistency; None without a readable label.
     labels: LabelFacts | None = None
     #: Pages that read as an application form, and the form or coverage rows citing only those.
@@ -370,6 +373,7 @@ def audit_document(folder: Path, report: AuditReport, checksums: dict[str, str])
     audit.split = str(metadata["split"]).lower() if metadata.get("split") else None
     audit.synthetic = bool(metadata.get("synthetic", False))
     audit.template_id = metadata.get("template_id")
+    audit.copy_of_eval_policy = bool(metadata.get("copy_of_eval_policy", False))
     lob = metadata.get("lob")
     lines = lob_lines(lob)
     audit.line = "+".join(sorted(lines)) if lines else ""
@@ -1075,11 +1079,21 @@ def delivered_split_findings(documents: list[DocumentAudit]) -> list[Finding]:
         return []
     found = [Finding(d.folder, "blocker", "split", "no split in metadata.json, but other documents have one")
              for d in documents if not d.split]
+    found += [Finding(d.folder, "blocker", "split",
+                      "copy_of_eval_policy is only for a synthetic copy delivered as train, and this is "
+                      f"{'synthetic' if d.synthetic else 'a real document'} in {d.split!r}")
+              for d in carrying if d.copy_of_eval_policy and (not d.synthetic or d.split != "train")]
+
+    def family(d: DocumentAudit) -> str:
+        # A copy of a validation or test policy delivered for training is its own family, as the corpus build groups it.
+        source = d.template_id or d.folder
+        return f"copy:{source}" if d.copy_of_eval_policy and d.synthetic and d.split == "train" else source
+
     splits_of: dict[str, set[str]] = defaultdict(set)
     for d in carrying:
-        splits_of[d.template_id or d.folder].add(d.split)
+        splits_of[family(d)].add(d.split)
     for d in carrying:
-        splits = splits_of[d.template_id or d.folder]
+        splits = splits_of[family(d)]
         if len(splits) > 1:
             found.append(Finding(d.folder, "blocker", "split",
                                  f"source {d.template_id} is in {sorted(splits)}: a source and its twins "

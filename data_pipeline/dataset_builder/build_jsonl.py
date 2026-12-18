@@ -128,6 +128,11 @@ class SourceDocument:
     #: (metadata ``template_id``), the family that split was drawn by.
     delivered_split: str | None = None
     template_id: str | None = None
+    #: A synthetic copy of a validation or test policy, delivered as train on purpose (metadata
+    #: ``copy_of_eval_policy``; the owner's decision of 18 Dec 2026). Its family is its own copy set, not its source's
+    #: (``pipeline_dag.use_delivered_families``), so it trains while its source is scored; the corpus manifest records
+    #: each such source (``eval_policy_copies_trained``), so the test is known to read policies whose copies trained.
+    copy_of_eval_policy: bool = False
     #: A delivered test document of a carrier no training document has (metadata
     #: ``held_out_carrier``): reported apart, as a carrier the model never saw.
     delivered_held_out: bool = False

@@ -166,6 +166,10 @@ class GroupSplitAssignment:
     #: would have put outside train, and the split each would have taken: pinned
     #: to train, so the continued adapter is never validated on what it memorised.
     pinned_to_train: dict[str, dict[str, str]] = field(default_factory=dict)
+    #: Copies of validation and test policies delivered for training on purpose (metadata ``copy_of_eval_policy``, the
+    #: owner's decision of 18 Dec 2026): ``{source document: copies}``. The test then reads policies whose copies
+    #: trained, so its score is not a score on unseen policies; recorded so every report can say so.
+    eval_policy_copies_trained: dict[str, int] = field(default_factory=dict)
 
     #: The split came with the data (``assign_delivered_splits``) rather than
     #: being drawn here. Synthetic documents may then sit in val and test: the
@@ -219,6 +223,7 @@ class GroupSplitAssignment:
             "continues": self.continues,
             "pinned_to_train": {k: dict(sorted(v.items()))
                                 for k, v in sorted(self.pinned_to_train.items())},
+            "eval_policy_copies_trained": dict(sorted(self.eval_policy_copies_trained.items())),
         }
 
 

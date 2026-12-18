@@ -397,6 +397,9 @@ def import_document(
         # The delivery's own split (train/val/test): the corpus build then uses it
         # as given (split_groups.assign_delivered_splits) instead of re-drawing.
         "split": str(doc.metadata["split"]).lower() if doc.metadata.get("split") else None,
+        # A copy of a validation or test policy delivered for training on purpose (18 Dec 2026): its own family in
+        # the corpus build (pipeline_dag.use_delivered_families), recorded on the corpus manifest.
+        "copy_of_eval_policy": bool(doc.metadata.get("copy_of_eval_policy", False)),
         # The review record, and for a twin the seed it was inherited from.
         **review_record(doc.metadata),
         "labeled_at": datetime.now(UTC).isoformat(),

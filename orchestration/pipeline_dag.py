@@ -776,6 +776,7 @@ def load_labeled_documents(ctx: StageContext) -> list[Any]:
                 synthetic=bool(metadata.get("synthetic", False)),
                 delivered_split=metadata.get("split"),
                 template_id=metadata.get("template_id"),
+                copy_of_eval_policy=bool(metadata.get("copy_of_eval_policy", False)),
                 delivered_held_out=bool(metadata.get("held_out_carrier", False)),
                 twin_index=metadata.get("twin_index") if metadata.get("synthetic") else None,
                 render_mode=metadata.get("render_mode"),
@@ -870,6 +871,11 @@ def split_policy(split: dict[str, Any]) -> dict[str, Any]:
         "test_twins_dropped": sum((split.get("test_twins_dropped") or {}).values()),
         "val_twin_cap": split.get("val_twin_cap"),
         "val_twins_dropped": sum((split.get("val_twins_dropped") or {}).values()),
+        # Copies of validation and test policies trained on purpose (18 Dec 2026): sources and copies.
+        "eval_policy_copies_trained": {
+            "sources": len(split.get("eval_policy_copies_trained") or {}),
+            "copies": sum((split.get("eval_policy_copies_trained") or {}).values()),
+        },
     }
 
 
@@ -964,6 +970,17 @@ def use_delivered_families(documents: list[Any]) -> bool:
     crossing = sum(1 for splits in splits_of.values() if len(splits) > 1)
     for document in documents:
         document.group_id = f"delivered:{document.template_id or document.source_id}"
+        if getattr(document, "copy_of_eval_policy", False):
+            # A copy of a validation or test policy delivered for training (the owner's decision, 18 Dec 2026):
+            # one family per source's copies, apart from the source, so it may train while the source is scored.
+            # Only a synthetic copy delivered as train: a real document or a copy left in val/test keeps its family.
+            if not getattr(document, "synthetic", False) or str(document.delivered_split).lower() != "train":
+                raise PipelineError(
+                    f"{document.source_id} carries copy_of_eval_policy but is "
+                    f"{'synthetic' if getattr(document, 'synthetic', False) else 'a real document'} delivered as "
+                    f"{document.delivered_split!r}: the mark is only for a synthetic copy delivered as train"
+                )
+            document.group_id = f"delivered-copy:{document.template_id or document.source_id}"
     if crossing:
         log.warning(
             "delivered split: %d text-similar famil(ies) span splits; %d val/test document(s) share "
@@ -1351,6 +1368,15 @@ def plan_corpus(ctx: StageContext) -> CorpusPlan:
         assignment = assign_group_splits(by_type, seed=ctx.seed, with_test=not frozen,
                                          trained=trained)
     assignment.continues = continues
+    from collections import Counter
+
+    copies_of_eval = Counter(str(d.template_id or d.source_id) for d in documents
+                             if getattr(d, "copy_of_eval_policy", False))
+    if copies_of_eval:
+        assignment.eval_policy_copies_trained = dict(sorted(copies_of_eval.items()))
+        log.warning("%d copies of %d source document(s) marked copy_of_eval_policy train beside their source: "
+                    "validation and test then read policies whose copies trained (recorded on the manifest)",
+                    sum(copies_of_eval.values()), len(copies_of_eval))
     if frozen:
         # The test set is the frozen one; so are the carriers it holds out. Recorded
         # so the run manifest and model card say what the gate's documents hold out.
