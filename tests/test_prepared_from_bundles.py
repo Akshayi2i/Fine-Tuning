@@ -64,6 +64,34 @@ def test_a_name_the_bundle_wrote_shorter_still_finds_its_ocr(tmp_path):
     assert report.written == ["flood__scanned__occidental_company_of_flood_doc_1"] and not report.left_out
 
 
+def test_a_copy_read_again_is_found_by_its_whole_bundle_name(tmp_path):
+    """The December 2026 re-read names each practice copy's folder after its whole bundle name
+    (``<line>__twin__<name>``), not after the copy's own name: it is found, and its pages land in order."""
+    name = "auto__twin__auto_guard_autob_policy_twin_001"
+    _bundle(tmp_path / "bundles", name)
+    _ocr(tmp_path / "ocr", name, pages=3)
+
+    report = join(tmp_path / "bundles", tmp_path / "ocr", tmp_path / "import")
+
+    assert report.written == [name] and not report.left_out
+    assert (tmp_path / "import" / name / "page_2.png").read_bytes() == b"\x89PNG\x02"
+    assert (tmp_path / "import" / name / "page_3.md").read_text(encoding="utf-8") == "# page 3"
+
+
+def test_a_copy_found_under_both_its_names_in_two_folders_is_left_out(tmp_path):
+    """Two readings of one copy: which is its own is not known, so it is left out, never guessed."""
+    name = "auto__twin__auto_guard_autob_policy_twin_001"
+    _bundle(tmp_path / "bundles", name)
+    _ocr(tmp_path / "ocr", name)
+    _ocr(tmp_path / "ocr", "auto_guard_autob_policy_twin_001")
+
+    report = join(tmp_path / "bundles", tmp_path / "ocr", tmp_path / "import")
+
+    assert report.written == [] and [n for n, _ in report.left_out] == [name]
+    assert report.left_out[0][1].startswith("2 OCR folders named 'auto_guard_autob_policy_twin_001' or ")
+    assert not (tmp_path / "import").exists()
+
+
 def test_pages_that_do_not_count_alike_are_left_out(tmp_path):
     _bundle(tmp_path / "bundles", "cpkge__hybrid__usli_endo")
     _ocr(tmp_path / "ocr", "usli_endo", pages=145, texts=2)                 # the USLI delivery: 2 texts of 145

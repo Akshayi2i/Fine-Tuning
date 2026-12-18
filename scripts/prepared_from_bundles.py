@@ -9,7 +9,8 @@ writes the review record; ``import_prepared`` reads one folder per document with
         --out data/c3_prep/import
     python -m data_pipeline.ingestion.import_prepared --input data/c3_prep/import --doc-type policy --check-only
 
-``--ocr`` is searched for a folder named after each bundle's source PDF (:func:`source_name`) holding ``IMG/``
+``--ocr`` is searched for a folder named after each bundle's source PDF (:func:`source_name`) or after the bundle
+itself (:func:`ocr_names`: the December 2026 re-read names each practice copy's folder so) holding ``IMG/``
 and ``MD/``, or for ``IMG/<name>/`` and ``MD/<name>/`` (:func:`ocr_folders`) - at any depth, so the delivery's line and carrier folders need no mapping. A bundle is left out,
 with the reason, when its OCR folder is missing or found twice, or when its PDF, its page images and its page
 texts do not count the same pages: a page image paired with another page's text teaches the model to read one
@@ -54,6 +55,16 @@ def source_name(bundle: str) -> str:
     if len(parts) >= 3:
         return "__".join(parts[2:])
     return bundle
+
+
+def ocr_names(bundle: str) -> list[str]:
+    """The names a bundle's OCR folder may carry, as :func:`ocr_folders` keys them: its source PDF's name
+    (:func:`source_name`), or the bundle's own whole name, which the December 2026 re-read of the cycle 3 data gives
+    each practice copy's folder (``auto__twin__auto_guard_autob_policy_twin_001``). A bundle found under both names
+    in two different folders is left out, as any doubled folder is: which reading is its own is not known."""
+    from data_pipeline.ingestion.prepare_bundles import _slug
+
+    return list(dict.fromkeys((source_name(bundle), _slug(bundle))))
 
 
 def ocr_folders(root: Path) -> dict[str, list[tuple[Path, Path]]]:
@@ -125,10 +136,11 @@ def join(bundles: Path, ocr: Path, out: Path, *, dry_run: bool = False) -> JoinR
     report = JoinReport()
     folders = ocr_folders(ocr)
     for bundle in sorted(p for p in bundles.iterdir() if p.is_dir() and (p / "golden.json").is_file()):
-        name = source_name(bundle.name)
-        found = folders.get(name, [])
+        names = ocr_names(bundle.name)
+        found = list(dict.fromkeys(folder for name in names for folder in folders.get(name, [])))
         if len(found) != 1:
-            report.left_out.append((bundle.name, f"{len(found)} OCR folders named {name!r} under {ocr}"))
+            named = " or ".join(repr(name) for name in names)
+            report.left_out.append((bundle.name, f"{len(found)} OCR folders named {named} under {ocr}"))
             continue
         images, texts = _pages(found[0][0], ".png"), _pages(found[0][1], ".md")
         numbers = [n for n, _ in images]
