@@ -107,3 +107,11 @@ give numbers.
   candidate's average signed difference from today's two runs must be within 3 standard errors of 0 (3 is a
   chosen limit). Five 200-step runs: about 5.6 h on one H200, about 2.3 h on four (calculated, not measured).
   Not built: the review's short evaluation slice (a benchmark run saves no adapter).
+
+## 18 December, night: one command for the change-11 check
+
+`scripts/check_engine_counts.py` reads selection's 400-question sample of one finished checkpoint with one engine a GPU,
+three, and one again, and gives PASS (exit 0), FAIL (1) or cannot compare (2): no more new answers than the two
+one-engine runs differ on, field score and made-up rate inside their normal difference, and faster. It replaces the
+runbook's by-hand comparison, whose pass rule had no second run of the same setting to compare with. Tested on
+made-up passes (tests/test_check_engine_counts.py); never run on a GPU.

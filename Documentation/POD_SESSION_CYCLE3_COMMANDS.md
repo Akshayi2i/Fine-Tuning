@@ -200,12 +200,23 @@ the laptop. On the pod, run it once on the real model code:
 # must end with: passed (no failures). A failure in a vision_positions test = set cache_vision_positions: false
 ```
 
-Change 11: read 400 validation rows with one engine a GPU and with three, and compare answers and time.
-Not built as one command yet: run checkpoint selection's sample pass twice on one finished checkpoint,
-`evaluation.engines_per_gpu: 1` then `3`, and compare the two `checkpoint_scores/scores-sample-*.json`
-scores and the stage times. PASS = the field score differs by no more than two runs of the same setting
-already do, and the time fell. Engines of one card start one at a time (logs: `engine slots:`). On a card
-under 141 GB this was not checked: set `1` there until it is.
+Change 11: read checkpoint selection's 400-question sample of one finished checkpoint three times, with one
+engine a GPU, three, and one again (one command since 18 Dec, `scripts/check_engine_counts.py`; it uses the
+code selection reads with). Run it after training, before checkpoint selection, on any finished checkpoint:
+
+```bash
+/workspace/venv/bin/python -m scripts.check_engine_counts --checkpoint <run>/checkpoint-NNNN \
+    --val-path <the corpus's validation split key> --images-root <the corpus's train images dir> \
+    --work-dir /workspace/engine_check --gpu 0
+# exit 0 = PASS: keep engines_per_gpu: 3. exit 1 = FAIL: set evaluation.engines_per_gpu: 1. exit 2 = cannot compare
+```
+
+PASS = three engines give no more new answers than the two one-engine runs differ on between themselves (two
+one-engine runs that agree on every answer: three engines must too), a field score no lower and a made-up rate
+no higher than the one-engine runs' normal difference allows, and a time under the faster one-engine run's.
+The verdict and every pass's numbers are in `/workspace/engine_check/verdict.json`. Engines of one card start
+one at a time (logs: `engine slots:`). On a card under 141 GB this was not checked: set `1` there until it is.
+Time: three passes of 400 questions; not measured.
 
 - [ ] Record each check's verdict, its numbers, and every switch set to false.
 
