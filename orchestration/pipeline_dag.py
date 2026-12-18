@@ -2180,9 +2180,7 @@ def _checkpoint_scorer(ctx: StageContext) -> Any:
     """The scorer checkpoint selection uses: one vLLM engine per GPU, the
     candidates scored at once, when training had several GPUs
     (evaluation.checkpoint_eval.ParallelScorer); else one engine in this process."""
-    from common.config import training_config
-    from evaluation.checkpoint_eval import parallel_vllm_scorer, scoring_gpus, vllm_scorer
-    from training.train import training_gpus
+    from evaluation.checkpoint_eval import parallel_vllm_scorer, vllm_scorer
 
     selection = _selection_settings(ctx)
     settings = {
@@ -2200,8 +2198,7 @@ def _checkpoint_scorer(ctx: StageContext) -> Any:
         # ...the gate's repeat mode only (image_only), where the pass reads it.
         "repeat_modes": selection["selection_repeat_modes"],
     }
-    distributed = training_config(ADAPTER.training_config).get("distributed") or {}
-    gpus = scoring_gpus()[: training_gpus(distributed)]
+    gpus = _calibration_gpus()          # an engine each (engine_slots, time change 11): the GPUs, or shares of them
     # The run's working dir: each finalist's pass is saved here, and the
     # selected one's is what calibration fits from (_finalist_answers).
     work_dir = Path(paths.scoped_staging_adapter_dir(ADAPTER.name, ctx.out_version)) / "checkpoint_scores"
@@ -3346,10 +3343,14 @@ def stage_evaluation_gate(ctx: StageContext) -> StageResult:
     # Real test policies per line, for the real-policy floor (FT-02): a line below
     # a set floor cannot be production. Unset floor leaves the tier unchanged.
     rp_by_line = real_policies_by_line(ctx)
+    from evaluation.golden_eval import switched_off_metrics
+
     result = promotion_gate(
         candidate,
         baseline,
         baseline_not_comparable=not_comparable,
+        # What the configuration chose not to measure (time change 13): flagged when missing (user, 2026-12-18).
+        switched_off=switched_off_metrics(),
         small_eval_set=small,
         warnings=pairing,
         # Per-document scores turn non-inferiority into a paired bootstrap and
@@ -3774,13 +3775,16 @@ def _finalist_answers(ctx: StageContext, rows: list[dict[str, Any]], fmt: str) -
 
 
 def _calibration_gpus() -> list[str]:
-    """The GPUs calibration may generate on: those selection scored on."""
+    """The engines selection, calibration and the gate read on: one a GPU, or ``evaluation.engines_per_gpu``
+    a GPU (inference_core.engine_slots, time change 11), on the GPUs training uses. Several engines on one GPU
+    read in parallel too, so a one-GPU pod takes the parallel path when it has more than one."""
     from common.config import training_config
     from evaluation.checkpoint_eval import scoring_gpus
+    from inference_core.engine_slots import slots
     from training.train import training_gpus
 
     distributed = training_config(ADAPTER.training_config).get("distributed") or {}
-    return scoring_gpus()[: training_gpus(distributed)]
+    return slots(scoring_gpus()[: training_gpus(distributed)])
 
 
 def _calibration_generate(ctx: StageContext, rows: list[dict[str, Any]], fmt: str,
@@ -3812,7 +3816,10 @@ def _calibration_generate(ctx: StageContext, rows: list[dict[str, Any]], fmt: st
             done = None
             log.warning("calibration (%s): cannot shard the generation (%s); one engine generates it", fmt, exc)
         if done is not None and done.error is None:
-            return done.generations, {"gpus": len(gpus), "shards": done.stats}
+            from inference_core.engine_slots import slot_gpu
+
+            return done.generations, {"gpus": len({slot_gpu(g) for g in gpus}), "engines": len(gpus),
+                                      "shards": done.stats}
         if done is not None:
             log.warning("calibration (%s): the sharded generation failed (%s); one engine generates it again",
                         fmt, done.error)

@@ -766,6 +766,7 @@ def promotion_gate(
     baseline_not_comparable: str | None = None,
     served_documents: ServedDocuments | None = None,
     real_policies_by_line: Mapping[str, int] | None = None,
+    switched_off: Mapping[str, str] | None = None,
 ) -> GateResult:
     """Decide whether a candidate release may be promoted.
 
@@ -948,6 +949,7 @@ def promotion_gate(
             )
             _block(result, name, f"{name} is not non-inferior: {detail}")
 
+    _flag_switched_off(result, candidate_metrics, switched_off)
     _require_improvement(result, fixes_defect)
     _require_line_non_regression(result, continued_from, line_evidence, line_evidence_missing)
 
@@ -1160,6 +1162,18 @@ def release_tier(metrics: dict[str, Any], *, small_eval_set: bool = False,
     (:func:`tier_evidence`, which says why)."""
     return str(tier_evidence(metrics, served_documents, small_eval_set=small_eval_set,
                              real_policies_by_line=real_policies_by_line).tier)
+
+
+def _flag_switched_off(result: GateResult, candidate: Mapping[str, Any], switched_off: Mapping[str, str] | None) -> None:
+    """Flag every metric the configuration chose not to measure (``switched_off``: metric -> why,
+    ``golden_eval.switched_off_metrics``), whatever a baseline measured: the user's decision of
+    2026-12-18 for time change 13 is that the gate goes on reporting what the release was not
+    measured on. A metric already blocked as unmeasured keeps its block, not a second one."""
+    for name, why in (switched_off or {}).items():
+        if _finite(candidate.get(name)) or name in result.failed_gates:
+            continue
+        _block(result, name, f"{name} was not measured: {why}. Flagged as the owner decided (2026-12-18): "
+                             "the release is not shown to hold on it.")
 
 
 def _block(result: GateResult, gate: str, reason: str) -> None:

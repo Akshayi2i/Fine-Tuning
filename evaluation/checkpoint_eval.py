@@ -50,6 +50,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from inference_core.engine_slots import slot_env, slot_name
+
 log = logging.getLogger(__name__)
 
 #: How many trailing checkpoints to score, alongside the best-loss one.
@@ -1184,10 +1186,11 @@ class ParallelScorer:
         self.work_dir.mkdir(parents=True, exist_ok=True)
         kind = "full" if self.full_split else "sample"
         running = {}
+        started = [gpu for gpu, share in shares.items() if share]
         for gpu, share in shares.items():
             if not share:
                 continue
-            out = self.work_dir / f"scores-{kind}-gpu{gpu}.json"
+            out = self.work_dir / f"scores-{kind}-gpu{slot_name(gpu)}.json"
             out.unlink(missing_ok=True)
             command = [sys.executable, "-m", "evaluation.checkpoint_score_worker",
                        "--val-path", self.val_path, "--sample-rows", str(self.sample_rows),
@@ -1207,10 +1210,10 @@ class ParallelScorer:
                 command += ["--save-dir", str(self.save_dir)]
             for checkpoint in share:
                 command += ["--checkpoint", checkpoint]
-            # One GPU each; the worker scores in place - it must not re-launch
-            # itself into tmux as the pod's long jobs do.
-            env = {**os.environ, "CUDA_VISIBLE_DEVICES": gpu, "FIDEON_NO_DETACH": "1"}
-            log_path = self.work_dir / f"scores-{kind}-gpu{gpu}.log"
+            # One engine each (a GPU, or its share of one: engine_slots); the worker scores in place - it must not
+            # re-launch itself into tmux as the pod's long jobs do.
+            env = {**os.environ, **slot_env(gpu, started, self.work_dir / "engine-turns"), "FIDEON_NO_DETACH": "1"}
+            log_path = self.work_dir / f"scores-{kind}-gpu{slot_name(gpu)}.log"
             running[gpu] = (share, out, log_path, _spawn(command, env, log_path))
         log.info("scoring %d checkpoint(s) on %d GPU(s) at once (%s rows); logs: %s",
                  len(checkpoints), len(running), kind, self.work_dir)
@@ -1338,7 +1341,7 @@ def generate_sharded(
     queue.mkdir(parents=True, exist_ok=True)
     running: dict[str, tuple[Path, Path, Any]] = {}
     for gpu in gpus:
-        out = work_dir / f"shard-{kind}-gpu{gpu}.json"
+        out = work_dir / f"shard-{kind}-gpu{slot_name(gpu)}.json"
         out.unlink(missing_ok=True)
         command = [sys.executable, "-m", "evaluation.checkpoint_score_worker", "--val-path", val_path,
                    "--sample-rows", str(sample_rows), "--out", str(out),
@@ -1359,8 +1362,8 @@ def generate_sharded(
             command.append("--prepare-adapter")
         for checkpoint in checkpoints:
             command += ["--checkpoint", checkpoint]
-        env = {**os.environ, "CUDA_VISIBLE_DEVICES": gpu, "FIDEON_NO_DETACH": "1"}
-        log_path = work_dir / f"shard-{kind}-gpu{gpu}.log"
+        env = {**os.environ, **slot_env(gpu, list(gpus), work_dir / "engine-turns"), "FIDEON_NO_DETACH": "1"}
+        log_path = work_dir / f"shard-{kind}-gpu{slot_name(gpu)}.log"
         running[gpu] = (out, log_path, _spawn(command, env, log_path))
     log.info("generating %d checkpoint(s)' %s pass of %d row(s), sharded across %d GPU(s); logs: %s",
              len(checkpoints), kind, len(rows), len(running), work_dir)

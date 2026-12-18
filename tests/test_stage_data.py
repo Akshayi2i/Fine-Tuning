@@ -487,7 +487,10 @@ def test_the_budget_is_passed_in_both_forms_and_recorded():
     env = swift.env
     assert int(env["IMAGE_MAX_TOKEN_NUM"]) == int(env["MAX_PIXELS"]) // 1024
     assert int(env["IMAGE_MIN_TOKEN_NUM"]) == int(env["MIN_PIXELS"]) // 1024
-    assert recorded.pixel_budget == {k: int(v) for k, v in env.items()}
+    from training import speed
+
+    # The speed settings (time changes 7-10) travel in the same environment and are not part of the budget.
+    assert recorded.pixel_budget == {k: int(v) for k, v in env.items() if k != speed.SETTINGS_ENV}
 
 
 def test_a_row_budgeted_differently_from_the_run_is_refused_before_any_download(client, tmp_path):

@@ -640,21 +640,27 @@ class VLLMBackend(ModelBackend):
         engine_extras = dict(repeatable)
         if config.mm_processor_cache_gb is not None:
             engine_extras["mm_processor_cache_gb"] = config.mm_processor_cache_gb
-        self._engine = LLM(
-            model=model_path,
-            mm_processor_kwargs={"min_pixels": min_pixels, "max_pixels": max_pixels},
-            enable_lora=config.enable_lora,
-            max_loras=config.max_loras,
-            max_lora_rank=config.max_lora_rank,
-            max_model_len=config.max_seq_len,
-            gpu_memory_utilization=config.gpu_memory_utilization,
-            seed=config.seed,
-            # Engine-level, not per request: without it the confidence features
-            # read the post-mask distribution under structured decoding (§5.1).
-            logprobs_mode=config.logprobs_mode,
-            structured_outputs_config=STRUCTURED_OUTPUTS_ENGINE,
-            **engine_extras,
-        )
+        from inference_core import engine_slots
+
+        # Several engines on one card (time change 11, ``evaluation.engines_per_gpu``): each takes its share of
+        # the card, and starts while no other engine on it does, since vLLM sizes its cache from the memory it
+        # finds free. One engine a card: no share, no turn, as before.
+        with engine_slots.card_turn():
+            self._engine = LLM(
+                model=model_path,
+                mm_processor_kwargs={"min_pixels": min_pixels, "max_pixels": max_pixels},
+                enable_lora=config.enable_lora,
+                max_loras=config.max_loras,
+                max_lora_rank=config.max_lora_rank,
+                max_model_len=config.max_seq_len,
+                gpu_memory_utilization=engine_slots.utilization(config.gpu_memory_utilization),
+                seed=config.seed,
+                # Engine-level, not per request: without it the confidence features
+                # read the post-mask distribution under structured decoding (§5.1).
+                logprobs_mode=config.logprobs_mode,
+                structured_outputs_config=STRUCTURED_OUTPUTS_ENGINE,
+                **engine_extras,
+            )
         log.info("vLLM engine up on %s (lora=%s, repeatable=%s)", model_path, config.enable_lora,
                  config.repeatable)
         return self._engine

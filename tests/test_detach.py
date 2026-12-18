@@ -158,6 +158,8 @@ QUICK = {
     # Reads stored page texts and prints a word-count table of the pages holding a picture: read-only, no model,
     # no GPU, watched while it runs; the picture rule's limit is set from what it prints.
     "scripts/picture_page_words.py",
+    # Reads three benchmark.json files and their step logs and prints PASS or FAIL: seconds, no model, no GPU.
+    "scripts/compare_benchmarks.py",
 }
 
 #: The Azure service's processes: each is its container's main process, so it

@@ -149,6 +149,56 @@ so about 41–45 h on 1 GPU and 13–15 h on 4.
 
 - [ ] Record the check's numbers, both hour estimates and the values kept.
 
+**Time changes 7, 8, 9, 10 and 11: on since 2026-12-18 (user decision), each with its check.** Built on
+the laptop and tested there; never run on a GPU. Each check must PASS before the full run. A FAIL sets that
+one switch to `false` (or `1` for 11) and the run goes on without it. The bootstrap installs the new
+package (Liger, change 9) by itself: it rebuilds the environment when `requirements-train.lock` changes.
+
+| # | What it does, in plain words | Switch in `configs/training/unified.yaml` |
+|---|---|---|
+| 7 | Feeds the small trained layers their numbers at 16 bits, as the rest of the model already is | `speed.lora_inputs_16bit` |
+| 8 | Recomputes, during the backward pass, only as many layers as memory needs, not all of them | `speed.recompute_only_what_memory_needs` (`memory_limit_share: 0.85`) |
+| 9 | Faster ready-made pieces (Liger) for two small steps of each layer: position turning, normalising | `speed.liger_kernel` |
+| 10 | Keeps the page-position tables for each page size instead of rebuilding them for every page | `speed.cache_vision_positions` |
+| 11 | Three reading engines on each GPU for selection, calibration and the test | `evaluation.engines_per_gpu: 3` |
+
+Changes 7, 8 and 9: three or more benchmarks of 30 steps, compared by a script. Copy each `benchmark.json`
+aside before the next run (they all write to one folder).
+
+```bash
+B=<staging>/benchmarks/policy/<vN>/benchmark.json
+# today's setup, twice: all four speed switches false
+/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 30 && cp $B /workspace/logs/today-1.json
+/workspace/venv/bin/python -m training.train --corpus <vN> --out-version <vN> --benchmark-steps 30 && cp $B /workspace/logs/today-2.json
+# then ONE switch true at a time (7, then 9, then 8), each run copied aside as above, then compared:
+/workspace/venv/bin/python scripts/compare_benchmarks.py --base /workspace/logs/today-1.json \
+  --base /workspace/logs/today-2.json --candidate /workspace/logs/lora16.json
+# change 8 also must stay under 88% of the card's memory:
+/workspace/venv/bin/python scripts/compare_benchmarks.py --base /workspace/logs/today-1.json \
+  --base /workspace/logs/today-2.json --candidate /workspace/logs/recompute.json --peak-share 0.88
+# PASS = the loss stays inside today's normal gap AND the steps are faster (AND under 88% for 8). FAIL = false.
+```
+
+Each run's log also says what it applied: lines starting `[fideon speed]`. Change 7 prints how many casts it
+skipped; change 9 prints the Liger pieces it switched on. No such line = the switch did not reach the trainer.
+
+Change 10 needs no GPU of its own: its test (the cached table equals a rebuilt one, bit for bit) passed on
+the laptop. On the pod, run it once on the real model code:
+
+```bash
+/workspace/venv/bin/python -m pytest tests/test_speed_model.py -q -o addopts=""
+# must end with: passed (no failures). A failure in a vision_positions test = set cache_vision_positions: false
+```
+
+Change 11: read 400 validation rows with one engine a GPU and with three, and compare answers and time.
+Not built as one command yet: run checkpoint selection's sample pass twice on one finished checkpoint,
+`evaluation.engines_per_gpu: 1` then `3`, and compare the two `checkpoint_scores/scores-sample-*.json`
+scores and the stage times. PASS = the field score differs by no more than two runs of the same setting
+already do, and the time fell. Engines of one card start one at a time (logs: `engine slots:`). On a card
+under 141 GB this was not checked: set `1` there until it is.
+
+- [ ] Record each check's verdict, its numbers, and every switch set to false.
+
 ---
 
 ## 4. Verify the built work on the pod (code‑complete, never run on hardware)

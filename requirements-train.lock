@@ -322,6 +322,8 @@ kiwisolver==1.5.1
     # via matplotlib
 lark==1.2.2
     # via vllm
+liger-kernel==0.6.5
+    # via insurance-extraction-finetuning
 llguidance==0.7.30
     # via vllm
 llvmlite==0.44.0

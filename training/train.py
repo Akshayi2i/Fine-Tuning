@@ -539,6 +539,10 @@ def _settings_hash() -> str | None:
 
         cfg = json.loads(json.dumps(training_config(name), default=str))
         cfg.pop("distributed", None)
+        # Time changes 7-10 change how fast, never what is learned (training.speed).
+        cfg.pop("speed", None)
+        # ...and time change 11: engines a GPU for the readings after training (inference_core.engine_slots).
+        (cfg.get("evaluation") or {}).pop("engines_per_gpu", None)
         batch = dict(cfg.get("batch") or {})
         # The throughput levers too: they change how fast, never what is learned.
         for key in ("per_device_train_batch_size", "per_device_eval_batch_size",
@@ -728,6 +732,7 @@ def build_training_config(
     gpus = training_gpus(cfg.get("distributed", {}))
     accumulation = _accumulation_steps(batch, gpus)
     balances_rows(batch)          # a wrong value is refused here, before anything is staged
+    _speed_settings(cfg)          # so is a wrong speed setting
     if shares_pages(cfg):
         _window_accumulation(batch, gpus)
     interval = _eval_interval(
@@ -916,7 +921,22 @@ def build_training_config(
         # DDP need not search the graph for unused ones - and with reentrant
         # gradient checkpointing that search fails.
         args["ddp_find_unused_parameters"] = False
+    # Time changes 7-10 (training.speed): the plugin and its settings, when any is on.
+    from training import speed
+
+    _speed_settings(cfg)
+    speed.apply(args, env, cfg)
     return SwiftConfig(args, env=env), recorded
+
+
+def _speed_settings(cfg: dict[str, Any]) -> dict[str, Any]:
+    """``speed`` (:mod:`training.speed`), checked; a wrong value is a TrainingError."""
+    from training import speed
+
+    try:
+        return speed.settings(cfg)
+    except speed.SpeedSettingsError as exc:
+        raise TrainingError(str(exc)) from exc
 
 
 def _pixel_budget() -> dict[str, str]:
@@ -1594,7 +1614,8 @@ def _arrange_rows(swift: SwiftConfig, staged: Any, lengths: Any, cfg: dict[str, 
             sidecar = target.with_name("run_windows.json")
             sidecar.write_text(json.dumps(counts), encoding="utf-8")
             swift.env[shared_pages.WINDOWS_ENV] = str(sidecar.resolve())
-            swift.args["external_plugins"] = [str(shared_pages.PLUGIN)]
+            others = [p for p in swift.args.get("external_plugins") or [] if p != str(shared_pages.PLUGIN)]
+            swift.args["external_plugins"] = [*others, str(shared_pages.PLUGIN)]
             log.info("pages read once per window: %d questions in %d windows, %.1f%% of the tokens of reading "
                      "them apart", len(rows), len(windows), 100 * sum(tokens) / apart)
         else:
@@ -2124,7 +2145,10 @@ def benchmark_result(
     Tokens per step are estimated: the effective batch's rows at the staged
     rows' mean length (the rows are drawn at random, so the mean is fair).
     """
+    import json
     import statistics
+
+    from training import speed
 
     per_step = list(timings.get("per_step") or [])
     median = statistics.median(per_step) if per_step else None
@@ -2152,6 +2176,7 @@ def benchmark_result(
         "levers": {key: swift.args.get(key) for key in (
             "per_device_train_batch_size", "gradient_accumulation_steps", "gradient_checkpointing",
             *THROUGHPUT_KEYS, "padding_free", "max_length")},
+        "speed": json.loads(swift.env.get(speed.SETTINGS_ENV) or "{}"),
         "gpus": int(swift.env.get("NPROC_PER_NODE") or 1),
         "length_histogram": summary.get("length_histogram", {}),
         "histogram_bucket_tokens": summary.get("histogram_bucket_tokens"),

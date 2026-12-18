@@ -315,11 +315,24 @@ def yardstick_settings() -> dict[str, Any]:
     (``run_to_run_mode``, ``evaluation.golden_eval.run_to_run_mode``), and the
     shares of the frozen set read in noisy_ocr_image and read twice
     (``golden_noisy_share``, ``run_to_run_share``: below 1.0 another set of
-    readings is scored, so another number)."""
-    from evaluation.golden_eval import golden_noisy_share, run_to_run_mode, run_to_run_share
+    readings is scored, so another number). And the modes it reads, when not
+    all three (``golden_modes``, time change 13): a report over image_only alone
+    is another number than one over every mode. Left out when all three are read,
+    so the reports made before the setting keep their fingerprint."""
+    from evaluation.golden_eval import (
+        GOLDEN_MODES,
+        golden_modes,
+        golden_noisy_share,
+        run_to_run_mode,
+        run_to_run_share,
+    )
 
-    return {"run_to_run_mode": run_to_run_mode(), "golden_noisy_share": golden_noisy_share(),
-            "run_to_run_share": run_to_run_share()}
+    settings = {"run_to_run_mode": run_to_run_mode(), "golden_noisy_share": golden_noisy_share(),
+                "run_to_run_share": run_to_run_share()}
+    modes = golden_modes()
+    if tuple(modes) != tuple(GOLDEN_MODES):
+        settings["golden_modes"] = list(modes)
+    return settings
 
 
 @functools.lru_cache(maxsize=1)

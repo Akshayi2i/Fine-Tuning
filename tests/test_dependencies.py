@@ -35,7 +35,7 @@ DISTRIBUTION = {
     "PIL": "pillow", "fitz": "pymupdf", "yaml": "pyyaml",
     "swift": "ms-swift", "llmcompressor": "llmcompressor", "azure": "azure-storage-blob",
     "flash_attn": "flash-attn", "sklearn": "scikit-learn", "jinja2": "jinja2",
-    "dotenv": "python-dotenv", "qwen_vl_utils": "qwen-vl-utils",
+    "dotenv": "python-dotenv", "qwen_vl_utils": "qwen-vl-utils", "liger_kernel": "liger-kernel",
 }
 #: Installed by another declared package, never imported on its own terms.
 TRANSITIVE = {"huggingface_hub": "transformers", "pymupdf": "pymupdf"}

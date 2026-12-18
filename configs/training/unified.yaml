@@ -212,6 +212,30 @@ memory:
   # order: same data, same steps.
   length_grouped_sampling: false
 
+# Time changes 7-10 of the cycle 3 review (Documentation/decisions/2026-12-17-adopt-all-16-time-changes.md),
+# carried out in the trainer by training/swift_plugins/fideon_speed.py (training/speed.py checks them). None
+# changes the rows, prompts or answers; 7 and 9 change 16-bit rounding only, 8 and 10 nothing. On since
+# 2026-12-18 (user decision: ship on, like share_page_reading). Each must still pass its pod check before the
+# full run (Documentation/POD_SESSION_CYCLE3_COMMANDS.md); FAIL = set that one false. Not in the run
+# fingerprint: a run resumes with one switched off.
+speed:
+  # 7: a LoRA layer's input stays 16-bit under the trainer's bf16 autocast instead of PEFT turning it
+  # 32-bit and autocast turning it back (dropout then runs on the 16-bit numbers). Check: 30 steps against
+  # today's setup run twice; the loss difference inside the normal gap (scripts/compare_benchmarks.py).
+  lora_inputs_16bit: true
+  # 8: gradient checkpointing recomputes only the layers memory needs: before each step as many layers as
+  # fit under memory_limit_share of the card keep their work, measured on the card step by step. The same
+  # numbers. Check: the same loss as without, and the peak (benchmark.json peak_memory_gib) under 88% of the
+  # card. Needs batch.gradient_checkpointing: true.
+  recompute_only_what_memory_needs: true
+  memory_limit_share: 0.85
+  # 9: Liger's RoPE and RMSNorm kernels (liger-kernel 0.6.5, the train extra in pyproject.toml); not its
+  # fused loss. Check: as 7.
+  liger_kernel: true
+  # 10: the vision tower's position tables built once per page size (cycle 3's 24,126 training pages come
+  # in 27 sizes), the values exactly those built again (tests/test_speed_model.py).
+  cache_vision_positions: true
+
 evaluation:
   # Validation LOSS during training - field F1 needs generation, which the
   # training loop's eval does not do efficiently for a VLM. Checkpoint selection
@@ -328,8 +352,32 @@ evaluation:
   # The golden eval reads every document a second time in run_to_run_mode, its
   # windows sent in reverse order, and the gate holds the release to
   # run_to_run_agreement (evaluation.golden_eval). Costs one more pass in that
-  # mode over the frozen set.
-  run_to_run_check: true
+  # mode over the frozen set. Off since 2026-12-18 (time change 13, full
+  # version, the owner's decision of 2026-12-17): the test is read once, so
+  # run_to_run_agreement is not measured for the release; the gate reports it
+  # unmeasured and still flags it (user, 2026-12-18). Model selection's own
+  # repeat (selection_run_to_run_check, above) is not this setting.
+  run_to_run_check: false
+  # The ways the golden eval reads each document (evaluation.golden_eval.golden_modes);
+  # unset = all three: ocr_plus_image, noisy_ocr_image, image_only. image_only alone
+  # since 2026-12-18 (time change 13, full version, owner's decision of 2026-12-17):
+  # 2,304 readings of the 74 real test policies instead of 7,709. Still measured: the
+  # served score, made-up values (held to the frozen page text, not to another
+  # reading) and the tier. Not measured: the text+picture score
+  # (real_ocr_plus_image_accuracy) and the damaged-text score
+  # (ocr_arbitration_accuracy); the gate reports them unmeasured and still flags
+  # them (user, 2026-12-18). Part of the yardstick (run_eval.yardstick_settings).
+  golden_modes: [image_only]
+  # Reading engines a GPU for selection, calibration and the gate
+  # (inference_core.engine_slots; null or 1 = one, as before). An engine prepares
+  # one request's page images at a time while the GPU waits; three on a card
+  # prepare three at once. Each takes its share of the card (0.90 / 3 = 0.30 of
+  # it) and they start one at a time. Same model, images and settings: answers
+  # differ only as two runs already do. Time change 11, on since 2026-12-18 (user
+  # decision): its pod check reads 400 validation rows with 1 and with 3 and
+  # compares answers and time - a FAIL sets this to 1. Sized for an H200 (141 GB:
+  # 42 GB an engine); on an 80 GB card not checked, set 1 there until it is.
+  engines_per_gpu: 3
   # The mode of that second reading: image_only, the mode production reads
   # (fields first: the page images alone, the fields then checked on MinerU's
   # text) - decision 2026-10-26; ocr_plus_image before it. One of

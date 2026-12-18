@@ -90,7 +90,10 @@ def _pages_read_per_question(request, monkeypatch):
     asks the installed ms-swift how rows are dealt to the GPUs (training.row_order.swift_dealing), and the
     laptop has no ms-swift. So tests run with it off, as before that date; the shared-reading tests set it
     themselves (tests/test_shared_pages.py), and ``@pytest.mark.shipped_page_reading`` reads it as shipped."""
-    if request.node.get_closest_marker("shipped_page_reading") is not None:
+    shipped_pages = request.node.get_closest_marker("shipped_page_reading") is not None
+    shipped_test = request.node.get_closest_marker("shipped_test_reading") is not None
+    shipped_engines = request.node.get_closest_marker("shipped_engine_slots") is not None
+    if shipped_pages and shipped_test and shipped_engines:
         return
     import common.config
 
@@ -98,8 +101,20 @@ def _pages_read_per_question(request, monkeypatch):
 
     def per_question(name, profile):
         cfg = copy.deepcopy(real(name, profile))
-        if isinstance(cfg.get("batch"), dict) and "share_page_reading" in cfg["batch"]:
+        if not shipped_pages and isinstance(cfg.get("batch"), dict) and "share_page_reading" in cfg["batch"]:
             cfg["batch"]["share_page_reading"] = False
+        # Time change 13 (2026-12-18): the shipped golden eval reads image_only once. The gate's tests were
+        # written for every mode read and the repeat made, and test what they test under that; the shipped
+        # reading is ``@pytest.mark.shipped_test_reading`` (tests/test_golden_modes.py).
+        evaluation = cfg.get("evaluation")
+        if not shipped_test and isinstance(evaluation, dict):
+            evaluation.pop("golden_modes", None)
+            evaluation["run_to_run_check"] = True
+        # Time change 11 (2026-12-18): the shipped readings after training run 3 engines a GPU. The tests of
+        # the parallel readings count one a GPU, as they were written; the shipped setting is
+        # ``@pytest.mark.shipped_engine_slots`` (tests/test_engine_slots.py).
+        if not shipped_engines and isinstance(evaluation, dict):
+            evaluation.pop("engines_per_gpu", None)
         return cfg
 
     monkeypatch.setattr(common.config, "_profiled_training_config", per_question)

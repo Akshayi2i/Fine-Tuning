@@ -418,7 +418,7 @@ def _readings(documents: Sequence[Any], rows: Sequence[dict[str, Any]]
               for row in rows}
     triples: list[tuple[Any, Any, dict[str, Any]]] = []
     for doc in documents:
-        for mode in golden_eval.GOLDEN_MODES:
+        for mode in golden_eval.golden_modes():
             if mode == "noisy_ocr_image" and not golden_eval.in_share(doc.source_id, noisy_share, "noisy"):
                 continue
             row = stored.get((doc.source_id, mode))

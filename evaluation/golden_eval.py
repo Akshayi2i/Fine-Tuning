@@ -293,7 +293,7 @@ def evaluate(
     *,
     calibrators: Any = None,
     thresholds: Any = None,
-    modes: Sequence[str] = GOLDEN_MODES,
+    modes: Sequence[str] | None = None,
     seed: int = 42,
     run_to_run: bool | None = None,
     repeat_mode: str | None = None,
@@ -347,6 +347,7 @@ def evaluate(
     """
     from serving.pipeline import ExtractionRequest
 
+    modes = golden_modes() if modes is None else tuple(modes)
     repeat = run_to_run_check() if run_to_run is None else run_to_run
     repeat_mode = _known_mode(run_to_run_mode() if repeat_mode is None else repeat_mode)
     noisy_share = golden_noisy_share() if noisy_share is None else float(noisy_share)
@@ -793,6 +794,53 @@ def golden_noisy_share() -> float:
     return _share("golden_noisy_share")
 
 
+def golden_modes() -> tuple[str, ...]:
+    """The ways the golden eval reads each document: ``golden_modes`` under ``evaluation`` in the
+    adapter's training config, every one of :data:`GOLDEN_MODES` (in that order) when unset.
+    image_only alone since 2026-12-18 (time change 13, the owner's decision of 2026-12-17): the
+    served score, invention (on the frozen page text, :func:`borrowed_printed_check`) and the tier
+    are still measured; ocr_plus_image, noisy_ocr_image and, with ``run_to_run_check`` off,
+    run_to_run_agreement are not, and the gate reports them unmeasured. Part of the yardstick
+    (``run_eval.yardstick_settings``). A mode the gate does not know is refused, and image_only
+    may not be left out: it is what production reads."""
+    from common.adapter import ADAPTER
+    from common.config import training_config
+
+    evaluation = training_config(ADAPTER.training_config).get("evaluation") or {}
+    named = evaluation.get("golden_modes")
+    if named is None:
+        return GOLDEN_MODES
+    if isinstance(named, str) or not isinstance(named, (list, tuple)) or not named:
+        raise GoldenEvalError(f"golden_modes is {named!r}; expected a list of {list(GOLDEN_MODES)}")
+    unknown = sorted({str(m) for m in named} - set(GOLDEN_MODES))
+    if unknown:
+        raise GoldenEvalError(f"golden_modes names {unknown}; the golden eval reads {list(GOLDEN_MODES)}")
+    if RUN_TO_RUN_MODE not in named:
+        raise GoldenEvalError(f"golden_modes leaves out {RUN_TO_RUN_MODE}, the mode production reads and the "
+                              "served score is measured on")
+    return tuple(mode for mode in GOLDEN_MODES if mode in named)
+
+
+#: The gate metric each golden mode alone produces, for :func:`switched_off_metrics`.
+MODE_METRICS = {"ocr_plus_image": "real_ocr_plus_image_accuracy", "noisy_ocr_image": "ocr_arbitration_accuracy"}
+
+
+def switched_off_metrics() -> dict[str, str]:
+    """The gate metrics the configuration chose not to measure, and why: a mode left out of
+    :func:`golden_modes`, or the repeat reading off (:func:`run_to_run_check`). The gate flags each
+    when it is missing (``gating.promotion_gate(switched_off=...)``, user 2026-12-18), however a
+    baseline was measured."""
+    modes = golden_modes()
+    off = {metric: f"evaluation.golden_modes leaves out {mode} (time change 13)"
+           for mode, metric in MODE_METRICS.items() if mode not in modes}
+    if not run_to_run_check():
+        off["run_to_run_agreement"] = "evaluation.run_to_run_check is off: the test is read once (time change 13)"
+    elif run_to_run_mode() not in modes:
+        off["run_to_run_agreement"] = (f"the repeat reads {run_to_run_mode()}, which evaluation.golden_modes "
+                                       "leaves out")
+    return off
+
+
 def run_to_run_share() -> float:
     """The share of the frozen set read a second time for run_to_run_agreement:
     ``run_to_run_share`` under ``evaluation``, 1.0 (every document) when unset.
@@ -1198,7 +1246,7 @@ def gate_reading_key(*, version: str, corpus_version: str, tenant_id: str | None
         version=version, corpus=corpus_version, tenant=tenant_id, checkpoint=adapter_checkpoint,
         model=model_tag, commit=capture_git_commit(),
         calibrators=repr(calibrators), thresholds=repr(thresholds), settings=repr(settings),
-        documents=sorted(d.source_id for d in documents), modes=list(GOLDEN_MODES),
+        documents=sorted(d.source_id for d in documents), modes=list(golden_modes()),
     )
 
 
@@ -1237,7 +1285,7 @@ def planned_readings(documents: Sequence[GoldenDocument], settings: Sequence[Any
     repeat, repeat_mode, noisy_share, repeat_share = settings
     planned = []
     for doc in documents:
-        for mode in GOLDEN_MODES:
+        for mode in golden_modes():
             if mode == "noisy_ocr_image" and not in_share(doc.source_id, noisy_share, "noisy"):
                 continue
             planned.append((doc.source_id, mode, FIRST))
@@ -1277,6 +1325,7 @@ def read_on_every_gpu(client: BlobClient, *, version: str, corpus_version: str, 
 
     from evaluation.checkpoint_eval import _spawn, _tail
     from evaluation.reading_cache import ReadingCache, default_root
+    from inference_core.engine_slots import slot_env, slot_name
 
     clock = clock or time.monotonic
     sleep = sleep or time.sleep
@@ -1330,14 +1379,16 @@ def read_on_every_gpu(client: BlobClient, *, version: str, corpus_version: str, 
     running: dict[str, tuple[Path, Path, Any]] = {}
     finished: dict[str, dict[str, Any]] = {}
     try:
-        for gpu in gpus[:left]:
-            out = work_dir / f"gate-gpu{gpu}.json"
+        started = [str(gpu) for gpu in gpus[:left]]
+        for gpu in started:
+            out = work_dir / f"gate-gpu{slot_name(gpu)}.json"
             out.unlink(missing_ok=True)
-            log_path = work_dir / f"gate-gpu{gpu}.log"
+            log_path = work_dir / f"gate-gpu{slot_name(gpu)}.log"
             command = [sys.executable, "-m", "evaluation.gate_shard_worker", "--spec", str(spec_path),
                        "--queue", str(queue), "--out", str(out)]
-            env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "FIDEON_NO_DETACH": "1"}
-            running[str(gpu)] = (out, log_path, _spawn(command, env, log_path))
+            # One engine each: a GPU, or its share of one (inference_core.engine_slots, time change 11).
+            env = {**os.environ, **slot_env(gpu, started, work_dir / "engine-turns"), "FIDEON_NO_DETACH": "1"}
+            running[gpu] = (out, log_path, _spawn(command, env, log_path))
         log.info("golden eval: %d/%d reading(s) kept; reading the rest of %d frozen document(s) on %d GPU(s) at "
                  "once, %d piece(s) of up to %d document(s) taken from a shared queue; worker logs in %s",
                  kept(), len(planned), len(documents), len(running), left, size, work_dir)
