@@ -181,9 +181,11 @@ B=<staging>/benchmarks/policy/<vN>/benchmark.json
 /workspace/venv/bin/python scripts/compare_benchmarks.py --base /workspace/logs/today-1.json \
   --base /workspace/logs/today-2.json --candidate /workspace/logs/recompute.json --peak-share 0.88
 # PASS = the loss stays inside today's normal gap AND shows no steady drift (its average difference from
-# today's, signed, within 3 standard errors of 0: catches a loss always a little higher, or lower) AND the
-# steps are faster (AND under 88% for 8). FAIL = false. Exit 2 = cannot compare: fewer than 200 steps, runs
-# of different corpora or batch sizes, or today's two runs identical at every step (then compare by hand).
+# today's, signed, within 3 standard errors of 0, the error read from 10 blocks of 20 steps in a row, OR
+# within 0.2% of today's average loss: catches a loss always a little higher, or lower) AND the steps are
+# faster (AND under 88% for 8). FAIL = false. Today's two runs identical at every step: judged by the 0.2%
+# alone (a chosen margin, not a measurement). Exit 2 = cannot compare: fewer than 200 steps, or runs of
+# different corpora or batch sizes.
 ```
 
 Not covered by this check: answers on validation documents (a benchmark run saves no adapter). The review

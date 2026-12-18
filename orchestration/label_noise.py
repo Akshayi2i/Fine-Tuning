@@ -235,8 +235,10 @@ def run_label_noise(
         raise LabelNoiseError(f"corpus {corpus_version} has no reviewed, OCR'd train document to read")
     log.info("label noise: %s reads %d train document(s) of corpus %s (%s)",
              version, len(documents), corpus_version, MODE)
+    # Every train document, whatever share of documents the final test reads in this mode (golden_ocr_share,
+    # 0.25 since 2026-12-18): the test's share is a saving on the gate, not a sample for this check.
     triples = evaluate(documents, model, client, paths.staging_train_images_dir(corpus_version, tenant_id),
-                       modes=(MODE,), run_to_run=False)
+                       modes=(MODE,), run_to_run=False, ocr_share=1.0)
     by_id = {doc.source_id: doc for doc in documents}
     results, failed = [], []
     for expected, got, metadata in triples:

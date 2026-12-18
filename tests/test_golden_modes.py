@@ -160,3 +160,18 @@ def test_a_setting_the_gate_cannot_read_by_is_refused(monkeypatch, value, messag
                         lambda name: {**real(name), "evaluation": {**real(name)["evaluation"], "golden_modes": value}})
     with pytest.raises(golden_eval.GoldenEvalError, match=message):
         golden_eval.golden_modes()
+
+
+def test_the_label_check_reads_every_document_in_ocr_plus_image_whatever_the_test_share(monkeypatch):
+    """orchestration.label_noise reads every train document with ocr_share=1.0 (code review 2026-12-18):
+    under the shipped 0.25 the same call without it would read p6 and p19 alone."""
+    calls: list[tuple[str, str, str]] = []
+    _fake_extract(monkeypatch, calls)
+    documents = [_golden(d) for d in DOCS]
+    golden_eval.evaluate(documents, object(), object(), "/tmp", modes=("ocr_plus_image",), run_to_run=False,
+                         ocr_share=1.0, in_flight=1)
+    assert sorted(c[0] for c in calls) == sorted(DOCS)
+    calls.clear()
+    golden_eval.evaluate(documents, object(), object(), "/tmp", modes=("ocr_plus_image",), run_to_run=False,
+                         in_flight=1)
+    assert sorted(c[0] for c in calls) == ["p19", "p6"]

@@ -10,11 +10,23 @@ What it answers, in plain words:
 * **No steady drift?** (Added 2026-12-18 after the review of the 16 changes: the gap test alone weighs a
   steady push against random noise and can pass a small loss that is always a little higher.) The candidate's
   loss minus today's average, step by step, signed, averaged over every step: under no change it is about 0,
-  give or take its standard error, which today's two runs measure (their step-by-step difference, times
-  0.87 as above, over the square root of the number of steps). FAIL when that average is more than
-  ``--drift-limit`` standard errors from 0 (3 by default: a chosen limit, about 3 in 1,000 false alarms if
-  the steps were independent; steps of one run lean the same way, which makes false alarms more likely, not
-  fewer, so it errs on the side of FAIL).
+  give or take its standard error, which today's two runs measure. Neighbouring steps of one run lean the
+  same way, so the error is read from block averages, not single steps (code review 2026-12-18: single steps
+  made it too small and failed harmless runs): the steps are cut into blocks of ``--block-steps`` in a row
+  (20 by default, so 10 blocks at 200 steps; never fewer than 5 blocks), today's step-by-step difference is
+  averaged in each block, and the error is the spread of those block averages, times 0.87 as above, over the
+  square root of the number of blocks. FAIL when that average is more than ``--drift-limit`` standard errors
+  from 0 (3 by default: a chosen limit; with 10 blocks about 15 false alarms in 1,000 for a run that changes
+  nothing, t-distribution with 9 degrees of freedom) AND further from 0 than ``--drift-floor`` of today's
+  average loss.
+* **The floor** (``--drift-floor``, 0.002 = 0.2% by default) is a judgement, not a measurement: a steady
+  difference that small is not counted as a change. For scale, measured on 13 Dec 2026 (Training Records,
+  speed test, 30 steps): today's loss was about 0.178, so the floor is about 0.0004, and two runs that
+  should learn the same differed by 0.0007 to 0.0011 a step on average. The gap test uses it as well: the
+  candidate's gap may always be as large as the floor.
+* **Today's two runs identical at every step?** Then there is no measured noise, and the rule is the floor
+  alone: PASS the loss tests only if the candidate's average signed difference and its gap both stay within
+  it. (Until 2026-12-18 that case could not be compared, exit 2.)
 * **Long enough?** At least ``--min-steps`` steps logged by all three runs (200 by default, the review's
   figure); a shorter comparison cannot be judged (exit 2).
 * **Is it faster?** Its mean step time against today's (the slower of the two not counted for it).
@@ -47,6 +59,12 @@ DRIFT_LIMIT = 3.0
 MIN_STEPS = 200
 #: Spread of C - (A+B)/2 against A - B for a run that changes nothing: sqrt(1.5) / sqrt(2).
 NO_CHANGE_RATIO = (1.5 ** 0.5) / (2 ** 0.5)
+#: Steps in a row averaged together for the drift's standard error (neighbouring steps lean the same way).
+BLOCK_STEPS = 20
+#: Never fewer blocks than this, whatever the step count.
+MIN_BLOCKS = 5
+#: A steady difference, or a gap, under this share of today's average loss is not counted (a judgement).
+DRIFT_FLOOR = 0.002
 
 
 class CannotCompare(ValueError):
@@ -84,32 +102,50 @@ def mean_gap(a: dict[int, float], b: dict[int, float], steps: list[int]) -> floa
     return statistics.fmean(abs(a[s] - b[s]) for s in steps)
 
 
+def blocks(values: list[float], block_steps: int = BLOCK_STEPS) -> list[list[float]]:
+    """``values`` cut into runs of steps in a row: ``len // block_steps`` of them, never fewer than
+    :data:`MIN_BLOCKS` (nor more than one a step), as equal as can be."""
+    count = min(len(values), max(MIN_BLOCKS, len(values) // max(1, block_steps)))
+    size, extra = divmod(len(values), count)
+    cut, start = [], 0
+    for i in range(count):
+        end = start + size + (1 if i < extra else 0)
+        cut.append(values[start:end])
+        start = end
+    return cut
+
+
 def drift(first: dict[int, float], second: dict[int, float], candidate: dict[int, float],
-          steps: list[int], limit: float = DRIFT_LIMIT) -> dict[str, Any]:
+          steps: list[int], limit: float = DRIFT_LIMIT, *, block_steps: int = BLOCK_STEPS,
+          floor: float = DRIFT_FLOOR) -> dict[str, Any]:
     """The candidate's average signed difference from today's average, in standard errors measured by
-    today's two runs. ``steady_drift`` when it is more than ``limit`` of them from 0."""
+    today's two runs from block averages. ``steady_drift`` when it is more than ``limit`` of them from 0
+    and further from 0 than ``floor`` of today's average loss; with no measured noise (today's two runs
+    identical), when it is further than the floor alone."""
     signed = [candidate[s] - (first[s] + second[s]) / 2 for s in steps]
     noise = [first[s] - second[s] for s in steps]
     mean_difference = statistics.fmean(signed)
-    spread = statistics.stdev(noise) * NO_CHANGE_RATIO
-    error = spread / len(steps) ** 0.5
+    noise_blocks = [statistics.fmean(block) for block in blocks(noise, block_steps)]
+    error = statistics.stdev(noise_blocks) * NO_CHANGE_RATIO / len(noise_blocks) ** 0.5
+    floor_loss = floor * statistics.fmean((first[s] + second[s]) / 2 for s in steps)
+    beyond_floor = abs(mean_difference) > floor_loss
     if error == 0:
-        # Today's two runs are identical step by step: no measured noise to weigh a difference against.
-        if any(signed):
-            raise CannotCompare("today's two runs logged identical losses at every step, so there is no normal "
-                                "gap to weigh the candidate's difference against; compare by hand")
-        z = 0.0
+        z = None
+        steady = beyond_floor
     else:
         z = mean_difference / error
+        steady = abs(z) > limit and beyond_floor
     return {"mean_signed_difference": round(mean_difference, 6), "standard_error": round(error, 6),
-            "standard_errors_from_zero": round(z, 2), "limit": limit,
+            "blocks": len(noise_blocks), "standard_errors_from_zero": None if z is None else round(z, 2),
+            "limit": limit, "floor_loss": round(floor_loss, 6), "no_measured_noise": error == 0,
             "direction": "higher" if mean_difference > 0 else "lower" if mean_difference < 0 else "none",
-            "steady_drift": abs(z) > limit}
+            "steady_drift": steady}
 
 
 def compare(first: dict[str, Any], second: dict[str, Any], candidate: dict[str, Any], *,
             tolerance: float = TOLERANCE, peak_share: float | None = None,
-            drift_limit: float = DRIFT_LIMIT, min_steps: int = MIN_STEPS) -> dict[str, Any]:
+            drift_limit: float = DRIFT_LIMIT, min_steps: int = MIN_STEPS, block_steps: int = BLOCK_STEPS,
+            drift_floor: float = DRIFT_FLOOR) -> dict[str, Any]:
     """The verdict and every number it rests on."""
     for run in (second, candidate):
         if run.get("steps") != first.get("steps") or run.get("corpus_version") != first.get("corpus_version"):
@@ -127,8 +163,11 @@ def compare(first: dict[str, Any], second: dict[str, Any], candidate: dict[str, 
     gap = mean_gap(candidate["losses"], base, steps)
     # If each run's step-to-step noise is independent and of one size s: A-B has spread s*sqrt(2), and
     # C-(A+B)/2, for a run that changes nothing, s*sqrt(1.5) - so on average 0.87 of the normal gap.
-    loss_ok = gap <= tolerance * normal if normal > 0 else gap == 0
-    steady = drift(first["losses"], second["losses"], candidate["losses"], steps, drift_limit)
+    # The floor: a gap under it always passes, so identical runs of today still give a rule.
+    floor_loss = drift_floor * statistics.fmean(base.values())
+    loss_ok = gap <= max(tolerance * normal, floor_loss)
+    steady = drift(first["losses"], second["losses"], candidate["losses"], steps, drift_limit,
+                   block_steps=block_steps, floor=drift_floor)
 
     def mean_step(run: dict[str, Any]) -> float | None:
         return (run.get("step_seconds") or {}).get("mean")
@@ -142,6 +181,7 @@ def compare(first: dict[str, Any], second: dict[str, Any], candidate: dict[str, 
         "normal_gap": round(normal, 5),
         "candidate_gap": round(gap, 5),
         "tolerance": tolerance,
+        "floor_loss": round(floor_loss, 6),
         "loss_inside_normal_gap": loss_ok,
         "drift": steady,
         "today_mean_step_seconds": base_seconds,
@@ -175,6 +215,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drift-limit", type=float, default=DRIFT_LIMIT,
                         help="standard errors the average signed difference may be from 0")
     parser.add_argument("--min-steps", type=int, default=MIN_STEPS, help="steps every run must have logged")
+    parser.add_argument("--block-steps", type=int, default=BLOCK_STEPS,
+                        help="steps in a row averaged together for the drift's standard error")
+    parser.add_argument("--drift-floor", type=float, default=DRIFT_FLOOR,
+                        help="share of today's average loss under which a steady difference or gap is not counted")
     args = parser.parse_args(argv)
     if len(args.base) != 2:
         parser.error("give --base twice: today's setup run two times")
@@ -183,7 +227,8 @@ def main(argv: list[str] | None = None) -> int:
         first, second = (load(path, log) for path, log in zip(args.base, logs, strict=True))
         verdict = compare(first, second, load(args.candidate, args.candidate_log), tolerance=args.tolerance,
                           peak_share=args.peak_share, drift_limit=args.drift_limit,
-                          min_steps=args.min_steps)
+                          min_steps=args.min_steps, block_steps=args.block_steps,
+                          drift_floor=args.drift_floor)
     except CannotCompare as exc:
         print(f"cannot compare: {exc}", file=sys.stderr)
         return 2

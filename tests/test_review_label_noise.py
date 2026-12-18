@@ -73,9 +73,9 @@ def test_the_train_documents_are_read_and_the_flagged_ones_queued_for_a_person(c
     stored = {s: client.read_json(paths.golden_label("policy", s)) for s in ids}
     seen = {}
 
-    def evaluate(documents, model, client_, images_root, *, modes, run_to_run):
+    def evaluate(documents, model, client_, images_root, *, modes, run_to_run, ocr_share=None):
         seen.update(ids=[d.source_id for d in documents], modes=modes, run_to_run=run_to_run,
-                    images_root=images_root)
+                    images_root=images_root, ocr_share=ocr_share)
         out = []
         for doc in documents:
             meta = {"source_id": doc.source_id, "doc_type": doc.doc_type, "modality_mode": modes[0]}
@@ -90,6 +90,8 @@ def test_the_train_documents_are_read_and_the_flagged_ones_queued_for_a_person(c
 
     # Train only, the synthetic twin left out, read in ocr_plus_image once.
     assert seen["ids"] == ids[:2] and seen["modes"] == ("ocr_plus_image",) and seen["run_to_run"] is False
+    # Every one of them: not the final test's quarter (golden_ocr_share 0.25, code review 2026-12-18).
+    assert seen["ocr_share"] == 1.0
     assert seen["images_root"] == paths.staging_train_images_dir("v4", None)
     assert (summary["documents"], summary["failed"], summary["flagged"], summary["findings"]) == (2, 1, 1, 1)
 
