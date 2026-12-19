@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from concurrent.futures import Future
@@ -533,6 +534,28 @@ def watched_chat(engine: Any, requests: list[Any], params: list[Any], lora_reque
     return [answers[request_id].as_output() for request_id in order]
 
 
+#: How long :meth:`VLLMBackend.close` waits for the engine's own process to be gone.
+ENGINE_EXIT_WAIT_S = 30.0
+
+
+def _wait_for_engine_processes(core: Any, seconds: float = ENGINE_EXIT_WAIT_S) -> None:
+    """Wait until the engine core's processes have ended, so their GPU memory is handed back before the card's
+    turn is let go. vLLM 0.11.0's shutdown waits 5 s for them, then sends SIGKILL and returns without waiting
+    (``vllm.v1.utils.shutdown``): a process still dying then would free its memory after the turn. Best effort:
+    an engine without those processes (one process, a stand-in) waits for nothing."""
+    manager = getattr(getattr(core, "resources", None), "engine_manager", None)
+    deadline = time.monotonic() + seconds
+    for proc in list(getattr(manager, "processes", None) or []):
+        try:
+            if proc.is_alive():
+                proc.join(max(0.0, deadline - time.monotonic()))
+            if proc.is_alive():
+                log.warning("the vLLM engine core process %s had not ended %.0f s after its shutdown",
+                            getattr(proc, "pid", "?"), seconds)
+        except Exception:  # noqa: BLE001 - waiting is a courtesy to the card's other engines, never a failure
+            log.debug("could not wait for a vLLM engine core process", exc_info=True)
+
+
 class VLLMBackend(ModelBackend):
     """vLLM — the serving path. Multi-LoRA hot-swap, OpenAI-compatible."""
 
@@ -553,19 +576,32 @@ class VLLMBackend(ModelBackend):
         eval, then each quantized format. An engine takes
         ``gpu_memory_utilization`` of the card and nothing freed it, so the
         second load failed for want of memory it could see was allocated.
+
+        In the card's turn (``engine_slots.card_turn``), as a start is: with several engines on
+        one card, memory handed back while another engine starts fails that start (the smoke
+        gate, 2026-12-19). One engine a card: no turn, as before.
         """
         if self._engine is None:
             return
+        from inference_core import engine_slots
+
+        with engine_slots.card_turn(doing="stopping"):
+            self._release()
+
+    def _release(self) -> None:
+        """:meth:`close`'s work: the engine dropped and its memory handed back."""
         engine, self._engine = self._engine, None
         if getattr(self, "_own_process", False):
             # vLLM 0.11.0's LLMEngine has no shutdown of its own; its engine-core client ends the child process,
             # which holds the GPU memory. Only then: the one-process path is left as it was proven.
-            shutdown = getattr(getattr(getattr(engine, "llm_engine", None), "engine_core", None), "shutdown", None)
+            core = getattr(getattr(engine, "llm_engine", None), "engine_core", None)
+            shutdown = getattr(core, "shutdown", None)
             if callable(shutdown):
                 try:
                     shutdown()
                 except Exception:  # noqa: BLE001 - best effort; the GC below still runs
                     log.warning("the vLLM engine core did not shut down cleanly", exc_info=True)
+                _wait_for_engine_processes(core)
         del engine
         import gc
 

@@ -1255,6 +1255,25 @@ class ParallelScorer:
     def _score_sharded(self, checkpoints: list[str]) -> dict[str, Any]:
         from evaluation.validation_generation import assert_generations_usable
 
+        scored: dict[str, Any] = {}
+
+        def score(checkpoint: str, done: ShardedPass) -> None:
+            if done.error is not None:
+                scored[checkpoint] = CheckpointEvalError(done.error)
+                return
+            try:
+                assert_generations_usable(done.generations, what=f"checkpoint {checkpoint}")
+                if done.repeat is not None:
+                    assert_generations_usable(done.repeat, what=f"checkpoint {checkpoint}'s second pass")
+                scored[checkpoint] = score_pass(
+                    done.generations, checkpoint=checkpoint, repeat=done.repeat, finalists=self.finalists,
+                    save_dir=self.save_dir, val_path=self.val_path, settings=done.settings, saved=self.saved)
+                log.info("scored %s across %d GPU(s): field F1 %.4f", checkpoint, len(self.gpus),
+                         scored[checkpoint].get("field_normalized_match", 0.0))
+            except Exception as exc:  # noqa: BLE001 - recorded per checkpoint, as select_best does
+                scored[checkpoint] = exc
+
+        # A checkpoint read whole is scored while the GPUs read the others (on_ready); the rest once all are read.
         made = generate_sharded(
             rows=self._pass_rows(), val_path=self.val_path, images_root=self.images_root,
             sample_rows=self.sample_rows, full=self.full_split, full_modes=self.full_modes,
@@ -1262,25 +1281,14 @@ class ParallelScorer:
             kind="full" if self.full_split else "sample",
             # Read twice only where a worker's own scorer reads twice: the finalists' pass.
             repeat=self.repeat and self.finalists, repeat_modes=self.repeat_modes,
-            poll_seconds=self.poll_seconds)
+            poll_seconds=self.poll_seconds, on_ready=score)
         outcomes: dict[str, Any] = {}
         for checkpoint in checkpoints:
             done = made[checkpoint]
             self.passes.extend({"checkpoint": checkpoint, **stats} for stats in done.stats)
-            if done.error is not None:
-                outcomes[checkpoint] = CheckpointEvalError(done.error)
-                continue
-            try:
-                assert_generations_usable(done.generations, what=f"checkpoint {checkpoint}")
-                if done.repeat is not None:
-                    assert_generations_usable(done.repeat, what=f"checkpoint {checkpoint}'s second pass")
-                outcomes[checkpoint] = score_pass(
-                    done.generations, checkpoint=checkpoint, repeat=done.repeat, finalists=self.finalists,
-                    save_dir=self.save_dir, val_path=self.val_path, settings=done.settings, saved=self.saved)
-                log.info("scored %s across %d GPU(s): field F1 %.4f", checkpoint, len(self.gpus),
-                         outcomes[checkpoint].get("field_normalized_match", 0.0))
-            except Exception as exc:  # noqa: BLE001 - recorded per checkpoint, as select_best does
-                outcomes[checkpoint] = exc
+            if checkpoint not in scored:
+                score(checkpoint, done)
+            outcomes[checkpoint] = scored[checkpoint]
         return outcomes
 
 
@@ -1306,8 +1314,16 @@ def generate_sharded(
     full_modes: Sequence[str] | None, checkpoints: Sequence[str], gpus: Sequence[str], work_dir: Path,
     kind: str, repeat: bool = False, repeat_modes: Sequence[str] | None = None,
     only_keys: Sequence[str] | None = None, prepare_adapters: bool = False, poll_seconds: float = 15.0,
+    on_ready: Any = None,
 ) -> dict[str, ShardedPass]:
     """Each checkpoint's pass over ``rows`` generated across every GPU at once.
+
+    ``on_ready(checkpoint, pass)``, when given, is called for each checkpoint whose every piece is
+    read while workers are still reading others' (the queue hands them out a checkpoint at a time),
+    so its scoring is done while the GPUs still read instead of after (the smoke on 4x H200,
+    2026-12-19: four checkpoints scored one after another took 2 min 52 s, every GPU idle). The
+    pass is put together exactly as at the end; what is returned holds every checkpoint's, those
+    handed over early too. A checkpoint any piece of which failed is never handed over early.
 
     ``rows`` is the pass as this process builds it (:func:`pass_rows` over the
     stored split, narrowed to the readings ``only_keys`` names when given -
@@ -1320,7 +1336,7 @@ def generate_sharded(
     with a shard missing, a row unanswered, or shards that generated under
     different settings carries an ``error`` instead.
     """
-    from evaluation.validation_generation import reading_key, restored_generation, row_digest
+    from evaluation.validation_generation import reading_key
 
     keys = [reading_key(row) for row in rows]
     if len(set(keys)) != len(keys):
@@ -1369,23 +1385,78 @@ def generate_sharded(
     log.info("generating %d checkpoint(s)' %s pass of %d row(s), sharded across %d GPU(s); logs: %s",
              len(checkpoints), kind, len(rows), len(running), work_dir)
 
+    position = {key: index for index, key in enumerate(keys)}
+    twice = repeat_rows(rows, repeat_modes) if repeat else []
+    twice_position = {reading_key(row): index for index, row in enumerate(twice)}
+    early: dict[str, ShardedPass] = {}
     finished: dict[str, tuple[dict[str, Any], Path, Any]] = {}
     while running:
         for gpu in [g for g, (*_, proc) in running.items() if proc.poll() is not None]:
             out, log_path, proc = running.pop(gpu)
             if getattr(proc, "log_handle", None) is not None:
                 proc.log_handle.close()
-            try:
-                results = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
-            except ValueError:
-                results = {}
-            finished[gpu] = (results, log_path, proc.returncode)
+            finished[gpu] = (_worker_results(out), log_path, proc.returncode)
+        if on_ready is not None and running:
+            outputs = {**{gpu: (_worker_results(out), log_path, None) for gpu, (out, log_path, _p) in running.items()},
+                       **finished}
+            for checkpoint in checkpoints:
+                if checkpoint in early or (read := _read_whole(checkpoint, outputs, pieces, bool(twice))) is None:
+                    continue
+                done = _assemble(checkpoint, read, rows, position, twice, twice_position)
+                if done.error is None:
+                    log.info("%s's %s pass is read whole; scored while the other checkpoints are read",
+                             checkpoint, kind)
+                    early[checkpoint] = done
+                    on_ready(checkpoint, done)
         if running:
             time.sleep(poll_seconds)
 
-    position = {key: index for index, key in enumerate(keys)}
-    twice = repeat_rows(rows, repeat_modes) if repeat else []
-    twice_position = {reading_key(row): index for index, row in enumerate(twice)}
+    return {checkpoint: early.get(checkpoint) or _assemble(checkpoint, finished, rows, position, twice,
+                                                           twice_position)
+            for checkpoint in checkpoints}
+
+
+def _worker_results(out: Path) -> dict[str, Any]:
+    """What a sharded worker has written so far (``generate_shard``): ``{}`` before its first write. The worker
+    replaces the file whole (:func:`_write_whole`), so a reading never sees half of it; an unreadable one is
+    taken as nothing yet."""
+    try:
+        return json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_whole(path: Path, text: str) -> None:
+    """``path`` replaced at once by ``text``: written beside it, then moved over it, so the parent reading it while
+    the worker runs (``generate_sharded(on_ready=)``) reads the old file or the new one, never part of either."""
+    part = path.with_name(f"{path.name}.part")
+    part.write_text(text, encoding="utf-8")
+    os.replace(part, path)
+
+
+def _read_whole(checkpoint: str, outputs: dict[str, tuple[dict[str, Any], Path, Any]], pieces: int,
+                twice: bool) -> dict[str, tuple[dict[str, Any], Path, Any]] | None:
+    """``outputs`` narrowed to the workers that read pieces of ``checkpoint``, when every piece of it is read -
+    first reading, and the second where the pass has one - and none failed; None until then."""
+    narrowed: dict[str, tuple[dict[str, Any], Path, Any]] = {}
+    read: set[int] = set()
+    for gpu, (results, log_path, code) in outputs.items():
+        made = results.get(checkpoint) or {}
+        entries = made.get("pieces") if isinstance(made.get("pieces"), list) else []
+        if made.get("error") or any("first" not in entry or (twice and not entry.get("repeat"))
+                                    for entry in entries):
+            return None
+        if entries:
+            narrowed[gpu] = ({checkpoint: {"pieces": entries}}, log_path, code)
+            read.update(int(entry["piece"]) for entry in entries if "piece" in entry)
+    return narrowed if read == set(range(pieces)) else None
+
+
+def _assemble(checkpoint: str, finished: dict[str, tuple[dict[str, Any], Path, Any]], rows: list[dict[str, Any]],
+              position: dict[str, int], twice: list[dict[str, Any]],
+              twice_position: dict[str, int]) -> ShardedPass:
+    """One checkpoint's pass put back together from what the workers wrote (``generate_sharded``)."""
+    from evaluation.validation_generation import restored_generation, row_digest
 
     def place(into: list[Any], on: list[dict[str, Any]], where: dict[str, int], records: Path) -> list[str]:
         problems = []
@@ -1400,49 +1471,46 @@ def generate_sharded(
             into[index] = restored_generation(on[index], record)
         return problems
 
-    passes: dict[str, ShardedPass] = {}
-    for checkpoint in checkpoints:
-        done = ShardedPass(checkpoint)
-        first: list[Any] = [None] * len(rows)
-        again: list[Any] = [None] * len(twice)
-        problems: list[str] = []
-        for gpu, (results, log_path, code) in sorted(finished.items()):
-            made = results.get(checkpoint) or {}
-            # A worker on the queue lists each piece it made; one given a fixed share, its one entry.
-            entries = made["pieces"] if isinstance(made.get("pieces"), list) else [made]
-            if made.get("pieces") == [] and not made.get("error"):
-                continue                                      # the other workers left this one no piece
-            if made.get("error") or not any("first" in entry for entry in entries):
-                why = made.get("error") or f"the worker on GPU {gpu} exited {code} without its share"
-                problems.append(f"GPU {gpu}: {why}\n{_tail(log_path)}")
+    done = ShardedPass(checkpoint)
+    first: list[Any] = [None] * len(rows)
+    again: list[Any] = [None] * len(twice)
+    problems: list[str] = []
+    for gpu, (results, log_path, code) in sorted(finished.items()):
+        made = results.get(checkpoint) or {}
+        # A worker on the queue lists each piece it made; one given a fixed share, its one entry.
+        entries = made["pieces"] if isinstance(made.get("pieces"), list) else [made]
+        if made.get("pieces") == [] and not made.get("error"):
+            continue                                      # the other workers left this one no piece
+        if made.get("error") or not any("first" in entry for entry in entries):
+            why = made.get("error") or f"the worker on GPU {gpu} exited {code} without its share"
+            problems.append(f"GPU {gpu}: {why}\n{_tail(log_path)}")
+            continue
+        for entry in entries:
+            if "first" not in entry:
+                problems.append(f"GPU {gpu}: piece {entry.get('piece')}: {entry.get('error') or 'no answers'}")
                 continue
-            for entry in entries:
-                if "first" not in entry:
-                    problems.append(f"GPU {gpu}: piece {entry.get('piece')}: {entry.get('error') or 'no answers'}")
-                    continue
-                done.stats.append({"gpu": gpu, **({"piece": entry["piece"]} if "piece" in entry else {}),
-                                   **(entry.get("stats") or {}),
-                                   **({"repeat": entry["repeat_stats"]} if entry.get("repeat_stats") else {})})
-                if done.settings is None:
-                    done.settings = entry.get("settings")
-                elif entry.get("settings") != done.settings:
-                    problems.append(f"GPU {gpu} generated with other settings: {entry.get('settings')} != "
-                                    f"{done.settings}")
-                try:
-                    problems += place(first, rows, position, Path(entry["first"]))
-                    if twice and entry.get("repeat"):
-                        problems += place(again, twice, twice_position, Path(entry["repeat"]))
-                except (OSError, ValueError) as exc:
-                    problems.append(f"GPU {gpu}: its answers could not be read: {exc}")
-        missing = sum(g is None for g in first) + sum(g is None for g in again)
-        if missing and not problems:
-            problems.append(f"{missing} row(s) came back from no shard")
-        if problems:
-            done.error = f"{checkpoint}: the sharded pass is incomplete - " + "; ".join(problems[:3])
-        else:
-            done.generations, done.repeat = first, (again if twice else None)
-        passes[checkpoint] = done
-    return passes
+            done.stats.append({"gpu": gpu, **({"piece": entry["piece"]} if "piece" in entry else {}),
+                               **(entry.get("stats") or {}),
+                               **({"repeat": entry["repeat_stats"]} if entry.get("repeat_stats") else {})})
+            if done.settings is None:
+                done.settings = entry.get("settings")
+            elif entry.get("settings") != done.settings:
+                problems.append(f"GPU {gpu} generated with other settings: {entry.get('settings')} != "
+                                f"{done.settings}")
+            try:
+                problems += place(first, rows, position, Path(entry["first"]))
+                if twice and entry.get("repeat"):
+                    problems += place(again, twice, twice_position, Path(entry["repeat"]))
+            except (OSError, ValueError) as exc:
+                problems.append(f"GPU {gpu}: its answers could not be read: {exc}")
+    missing = sum(g is None for g in first) + sum(g is None for g in again)
+    if missing and not problems:
+        problems.append(f"{missing} row(s) came back from no shard")
+    if problems:
+        done.error = f"{checkpoint}: the sharded pass is incomplete - " + "; ".join(problems[:3])
+    else:
+        done.generations, done.repeat = first, (again if twice else None)
+    return done
 
 
 def generate_shard(
@@ -1527,9 +1595,10 @@ def generate_shard(
                 except Exception as exc:  # noqa: BLE001 - recorded per piece; the parent reports it
                     entry = {"piece": piece, "error": f"{type(exc).__name__}: {exc}"}
                 results[checkpoint]["pieces"].append(entry)
-                # Written after each piece, so a worker that dies later keeps what it made.
-                out.write_text(json.dumps(results), encoding="utf-8")
-            out.write_text(json.dumps(results), encoding="utf-8")
+                # Written after each piece, so a worker that dies later keeps what it made - and whole, since the
+                # parent reads it while this runs, to score a checkpoint read whole (generate_sharded(on_ready=)).
+                _write_whole(out, json.dumps(results))
+            _write_whole(out, json.dumps(results))
         finally:
             from inference_core.model_runner import release_model
 

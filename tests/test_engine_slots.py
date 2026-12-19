@@ -168,6 +168,87 @@ def test_the_engine_is_built_with_its_share_inside_the_card_s_turn(monkeypatch):
     assert built[0]["gpu_memory_utilization"] == 0.3 and built[0]["model"] == "/models/base"
 
 
+def _engine_with_core(core):
+    from inference_core import model_runner
+    from inference_core.runner_config import RunnerConfig
+
+    backend = model_runner.VLLMBackend({"tag": "v3"}, RunnerConfig())
+    backend._engine = types.SimpleNamespace(llm_engine=types.SimpleNamespace(engine_core=core))
+    backend._own_process = True
+    return backend
+
+
+def test_an_engine_hands_its_memory_back_inside_the_card_s_turn(monkeypatch):
+    # The smoke gate on 4x H200 (2026-12-19): an engine that finished its piece exited while the card's other
+    # engine was starting; vLLM's start then failed ("Error in memory profiling") and the document's windows were
+    # read again in halves. Stopping now takes the card's turn as starting does.
+    events = []
+
+    class Turn:
+        def __init__(self, **kwargs):
+            self.doing = kwargs.get("doing", "starting")
+
+        def __enter__(self):
+            events.append(f"turn for {self.doing}")
+
+        def __exit__(self, *exc):
+            events.append("turn let go")
+
+    monkeypatch.setattr(E, "card_turn", Turn)
+    backend = _engine_with_core(types.SimpleNamespace(shutdown=lambda: events.append("engine process ended")))
+    backend.close()
+    assert events == ["turn for stopping", "engine process ended", "turn let go"]
+    assert backend._engine is None
+    backend.close()                                                     # nothing left: no turn taken again
+    assert events == ["turn for stopping", "engine process ended", "turn let go"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the card's turn is a Linux file lock (the pod)")
+def test_an_engine_waits_to_stop_while_another_on_its_card_starts(monkeypatch, tmp_path):
+    import fcntl
+    import threading
+
+    turn = tmp_path / "gpu0.turn"
+    monkeypatch.setenv(E.TURN_ENV, str(turn))
+    stopped = threading.Event()
+    backend = _engine_with_core(types.SimpleNamespace(shutdown=stopped.set))
+    with turn.open("a+") as starting:
+        fcntl.flock(starting.fileno(), fcntl.LOCK_EX)                  # the card's other engine is starting
+        closing = threading.Thread(target=backend.close)
+        closing.start()
+        assert not stopped.wait(3.0)                                    # its memory stays put meanwhile
+        fcntl.flock(starting.fileno(), fcntl.LOCK_UN)                  # that engine is up
+    closing.join(10.0)
+    assert stopped.is_set() and not closing.is_alive()
+
+
+def test_the_turn_is_held_until_the_engine_s_process_has_ended():
+    # vLLM 0.11.0's shutdown waits 5 s, then sends SIGKILL and returns at once: a process still dying would free
+    # its memory after the turn was let go.
+    from inference_core import model_runner
+
+    class Proc:
+        pid = 4242
+
+        def __init__(self):
+            self.alive, self.joined = True, []
+
+        def is_alive(self):
+            return self.alive
+
+        def join(self, timeout):
+            self.joined.append(timeout)
+            self.alive = False
+
+    dying, gone = Proc(), Proc()
+    gone.alive = False
+    core = types.SimpleNamespace(resources=types.SimpleNamespace(
+        engine_manager=types.SimpleNamespace(processes=[dying, gone])))
+    model_runner._wait_for_engine_processes(core, seconds=30)
+    assert len(dying.joined) == 1 and 0 < dying.joined[0] <= 30 and gone.joined == []
+    model_runner._wait_for_engine_processes(types.SimpleNamespace(), seconds=30)   # nothing to wait for: fine
+
+
 def test_the_readings_after_training_run_on_every_engine(monkeypatch):
     from orchestration import pipeline_dag
 

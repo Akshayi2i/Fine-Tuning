@@ -364,6 +364,92 @@ def test_a_free_worker_takes_another_checkpoints_piece_and_the_passes_still_asse
         assert sum(p["generated"] for p in shares) == 9
 
 
+def test_a_checkpoint_read_whole_is_scored_while_the_others_are_still_read(client, tmp_path, monkeypatch):
+    """Smoke on 4x H200, 2026-12-19: the four checkpoints were scored one after another once every GPU had finished
+    reading (2 min 52 s, the GPUs idle). Now a checkpoint whose every piece is read is scored while the workers read
+    the others; the scores are the ones the pass made in one process gives, and come back in checkpoint order."""
+    client.write_text(VAL, "\n".join(json.dumps(r) for r in rows()))
+    finalists = ["/ck/checkpoint-10", "/ck/checkpoint-20", "/ck/checkpoint-30"]
+    single = C.vllm_scorer(client=client, val_path=VAL, model=model_for(client), repeat=True,
+                           repeat_modes=["image_only"])
+    expected = {checkpoint: single(checkpoint) for checkpoint in finalists}
+
+    in_process_workers(monkeypatch, client, model_for(client))
+    from evaluation import checkpoint_score_worker as W
+
+    events: list[tuple[str, ...]] = []
+    real_score = C.score_pass
+    monkeypatch.setattr(C, "score_pass", lambda generations, **kw: events.append(("scored", kw["checkpoint"]))
+                        or real_score(generations, **kw))
+    held: list[Path] = []
+
+    def spawn(command, env, log_path):
+        log_path.write_text("", encoding="utf-8")
+        queue, pieces = Path(command[command.index("--queue") + 1]), int(command[command.index("--shards") + 1])
+        if not held:
+            # The first worker reads the first checkpoint whole now and is still running after: the other two
+            # checkpoints' pieces are taken by the second worker, which has read nothing yet.
+            held.extend(queue / f"piece-{item}.claim" for item in range(pieces, 3 * pieces))
+            for claim in held:
+                claim.write_text("another worker", encoding="utf-8")
+            code = W.main(command[3:])
+            polls = iter([None])
+            return SimpleNamespace(poll=lambda: next(polls, code), returncode=code)
+        state: dict[str, int] = {}
+
+        def poll():
+            if not state:                       # still starting: nothing read
+                state["polls"] = 1
+                return None
+            if "code" not in state:
+                for claim in held:
+                    claim.unlink()
+                events.append(("second worker reads",))
+                state["code"] = W.main(command[3:])
+            return state["code"]
+
+        return SimpleNamespace(poll=poll, returncode=0)
+
+    monkeypatch.setattr(C, "_spawn", spawn)
+    parallel = C.ParallelScorer(val_path=VAL, images_root=None, sample_rows=0, gpus=["0", "1"],
+                                work_dir=tmp_path / "work", repeat=True, repeat_modes=["image_only"],
+                                finalists=True, rows=rows(), poll_seconds=0)
+    got = parallel.score_many(finalists)
+
+    assert got == expected and list(got) == finalists
+    assert events == [("scored", "/ck/checkpoint-10"), ("second worker reads",),
+                      ("scored", "/ck/checkpoint-20"), ("scored", "/ck/checkpoint-30")]
+    assert [p["checkpoint"] for p in parallel.passes] == sorted(p["checkpoint"] for p in parallel.passes)
+    for checkpoint in finalists:
+        assert sum(p["generated"] for p in parallel.passes if p["checkpoint"] == checkpoint) == 9
+    assert not list((tmp_path / "work").glob("*.part"))                # every worker file written whole
+
+
+def test_a_checkpoint_is_handed_over_early_only_when_every_piece_is_read_and_none_failed(tmp_path):
+    log_path = tmp_path / "w.log"
+    whole = {"0": ({"c": {"pieces": [{"piece": 0, "first": "a", "repeat": "b"}]}}, log_path, None),
+             "1": ({"c": {"pieces": [{"piece": 1, "first": "a", "repeat": "b"}]}}, log_path, None),
+             "2": ({}, log_path, None)}                                  # read nothing of it yet: left out
+    assert set(C._read_whole("c", whole, 2, True)) == {"0", "1"}
+    assert C._read_whole("c", whole, 3, True) is None                   # piece 2 not read yet
+    no_repeat = {**whole, "1": ({"c": {"pieces": [{"piece": 1, "first": "a"}]}}, log_path, None)}
+    assert C._read_whole("c", no_repeat, 2, True) is None               # its second reading is not in yet
+    assert set(C._read_whole("c", no_repeat, 2, False)) == {"0", "1"}
+    failed = {**whole, "1": ({"c": {"pieces": [{"piece": 1, "error": "OSError: disk"}]}}, log_path, None)}
+    assert C._read_whole("c", failed, 2, True) is None                  # reported at the end, as before
+
+
+def test_a_worker_s_file_is_replaced_whole(tmp_path):
+    out = tmp_path / "shard-full-gpu0.json"
+    out.write_text('{"old": 1}', encoding="utf-8")
+    C._write_whole(out, '{"new": 2}')
+    assert json.loads(out.read_text(encoding="utf-8")) == {"new": 2}
+    assert [p.name for p in tmp_path.iterdir()] == [out.name]
+    assert C._worker_results(tmp_path / "none.json") == {}
+    (tmp_path / "half.json").write_text('{"c": {"pie', encoding="utf-8")
+    assert C._worker_results(tmp_path / "half.json") == {}
+
+
 def test_the_halves_of_a_window_are_two_readings_merged_in_page_order(client):
     """A window whose answer overran its reservation is built as serving's
     halves (review #38): both keep the window's index, ``window_half`` tells

@@ -12,7 +12,8 @@ A **slot** is one engine: the GPU's own id for its first engine (``"0"``), ``"0#
 for the others, so the workers' bookkeeping, keyed by slot, keeps them apart. :func:`slot_env`
 gives a slot's worker its card, its share of the card's memory (``gpu_memory_utilization``
 divided between the card's engines) and the card's turn (:func:`card_turn`): engines of one card
-start one at a time, because vLLM sizes its cache from the memory it finds free while it starts.
+start one at a time, and none hands its memory back while another starts, because vLLM sizes its
+cache from the memory it finds free while it starts.
 """
 
 from __future__ import annotations
@@ -102,9 +103,15 @@ def slot_env(slot: str, started: list[str], turns_dir: Path | str) -> dict[str, 
 
 
 @contextmanager
-def card_turn(*, seconds: float = WAIT_SECONDS, sleep: Any = time.sleep) -> Iterator[None]:
-    """Held while this engine starts: the card's other engines start before or after it, never
-    with it (vLLM counts memory another engine takes while it starts as its own). Every start
+def card_turn(*, seconds: float = WAIT_SECONDS, sleep: Any = time.sleep, doing: str = "starting") -> Iterator[None]:
+    """Held while this engine starts, and while it stops (``doing="stopping"``): the card's other
+    engines start before or after it, never with it, and none hands its memory back while one
+    starts. vLLM measures the memory it finds free while it starts and assumes no other process
+    on the card changes its use meanwhile (vLLM 0.11.0 ``gpu_worker.determine_available_memory``):
+    memory another engine takes is counted as its own, and memory another engine frees fails
+    the start outright ("Error in memory profiling", the smoke gate on 4x H200, 2026-12-19: an
+    engine on card 1 that finished its piece exited while the card's other engine started, so
+    that engine failed and the document's windows were read again in halves). Every start
     takes it, a worker's later ones too. One engine a card: nothing to take."""
     turn = os.environ.get(TURN_ENV)
     try:
@@ -124,12 +131,12 @@ def card_turn(*, seconds: float = WAIT_SECONDS, sleep: Any = time.sleep) -> Iter
                 break
             except OSError:
                 if time.monotonic() - began > seconds:
-                    log.warning("engine slots: the card's turn (%s) was not free in %d s; starting anyway", turn,
-                                seconds)
+                    log.warning("engine slots: the card's turn (%s) was not free in %d s; %s anyway", turn,
+                                seconds, doing)
                     break
                 sleep(2.0)
         if held:
-            log.info("engine slots: the card's turn after %.0f s; starting", time.monotonic() - began)
+            log.info("engine slots: the card's turn after %.0f s; %s", time.monotonic() - began, doing)
         try:
             yield
         finally:
