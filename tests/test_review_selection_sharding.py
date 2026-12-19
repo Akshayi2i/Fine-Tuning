@@ -315,6 +315,55 @@ def test_selection_tells_each_worker_how_many_engines_share_the_pass(client, tmp
     assert sum(p["generated"] for p in shares) == 9 and sum(1 for p in shares if p["generated"]) == 3
 
 
+def test_a_free_worker_takes_another_checkpoints_piece_and_the_passes_still_assemble(client, tmp_path, monkeypatch):
+    """Smoke on 4x H200, 2026-12-19: a worker kept its rows for every checkpoint, so engines finished from 06:20 to
+    06:57 IST. One queue item is now one piece of ONE checkpoint: here the first worker finds every piece of the
+    first checkpoint taken and makes the other two checkpoints'; the second makes the first's. The passes put
+    together score as the pass made in one process."""
+    client.write_text(VAL, "\n".join(json.dumps(r) for r in rows()))
+    finalists = ["/ck/checkpoint-10", "/ck/checkpoint-20", "/ck/checkpoint-30"]
+    single = C.vllm_scorer(client=client, val_path=VAL, model=model_for(client), repeat=True,
+                           repeat_modes=["image_only"])
+    expected = {checkpoint: single(checkpoint) for checkpoint in finalists}
+
+    sharded_backend = RowBackend()
+    started = in_process_workers(monkeypatch, client, model_for(client, sharded_backend))
+    real = C._spawn
+    held: list[Path] = []
+
+    def spawn(command, env, log_path):
+        queue, pieces = Path(command[command.index("--queue") + 1]), int(command[command.index("--shards") + 1])
+        if not held:              # the first worker: the first checkpoint's pieces are already taken
+            held.extend(queue / f"piece-{item}.claim" for item in range(pieces))
+            for claim in held:
+                claim.write_text("another worker", encoding="utf-8")
+        else:                     # the second: they are free again
+            for claim in held:
+                claim.unlink()
+        return real(command, env, log_path)
+
+    monkeypatch.setattr(C, "_spawn", spawn)
+    parallel = C.ParallelScorer(val_path=VAL, images_root=None, sample_rows=0, gpus=["0", "1"],
+                                work_dir=tmp_path / "work", repeat=True, repeat_modes=["image_only"],
+                                finalists=True, rows=rows(), poll_seconds=0)
+    got = parallel.score_many(finalists)
+
+    assert len(started) == 2 and got == expected
+    by_worker = {}
+    for command, _env in started:
+        out = Path(command[command.index("--out") + 1])
+        made = json.loads(out.read_text(encoding="utf-8"))
+        by_worker[_env["CUDA_VISIBLE_DEVICES"]] = {c: sum(1 for p in made[c]["pieces"] if p.get("stats", {}).get(
+            "generated")) for c in finalists}
+    assert by_worker["0"]["/ck/checkpoint-10"] == 0 and by_worker["0"]["/ck/checkpoint-20"] > 0
+    assert by_worker["0"]["/ck/checkpoint-30"] > 0
+    assert by_worker["1"]["/ck/checkpoint-10"] > 0 and by_worker["1"]["/ck/checkpoint-20"] == 0
+    # Every row of every checkpoint once, between the two workers.
+    for checkpoint in finalists:
+        shares = [p for p in parallel.passes if p["checkpoint"] == checkpoint]
+        assert sum(p["generated"] for p in shares) == 9
+
+
 def test_the_halves_of_a_window_are_two_readings_merged_in_page_order(client):
     """A window whose answer overran its reservation is built as serving's
     halves (review #38): both keep the window's index, ``window_half`` tells

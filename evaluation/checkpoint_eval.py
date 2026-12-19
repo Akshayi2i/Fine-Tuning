@@ -1461,7 +1461,10 @@ def generate_shard(
     ``prepare_adapters``: a checkpoint that is no local directory is a Blob
     prefix, copied down first (calibration ``--from-blob``). ``engines``: how
     many workers share the pass; a pass too small to give each a full call is
-    cut into that many smaller calls (``generate_validation(spread=)``)."""
+    cut into that many smaller calls (``generate_validation(spread=)``).
+    With ``queue``, each item taken is one piece of one checkpoint's pass
+    (``shards`` pieces a checkpoint, the checkpoints in order), so a free
+    worker takes over whatever any checkpoint still has unread."""
     from evaluation.validation_generation import (
         generate_validation,
         generation_record,
@@ -1498,25 +1501,32 @@ def generate_shard(
             adapters: dict[str, str] = {}
             for checkpoint in checkpoints:
                 results[checkpoint] = {"pieces": []}
-            for piece in claimed_pieces(Path(queue), shards):
-                for index, checkpoint in enumerate(checkpoints):
-                    try:
-                        if checkpoint not in adapters:
-                            adapters[checkpoint] = _local_adapter(checkpoint, client, model, prepare=prepare_adapters)
-                        stats: dict[str, Any] = {}
-                        first = generate_validation(rows, model, adapter=adapters[checkpoint], stats=stats,
-                                                    shard=(piece, shards), spread=engines)
-                        entry = {"piece": piece, "first": write(index, "first", first, piece), "stats": stats,
-                                 "settings": generation_settings(getattr(model, "config", None))}
-                        if twice:
-                            repeat_stats: dict[str, Any] = {}
-                            again = generate_validation(twice, model, adapter=adapters[checkpoint],
-                                                        stats=repeat_stats, order="reversed", shard=(piece, shards),
-                                                        spread=engines)
-                            entry.update(repeat=write(index, "repeat", again, piece), repeat_stats=repeat_stats)
-                    except Exception as exc:  # noqa: BLE001 - recorded per piece; the parent reports it
-                        entry = {"piece": piece, "error": f"{type(exc).__name__}: {exc}"}
-                    results[checkpoint]["pieces"].append(entry)
+            # One queue item is one piece of ONE checkpoint's pass (all of the first checkpoint's pieces, then the
+            # next's), not a piece of every checkpoint: a worker kept its rows for every checkpoint before, so one
+            # whose rows read slowly set the end while the others sat idle (smoke on 4x H200, 2026-12-19: engines
+            # done from 06:20 to 06:57 IST, 31,009 engine-seconds in a 56-minute pass). Now a free worker takes the
+            # next item of whichever checkpoint is left. Every worker lists the same checkpoints, so each numbers
+            # the items alike.
+            for item in claimed_pieces(Path(queue), shards * len(checkpoints)):
+                index, piece = divmod(item, shards)
+                checkpoint = checkpoints[index]
+                try:
+                    if checkpoint not in adapters:
+                        adapters[checkpoint] = _local_adapter(checkpoint, client, model, prepare=prepare_adapters)
+                    stats: dict[str, Any] = {}
+                    first = generate_validation(rows, model, adapter=adapters[checkpoint], stats=stats,
+                                                shard=(piece, shards), spread=engines)
+                    entry = {"piece": piece, "first": write(index, "first", first, piece), "stats": stats,
+                             "settings": generation_settings(getattr(model, "config", None))}
+                    if twice:
+                        repeat_stats: dict[str, Any] = {}
+                        again = generate_validation(twice, model, adapter=adapters[checkpoint],
+                                                    stats=repeat_stats, order="reversed", shard=(piece, shards),
+                                                    spread=engines)
+                        entry.update(repeat=write(index, "repeat", again, piece), repeat_stats=repeat_stats)
+                except Exception as exc:  # noqa: BLE001 - recorded per piece; the parent reports it
+                    entry = {"piece": piece, "error": f"{type(exc).__name__}: {exc}"}
+                results[checkpoint]["pieces"].append(entry)
                 # Written after each piece, so a worker that dies later keeps what it made.
                 out.write_text(json.dumps(results), encoding="utf-8")
             out.write_text(json.dumps(results), encoding="utf-8")
