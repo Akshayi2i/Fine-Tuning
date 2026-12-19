@@ -47,6 +47,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--shards", type=int, default=None, help="...of this many")
     parser.add_argument("--queue", type=Path, default=None,
                         help="with --shards: take pieces from this shared queue folder, not one fixed --shard")
+    parser.add_argument("--engines", type=int, default=None,
+                        help="with --shards: how many workers share the pass; a pass too small to give each a "
+                             "full call is cut into this many smaller calls")
     parser.add_argument("--only-keys", type=Path, default=None,
                         help="a JSON list of the readings to generate (with --shard)")
     parser.add_argument("--prepare-adapter", action="store_true",
@@ -75,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             sample_rows=args.sample_rows, full=args.full, full_modes=args.full_modes,
             checkpoints=args.checkpoint, shard=args.shard, shards=args.shards, out=args.out,
             repeat=args.repeat, repeat_modes=args.repeat_modes, only_keys=only_keys,
-            prepare_adapters=args.prepare_adapter, queue=args.queue)
+            prepare_adapters=args.prepare_adapter, queue=args.queue, engines=args.engines)
         return 0
 
     extras = {}

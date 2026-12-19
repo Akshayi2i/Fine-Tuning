@@ -224,6 +224,22 @@ def configured_batch_rows() -> int:
     return int(value) if value else BATCH_ROWS
 
 
+def call_size(rows: int, batch_rows: int, spread: int | None = None) -> int:
+    """Rows per call for a pass of ``rows``: ``batch_rows``, or - when ``spread``
+    engines share the pass - the rows split evenly into a multiple of ``spread``
+    calls, the fewest of at most ``batch_rows`` rows: every engine has calls,
+    and as many as the others (367 rows in calls of 96 on 12 engines: 4 calls,
+    8 engines idle - now 12 of 31; 400 on 4 engines: 5 calls, one engine making
+    two while three wait - now 8 of 50). Never more than ``batch_rows``, never
+    less than 1."""
+    size = max(1, int(batch_rows))
+    if spread is not None and spread > 1 and rows > 0:
+        calls = -(-rows // size)                          # the fewest calls of at most batch_rows
+        calls = -(-calls // int(spread)) * int(spread)    # ...rounded up to a round for every engine
+        size = max(1, -(-rows // calls))
+    return size
+
+
 def _answer_length(row: dict[str, Any]) -> int:
     """Characters of the row's assistant target - how long its answer should run."""
     messages = row.get("messages") or []
@@ -243,6 +259,7 @@ def generate_validation(
     stats: dict[str, Any] | None = None,
     order: str = "planned",
     shard: tuple[int, int] | None = None,
+    spread: int | None = None,
 ) -> list[ValidationGeneration]:
     """Generate every row once. A row that fails is recorded, never dropped.
 
@@ -253,6 +270,12 @@ def generate_validation(
     together are the unsharded pass, call for call. Only the rows of this
     shard's calls come back, with every row that failed setup (each shard
     records those, identically).
+
+    ``spread``: the engines sharing the pass. The pass is cut into a multiple
+    of ``spread`` calls of at most ``batch_rows`` (:func:`call_size`), so every
+    engine has calls to make: 367 rows in calls of 96 were 4 calls, and 8 of
+    12 engines read nothing (smoke on 4x H200, 2026-12-19). Every worker plans
+    from the same rows, so each still computes the same plan.
 
     ``constrain`` defaults to what serving does. Calibration must read the
     distribution serving will produce; a calibrator fitted on unconstrained
@@ -326,7 +349,7 @@ def generate_validation(
                 out += got
         return out
 
-    size = max(1, batch_rows if batch_rows is not None else configured_batch_rows())
+    size = call_size(len(pending), batch_rows if batch_rows is not None else configured_batch_rows(), spread)
     # Longest expected answer first, within the call only: a call ends when its
     # longest answer does, so started first it runs beside the short ones
     # instead of after them. The chunks are the same for every checkpoint and
@@ -823,8 +846,11 @@ def generation_settings(config: Any, *, constrain: bool | None = None, batch_row
     """What decides a generation besides the rows and the adapter: the runner's
     output fingerprint (backend, sampling, seed, answer limit, image cap,
     grammar, logprob mode - ``RunnerConfig.fingerprint``), whether it was
-    constrained, and the rows per call. Two passes with equal settings and
-    adapter generate alike; saved answers are reused only then (calibration)."""
+    constrained, and the most rows per call. Two passes with equal settings and
+    adapter generate alike; saved answers are reused only then (calibration).
+    A sharded pass may make smaller calls than ``batch_rows`` (``spread``,
+    :func:`call_size`): that size follows from the rows and the engines by a
+    fixed rule, so it is not a setting; each shard's ``stats`` records it."""
     if constrain is None:
         constrain = bool(getattr(config, "structured_outputs", False))
     fingerprint = getattr(config, "fingerprint", None)

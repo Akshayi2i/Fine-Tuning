@@ -2,7 +2,9 @@
 
 #27: the finalists' second reading covers only the gate's repeat mode
 (image_only), and a pass with fewer candidates than GPUs is sharded across
-every GPU - with exactly the calls, and so the scores, it makes unsharded.
+every GPU - with exactly the calls, and so the scores, it makes unsharded
+(a pass with fewer full calls than engines is cut into one smaller call an
+engine instead, so none sits idle: smoke on 4x H200, 2026-12-19).
 
 #28: calibration fits from the selected finalist's saved answers, generating
 only the rows they do not cover, and only when they were made by the same
@@ -172,7 +174,10 @@ def test_fewer_candidates_than_gpus_are_sharded_and_an_even_count_is_dealt(tmp_p
 def test_a_sharded_pass_makes_the_same_calls_and_scores_as_the_pass_unsharded(client, small_calls, tmp_path,
                                                                              monkeypatch):
     client.write_text(VAL, "\n".join(json.dumps(r) for r in rows()))
-    finalists = ["/ck/checkpoint-10", "/ck/checkpoint-20"]
+    # Three candidates on two engines (they do not divide, so they are sharded, not dealt), and both passes have
+    # at least a full call an engine (9 rows: 5 calls; the second reading's 3: 2), so none is cut smaller
+    # (generate_validation(spread=); a smaller pass is the next tests').
+    finalists = ["/ck/checkpoint-10", "/ck/checkpoint-20", "/ck/checkpoint-30"]
 
     alone = RowBackend()
     single = C.vllm_scorer(client=client, val_path=VAL, model=model_for(client, alone), repeat=True,
@@ -181,14 +186,14 @@ def test_a_sharded_pass_makes_the_same_calls_and_scores_as_the_pass_unsharded(cl
 
     sharded_backend = RowBackend()
     started = in_process_workers(monkeypatch, client, model_for(client, sharded_backend))
-    parallel = C.ParallelScorer(val_path=VAL, images_root=None, sample_rows=0, gpus=["0", "1", "2"],
+    parallel = C.ParallelScorer(val_path=VAL, images_root=None, sample_rows=0, gpus=["0", "1"],
                                 work_dir=tmp_path / "work", repeat=True, repeat_modes=["image_only"],
                                 finalists=True, save_dir=tmp_path / "sharded", rows=rows(), poll_seconds=0)
     got = parallel.score_many(finalists)
 
-    assert len(started) == 3                                                   # every GPU, one worker each
-    assert {env["CUDA_VISIBLE_DEVICES"] for _c, env in started} == {"0", "1", "2"}
-    assert all(command.count("--checkpoint") == 2 for command, _env in started)   # each holds both
+    assert len(started) == 2                                                   # every GPU, one worker each
+    assert {env["CUDA_VISIBLE_DEVICES"] for _c, env in started} == {"0", "1"}
+    assert all(command.count("--checkpoint") == 3 for command, _env in started)   # each holds every one
     assert got == expected                                                     # identical scores
     assert expected["/ck/checkpoint-20"]["gate_mirror_accuracy"] < 1.0         # the invention counted
     # Call for call: the same rows in the same calls, shared out between the GPUs.
@@ -200,7 +205,7 @@ def test_a_sharded_pass_makes_the_same_calls_and_scores_as_the_pass_unsharded(cl
         assert a == b
     # Pieces of a shared queue (user, 2026-11-16), not one fixed share per GPU: every row once, between them.
     shares = [p for p in parallel.passes if p["checkpoint"] == finalists[0]]
-    assert len(shares) == 3 * C.PIECES_PER_GPU and sum(p["generated"] for p in shares) == 9
+    assert len(shares) == 2 * C.PIECES_PER_GPU and sum(p["generated"] for p in shares) == 9
     assert sum(p.get("repeat", {}).get("generated", 0) for p in shares) == 3
 
 
@@ -233,6 +238,81 @@ def test_generate_validation_shards_partition_the_calls(client, small_calls):
     assert sorted(keys) == sorted(reading_key(g.row) for g in whole) and len(keys) == len(set(keys))
     with pytest.raises(ValueError, match="shard"):
         generate_validation(rows(), model, shard=(3, 3))
+
+
+def test_a_pass_too_small_for_the_engines_is_cut_into_one_call_an_engine():
+    """Smoke on 4x H200, 2026-12-19: 367 rows in calls of 96 were 4 calls for 12 engines - 8 read nothing."""
+    from evaluation.validation_generation import call_size
+
+    assert call_size(367, 96) == 96                    # one engine: as configured
+    assert call_size(367, 96, 1) == 96
+    assert call_size(367, 96, 12) == 31                # 12 calls: 11 of 31 and one of 26
+    assert -(-367 // call_size(367, 96, 12)) == 12
+    assert call_size(400, 96, 12) == 34                # the selection sample: 12 calls, not 5
+    assert call_size(400, 96, 4) == 50                 # 8 calls, 2 an engine - not 5, one engine making 2
+    assert call_size(384, 96, 4) == 96                 # 4 full calls on 4 engines: as configured
+    assert call_size(5000, 96, 12) == 84               # 60 calls, 5 an engine - not 53 (4 engines a 5th)
+    assert -(-5000 // 84) == 60
+    assert call_size(5, 96, 12) == 1                   # fewer rows than engines: one row a call
+    assert call_size(0, 96, 12) == 96 and call_size(10, 0, 12) == 1
+    for rows, batch, engines in [(367, 96, 12), (400, 96, 4), (1, 96, 12), (97, 96, 2), (2311, 96, 12)]:
+        size = call_size(rows, batch, engines)
+        assert 1 <= size <= batch
+        calls = -(-rows // size)
+        assert calls >= min(rows, engines)             # no engine without a call while rows remain
+
+
+def test_spread_calls_give_every_engine_rows_and_together_are_the_pass(client):
+    """9 rows, calls of up to 96, 3 engines sharing 18 queue pieces: before, one piece held the one call and
+    two engines had nothing; spread, each of 3 pieces holds a call of 3, and the pieces are the pass, once each."""
+    from evaluation.validation_generation import generate_validation, reading_key
+
+    model = model_for(client)
+    whole = {reading_key(g.row): g.extraction for g in generate_validation(rows(), model)}
+    pieces = 3 * C.PIECES_PER_GPU
+
+    def made(spread):
+        backend = RowBackend()
+        model = model_for(client, backend)
+        parts = [generate_validation(rows(), model, shard=(k, pieces), spread=spread) for k in range(pieces)]
+        return parts, [len(batch[1]) for batch in backend.batches]
+
+    before, calls = made(None)
+    assert calls == [9] and sum(1 for part in before if part) == 1
+    parts, calls = made(3)
+    assert calls == [3, 3, 3] and sum(1 for part in parts if part) == 3
+    keys = [reading_key(g.row) for part in parts for g in part]
+    assert len(keys) == len(set(keys)) == 9                                    # every row once
+    assert {reading_key(g.row): g.extraction for part in parts for g in part} == whole
+    # The second reading (reversed) is cut the same way, from its own rows.
+    backend = RowBackend()
+    model = model_for(client, backend)
+    again = [generate_validation(rows(), model, shard=(k, pieces), spread=3, order="reversed")
+             for k in range(pieces)]
+    assert [len(batch[1]) for batch in backend.batches] == [3, 3, 3]
+    assert sorted(reading_key(g.row) for part in again for g in part) == sorted(whole)
+
+
+def test_selection_tells_each_worker_how_many_engines_share_the_pass(client, tmp_path, monkeypatch):
+    client.write_text(VAL, "\n".join(json.dumps(r) for r in rows()))
+    finalists = ["/ck/checkpoint-10", "/ck/checkpoint-20"]
+    alone = RowBackend()
+    single = C.vllm_scorer(client=client, val_path=VAL, model=model_for(client, alone))
+    expected = {checkpoint: single(checkpoint) for checkpoint in finalists}
+
+    sharded_backend = RowBackend()
+    started = in_process_workers(monkeypatch, client, model_for(client, sharded_backend))
+    parallel = C.ParallelScorer(val_path=VAL, images_root=None, sample_rows=0, gpus=["0", "1", "2"],
+                                work_dir=tmp_path / "work", finalists=True, save_dir=tmp_path / "sharded",
+                                rows=rows(), poll_seconds=0)
+    got = parallel.score_many(finalists)
+    assert all(command[command.index("--engines") + 1] == "3" for command, _env in started)
+    # Each checkpoint's 9 rows in 3 calls of 3 (one an engine), where one engine alone makes one call of 9.
+    assert [len(batch[1]) for batch in alone.batches] == [9, 9]
+    assert sorted(len(batch[1]) for batch in sharded_backend.batches) == [3] * 6
+    assert got == expected                                     # the stub answers alike, so the scores agree
+    shares = [p for p in parallel.passes if p["checkpoint"] == finalists[0]]
+    assert sum(p["generated"] for p in shares) == 9 and sum(1 for p in shares if p["generated"]) == 3
 
 
 def test_the_halves_of_a_window_are_two_readings_merged_in_page_order(client):

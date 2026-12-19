@@ -1120,8 +1120,9 @@ class ParallelScorer:
     - the finalists' pass is two candidates on a four-GPU pod, and dealt, two
     GPUs sat idle. Each candidate's pass is then sharded across every GPU
     (:func:`generate_sharded`): each worker makes its share of every
-    candidate's calls - the calls, rows and order the pass makes unsharded -
-    and this process scores the assembled generations with :func:`score_pass`,
+    candidate's calls - the calls, rows and order the pass makes unsharded, or,
+    for a pass with fewer full calls than engines, that plan cut into one
+    smaller call an engine (``generate_validation(spread=)``) - and this process scores the assembled generations with :func:`score_pass`,
     as a worker scores them. Sharded, a worker that fails fails every candidate
     whose calls it held.
     """
@@ -1345,7 +1346,7 @@ def generate_sharded(
         out.unlink(missing_ok=True)
         command = [sys.executable, "-m", "evaluation.checkpoint_score_worker", "--val-path", val_path,
                    "--sample-rows", str(sample_rows), "--out", str(out),
-                   "--queue", str(queue), "--shards", str(pieces)]
+                   "--queue", str(queue), "--shards", str(pieces), "--engines", str(len(gpus))]
         if images_root:
             command += ["--images-root", str(images_root)]
         if full:
@@ -1449,6 +1450,7 @@ def generate_shard(
     full_modes: Sequence[str] | None, checkpoints: Sequence[str], shard: int | None, shards: int, out: Path,
     repeat: bool = False, repeat_modes: Sequence[str] | None = None, only_keys: Sequence[str] | None = None,
     prepare_adapters: bool = False, model: Any = None, queue: Path | None = None,
+    engines: int | None = None,
 ) -> dict[str, Any]:
     """One worker's share of a sharded pass (:func:`generate_sharded`): the
     pass's rows built as the parent builds them, shard ``shard`` of ``shards``
@@ -1457,7 +1459,9 @@ def generate_shard(
     ``out`` lists, per checkpoint, those files, what they cost and the
     generation settings - or why it has none. Rewritten after each checkpoint.
     ``prepare_adapters``: a checkpoint that is no local directory is a Blob
-    prefix, copied down first (calibration ``--from-blob``)."""
+    prefix, copied down first (calibration ``--from-blob``). ``engines``: how
+    many workers share the pass; a pass too small to give each a full call is
+    cut into that many smaller calls (``generate_validation(spread=)``)."""
     from evaluation.validation_generation import (
         generate_validation,
         generation_record,
@@ -1501,13 +1505,14 @@ def generate_shard(
                             adapters[checkpoint] = _local_adapter(checkpoint, client, model, prepare=prepare_adapters)
                         stats: dict[str, Any] = {}
                         first = generate_validation(rows, model, adapter=adapters[checkpoint], stats=stats,
-                                                    shard=(piece, shards))
+                                                    shard=(piece, shards), spread=engines)
                         entry = {"piece": piece, "first": write(index, "first", first, piece), "stats": stats,
                                  "settings": generation_settings(getattr(model, "config", None))}
                         if twice:
                             repeat_stats: dict[str, Any] = {}
                             again = generate_validation(twice, model, adapter=adapters[checkpoint],
-                                                        stats=repeat_stats, order="reversed", shard=(piece, shards))
+                                                        stats=repeat_stats, order="reversed", shard=(piece, shards),
+                                                        spread=engines)
                             entry.update(repeat=write(index, "repeat", again, piece), repeat_stats=repeat_stats)
                     except Exception as exc:  # noqa: BLE001 - recorded per piece; the parent reports it
                         entry = {"piece": piece, "error": f"{type(exc).__name__}: {exc}"}
@@ -1525,13 +1530,14 @@ def generate_shard(
             try:
                 adapter = _local_adapter(checkpoint, client, model, prepare=prepare_adapters)
                 stats: dict[str, Any] = {}
-                first = generate_validation(rows, model, adapter=adapter, stats=stats, shard=(shard, shards))
+                first = generate_validation(rows, model, adapter=adapter, stats=stats, shard=(shard, shards),
+                                            spread=engines)
                 entry = {"first": write(index, "first", first), "stats": stats,
                          "settings": generation_settings(getattr(model, "config", None))}
                 if twice:
                     repeat_stats: dict[str, Any] = {}
                     again = generate_validation(twice, model, adapter=adapter, stats=repeat_stats,
-                                                order="reversed", shard=(shard, shards))
+                                                order="reversed", shard=(shard, shards), spread=engines)
                     entry.update(repeat=write(index, "repeat", again), repeat_stats=repeat_stats)
                 results[checkpoint] = entry
             except Exception as exc:  # noqa: BLE001 - recorded per checkpoint, as select_best does
