@@ -489,8 +489,20 @@ def test_the_budget_is_passed_in_both_forms_and_recorded():
     assert int(env["IMAGE_MIN_TOKEN_NUM"]) == int(env["MIN_PIXELS"]) // 1024
     from training import speed
 
-    # The speed settings (time changes 7-10) travel in the same environment and are not part of the budget.
-    assert recorded.pixel_budget == {k: int(v) for k, v in env.items() if k != speed.SETTINGS_ENV}
+    # The speed settings (time changes 7-10) travel in the same environment and are not part of the budget; nor is
+    # NPROC_PER_NODE, the launcher's process count on a machine of several GPUs (this test failed on the 4-GPU VM).
+    assert recorded.pixel_budget == {k: int(v) for k, v in env.items()
+                                     if k not in (speed.SETTINGS_ENV, "NPROC_PER_NODE")}
+
+
+def test_on_several_gpus_the_launcher_count_travels_beside_the_budget_not_in_it(monkeypatch):
+    from training import train
+
+    monkeypatch.setattr(train, "training_gpus", lambda distributed: 4)
+    swift, recorded = train.build_training_config(corpus_paths=["e1", "e2", "e3", "e4"], output_dir="/out",
+                                                  val_paths=["v"])
+    assert swift.env["NPROC_PER_NODE"] == "4" and "NPROC_PER_NODE" not in recorded.pixel_budget
+    assert recorded.pixel_budget["MAX_PIXELS"] == int(swift.env["MAX_PIXELS"])
 
 
 def test_a_row_budgeted_differently_from_the_run_is_refused_before_any_download(client, tmp_path):

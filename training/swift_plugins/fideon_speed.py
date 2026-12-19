@@ -150,9 +150,11 @@ def patch_layer_recompute(limit_share: float, lora_inputs_16bit: bool) -> None:
         if checkpointed is None and self.training:
             checkpointed = self._fideon_checkpointed = all(getattr(layer, "gradient_checkpointing", False)
                                                           for layer in layers)
-        if not (self.training and torch.is_grad_enabled() and checkpointed and torch.cuda.is_available()):
-            return forward(self, *args, **kwargs)
+        # Where the model is, not whether the machine has a GPU: a model on the CPU of a GPU machine has no CUDA
+        # memory to plan by (the GPU-only memory calls below refuse a CPU device).
         device = next(self.parameters()).device
+        if not (self.training and torch.is_grad_enabled() and checkpointed and device.type == "cuda"):
+            return forward(self, *args, **kwargs)
         if state["plan"] is None:
             total = torch.cuda.get_device_properties(device).total_memory
             state["plan"] = RecomputePlan(len(layers), limit_share * total,
