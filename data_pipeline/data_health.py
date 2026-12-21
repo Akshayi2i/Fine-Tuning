@@ -103,6 +103,8 @@ class DataHealth:
     set_aside: list[tuple[str, str]] = field(default_factory=list)
     excluded_eval: list[str] = field(default_factory=list)
     twins_left_out: list[str] = field(default_factory=list)
+    #: Left out by the person's list (configs/corpus_leave_out.yaml): source ids.
+    left_out_by_list: list[str] = field(default_factory=list)
     picture_pages: list[dict[str, Any]] = field(default_factory=list)
     blank_pages: dict[str, list[int]] = field(default_factory=dict)
     largest_pages: list[dict[str, Any]] = field(default_factory=list)
@@ -176,6 +178,9 @@ class DataHealth:
             out.append(f"  left out by design, frozen eval set and its families: {len(self.excluded_eval)}")
         if self.twins_left_out:
             out.append(f"  left out by design, twins over the train, val or test cap: {len(self.twins_left_out)}")
+        if self.left_out_by_list:
+            out.append(f"  left out by design, the leave-out list (configs/corpus_leave_out.yaml): "
+                       f"{len(self.left_out_by_list)}")
         out.append(f"  pages whose OCR text held pictures (taken out): {summary['pages_with_pictures']} "
                    f"({summary['pictures_removed']} pictures, {summary['characters_removed']:,} characters)")
         for page in self.picture_pages[:SHOWN]:
@@ -246,6 +251,7 @@ def assess(
     picture_pages: Sequence[dict[str, Any]] = (),
     excluded_eval: Sequence[str] = (),
     twins_left_out: Sequence[str] = (),
+    left_out_by_list: Sequence[str] = (),
     accepted: Iterable[str] = (),
     largest: int = LARGEST_PAGES,
 ) -> DataHealth:
@@ -269,12 +275,13 @@ def assess(
     set_aside += [(source_id, "in no row of the built corpus, and the build recorded no reason")
                   for source_id in ids if source_id and source_id not in kept and source_id not in named]
     return DataHealth(
-        documents_loaded=len(documents) + len(excluded_eval) + len(twins_left_out),
+        documents_loaded=len(documents) + len(excluded_eval) + len(twins_left_out) + len(left_out_by_list),
         documents_kept=len(kept),
         not_loaded=[(str(s), str(r)) for s, r in not_loaded],
         set_aside=set_aside,
         excluded_eval=sorted(map(str, excluded_eval)),
         twins_left_out=sorted(map(str, twins_left_out)),
+        left_out_by_list=sorted(map(str, left_out_by_list)),
         picture_pages=sorted((dict(p) for p in picture_pages),
                              key=lambda p: (-p["characters_removed"], p["source_id"], p["page"])),
         blank_pages=blank,
@@ -294,6 +301,7 @@ def assess_plan(ctx: Any, plan: Any) -> DataHealth:
         picture_pages=getattr(ctx, "ocr_pictures", ()),
         excluded_eval=getattr(plan, "excluded_eval", ()),
         twins_left_out=getattr(plan, "twins_left_out", ()),
+        left_out_by_list=list(getattr(plan, "left_out", None) or ()),
         accepted=getattr(ctx, "accept_set_aside", ()),
     )
 

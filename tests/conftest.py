@@ -60,6 +60,15 @@ def _no_gate_cache(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_leave_out_list(request, monkeypatch):
+    """The shipped configs/corpus_leave_out.yaml names real cycle-3 copies (2026-12-21), which no test's store holds:
+    every corpus plan would refuse them. Tests plan with no list; the list's own tests give theirs, and
+    ``@pytest.mark.shipped_leave_out`` reads the shipped file."""
+    if request.node.get_closest_marker("shipped_leave_out") is None:
+        monkeypatch.setattr("orchestration.pipeline_dag.LEAVE_OUT_CONFIG", "corpus_leave_out.absent-in-tests.yaml")
+
+
+@pytest.fixture(autouse=True)
 def _no_ocr_server_list(monkeypatch):
     """On the pod, `scripts/mineru_server.sh start` writes MINERU_URLS (one server per GPU) to the .env pod_run.sh
     loads, and it outranks MINERU_URL. A test that sets or clears MINERU_URL to mean "this server" or "none" must

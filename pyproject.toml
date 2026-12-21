@@ -139,6 +139,7 @@ markers = [
     "shipped_page_reading: read batch.share_page_reading as shipped, not off (tests/conftest.py)",
     "shipped_test_reading: read evaluation.golden_modes and run_to_run_check as shipped (tests/conftest.py)",
     "shipped_engine_slots: read evaluation.engines_per_gpu as shipped, not one a GPU (tests/conftest.py)",
+    "shipped_leave_out: read configs/corpus_leave_out.yaml as shipped, not absent (tests/conftest.py)",
 ]
 filterwarnings = ["ignore::DeprecationWarning:pytest_asyncio.*"]
 

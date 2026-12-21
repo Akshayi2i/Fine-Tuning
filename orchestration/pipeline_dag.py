@@ -1302,6 +1302,8 @@ class CorpusPlan:
     #: or its families, and synthetic twins over the train cap (per seed) or the val or test cap (per real document).
     excluded_eval: list[str] = field(default_factory=list)
     twins_left_out: list[str] = field(default_factory=list)
+    #: Left out by the person's list (configs/corpus_leave_out.yaml), source id -> why.
+    left_out: dict[str, str] = field(default_factory=dict)
 
 
 def plan_corpus(ctx: StageContext) -> CorpusPlan:
@@ -1400,6 +1402,19 @@ def plan_corpus(ctx: StageContext) -> CorpusPlan:
         documents = cap_eval_twins(documents, assignment, split=split, per_real=eval_twins_per_real(split),
                                    seed=ctx.seed)
     twins_left_out = sorted(before_cap - {d.source_id for d in documents})
+    # The leave-out list (configs/corpus_leave_out.yaml): after the split and the twin caps, so every other document
+    # trains exactly as it would without the list - the same split, the same twins kept, the same modes drawn.
+    not_loaded = {str(source_id) for source_id, _why in getattr(ctx, "documents_not_loaded", ())}
+    listed_from = documents
+    documents, left_out = apply_leave_out(documents, assignment, leave_out_list(),
+                                          out_already=set(map(str, excluded)) | set(twins_left_out) | not_loaded)
+    if left_out and assignment.eval_policy_copies_trained:
+        # A copy of a validation or test policy the list left out does not train: the record says what does.
+        gone = Counter(str(d.template_id or d.source_id) for d in listed_from
+                       if d.source_id in left_out and getattr(d, "copy_of_eval_policy", False))
+        assignment.eval_policy_copies_trained = {
+            source: count - gone.get(source, 0) for source, count in assignment.eval_policy_copies_trained.items()
+            if count - gone.get(source, 0) > 0}
     # The global input-mode mix unless the training config sets its own
     # (training.data_mix); recorded on the corpus manifest, so a run that
     # wants another mix is refused rather than mislabelled.
@@ -1408,7 +1423,58 @@ def plan_corpus(ctx: StageContext) -> CorpusPlan:
     assert_mix_is_close(modes, mix=mix)
     built = build_corpus(documents, assignment, seed=ctx.seed, mode_assignment=modes)
     return CorpusPlan(documents, by_type, assignment, built, frozen, delivered, modes,
-                      excluded_eval=sorted(map(str, excluded)), twins_left_out=twins_left_out)
+                      excluded_eval=sorted(map(str, excluded)), twins_left_out=twins_left_out, left_out=left_out)
+
+
+#: The documents a corpus build leaves out, by source id, each with why (decision 2026-12-21). Read by every corpus
+#: plan - the build, the preflight, the data health report - so they plan one corpus. Empty: none left out.
+LEAVE_OUT_CONFIG = "corpus_leave_out.yaml"
+
+
+def leave_out_list() -> dict[str, str]:
+    """``{source_id: why}`` from :data:`LEAVE_OUT_CONFIG` (``documents:``); empty when the file is absent or lists
+    none. Refused, never read loosely: an entry with no id or no reason."""
+    from common.config import CONFIG_DIR, load_yaml
+
+    path = CONFIG_DIR / LEAVE_OUT_CONFIG
+    if not path.exists():
+        return {}
+    listed = load_yaml(path).get("documents")
+    if not listed:
+        return {}
+    if not isinstance(listed, dict) or not all(
+            isinstance(key, str) and key.strip() and isinstance(why, str) and why.strip()
+            for key, why in listed.items()):
+        raise PipelineError(f"configs/{LEAVE_OUT_CONFIG}: `documents` maps each source id to why it is left out "
+                            "(policy_0123: \"its answer key leaves out rows\"); every entry needs both")
+    return {key.strip(): why.strip() for key, why in listed.items()}
+
+
+def apply_leave_out(documents: list[Any], assignment: Any, listed: dict[str, str], *,
+                    out_already: set[str] = frozenset()) -> tuple[list[Any], dict[str, str]]:
+    """``documents`` without those ``listed`` (:func:`leave_out_list`), and ``{source_id: why}`` of those left out.
+
+    Only documents that would train: one in validation or test is refused, since leaving it out changes what every
+    model is measured on. An id the build does not hold is refused too (a typo, or another tenant's), unless it is
+    out already (``out_already``: the frozen eval set and its families, the twin caps, not loaded)."""
+    if not listed:
+        return documents, {}
+    held = {document.source_id: document for document in documents}
+    unknown = sorted(source_id for source_id in listed if source_id not in held and source_id not in out_already)
+    if unknown:
+        raise PipelineError(f"configs/{LEAVE_OUT_CONFIG} names {len(unknown)} document(s) this build does not hold: "
+                            f"{unknown[:5]} - a typo, or another tenant's. Correct the list")
+    evaluated = sorted(source_id for source_id in listed if source_id in held
+                       and assignment.assignment.get(held[source_id].family) != "train")
+    if evaluated:
+        raise PipelineError(f"configs/{LEAVE_OUT_CONFIG} names {len(evaluated)} validation or test document(s) "
+                            f"({evaluated[:5]}): left out, they would change what every model is measured on. "
+                            "Only documents that train may be left out")
+    left_out = {source_id: why for source_id, why in sorted(listed.items()) if source_id in held}
+    if left_out:
+        log.warning("leave-out list: %d training document(s) left out of this corpus (configs/%s); %d listed were "
+                    "out already", len(left_out), LEAVE_OUT_CONFIG, len(listed) - len(left_out))
+    return [document for document in documents if document.source_id not in left_out], left_out
 
 
 def eval_twins_per_real(split: str) -> int | None:
@@ -1584,6 +1650,8 @@ def stage_dataset_build(ctx: StageContext) -> StageResult:
     manifest["data_health"] = health.as_dict()["summary"]
     manifest["not_loaded"] = [{"source_id": s, "reason": r} for s, r in health.not_loaded]
     manifest["set_aside_accepted"] = sorted({s for s, _r in health.missing} & set(ctx.accept_set_aside))
+    # The documents the person's leave-out list kept out (configs/corpus_leave_out.yaml), each with why.
+    manifest["left_out_by_list"] = dict(plan.left_out)
     ctx.client.write_json(paths.corpus_manifest(ctx.corpus, ctx.tenant_id), manifest)
     for source_id, reason in built.skipped:
         log.warning("corpus %s: %s was set aside: %s", ctx.corpus, source_id, reason)
