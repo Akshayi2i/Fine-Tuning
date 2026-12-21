@@ -138,6 +138,21 @@ def configured_mode() -> str:
     return mode
 
 
+def configured_glued_min_chars() -> int | None:
+    """``printed_values.glued_min_chars`` from the serving config: None (off, the default) or a whole number of 2 or
+    more - the fewest letters and digits a value run into the word beside it must hold to count as printed
+    (``common.grounding._glued_on``). Anything else is refused: a typo must not loosen the check unseen."""
+    from common.config import SERVING_CONFIG, ConfigError, serving_config
+
+    value = (serving_config().get("printed_values") or {}).get("glued_min_chars")
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 2:
+        raise ConfigError(f"printed_values.glued_min_chars is {value!r} in {SERVING_CONFIG.name}; "
+                          "expected null (off) or a whole number of 2 or more")
+    return value
+
+
 # --------------------------------------------------------------------------
 # What is taken out, by path
 # --------------------------------------------------------------------------
@@ -335,7 +350,8 @@ def _prepared(page_texts: Mapping[int, str] | None) -> dict[int, Any] | None:
     return pages if any(page.has_text for page in pages.values()) else None
 
 
-def _grounded(forms: tuple[Any, ...], cited: Iterable[Any], pages: Mapping[int, Any]) -> Any:
+def _grounded(forms: tuple[Any, ...], cited: Iterable[Any], pages: Mapping[int, Any],
+              glued_min_chars: int | None = None) -> Any:
     """``ground_tolerant`` over every page - searched first on the pages the
     value cites that have text, where nearly every printed value is. Only a
     value not found there is looked for on the whole document: searched there
@@ -344,19 +360,19 @@ def _grounded(forms: tuple[Any, ...], cited: Iterable[Any], pages: Mapping[int, 
     cites is judged on the whole document, never on the cited pages alone.
 
     ``forms``: what the value prints (``common.grounding.printed_forms``) -
-    printed when any of them is."""
+    printed when any of them is. ``glued_min_chars``: :func:`configured_glued_min_chars`."""
     from common.grounding import ground_tolerant
 
     wanted = {int(page) for page in cited if str(page).lstrip("-").isdigit()}
     on_cited = {page: pages[page] for page in wanted if page in pages and pages[page].has_text}
     if on_cited:
         for form in forms:
-            found = ground_tolerant(form, cited, on_cited)
+            found = ground_tolerant(form, cited, on_cited, glued_min_chars=glued_min_chars)
             if found.printed:
                 return found
     verdicts = []
     for form in forms:
-        found = ground_tolerant(form, cited, pages)
+        found = ground_tolerant(form, cited, pages, glued_min_chars=glued_min_chars)
         if found.printed:
             return found
         verdicts.append(found)
@@ -434,7 +450,8 @@ def _forms_left_unnamed(extraction: Mapping[str, Any], out: set[str], rows: Mapp
     return unnamed
 
 
-def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -> _Checked:
+def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str,
+           glued_min_chars: int | None = None) -> _Checked:
     """Every printed value of ``extraction`` looked up on ``pages``, and what
     ``mode`` makes of those no page prints.
 
@@ -482,7 +499,7 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
         cited = envelope.get("page_ref") or []
         key = (tuple((type(form).__name__, form) for form in forms), tuple(map(str, cited)))
         if key not in looked_up:
-            looked_up[key] = _grounded(forms, cited, pages)
+            looked_up[key] = _grounded(forms, cited, pages, glued_min_chars)
         where = looked_up[key]
         pictured = _in_image_region(where, cited, pages)
         if where.status == grounding.UNCHECKED or pictured:
@@ -511,7 +528,7 @@ def _check(extraction: Mapping[str, Any], pages: Mapping[int, Any], mode: str) -
     for path, item, cited in _printed_strings(extraction):
         key = ((("str", item),), tuple(map(str, cited)))
         if key not in looked_up:
-            looked_up[key] = _grounded((item,), cited, pages)
+            looked_up[key] = _grounded((item,), cited, pages, glued_min_chars)
         where = looked_up[key]
         if where.status == grounding.UNCHECKED:
             continue
@@ -638,7 +655,7 @@ def hold_to_printed(extraction: dict[str, Any], spans: Mapping[str, Any],
     pages = _prepared(page_texts)
     if pages is None:
         return Held(extraction, dict(spans), [NO_PAGE_TEXT_FLAG])
-    checked = _check(extraction, pages, mode)
+    checked = _check(extraction, pages, mode, configured_glued_min_chars())
     edits = checked.edits
     flags = list(checked.flags)
     if edits:
@@ -711,7 +728,7 @@ def hold_result_to_printed(result: Any, page_texts: Mapping[int, str]) -> None:
     if pages is None:
         result.review_flags = sorted({*result.review_flags, NO_PAGE_TEXT_FLAG})
         return
-    checked = _check(result.extraction, pages, mode)
+    checked = _check(result.extraction, pages, mode, configured_glued_min_chars())
     edits = checked.edits
     flags = [flag for flag in result.review_flags if flag != NO_PAGE_TEXT_FLAG]
     if edits:

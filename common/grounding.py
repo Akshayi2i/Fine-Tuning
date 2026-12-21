@@ -494,6 +494,9 @@ class TolerantPage:
                 self.amounts |= _readings(body[1:])
         #: The page's letters and digits with every space and mark gone, for a phrase its text runs together.
         self.run_together = "".join(self.exact.padded.split())
+        #: The page's text as printed - case folded, marks kept, every run of spaces and line breaks one space - for
+        #: a value run into the word beside it (:func:`_glued_on`).
+        self.flat = f" {' '.join(text.casefold().split())} "
         self._near: dict[str, set[str]] | None = None
         self._at: dict[str, list[int]] | None = None
         self._joined: set[str] | None = None
@@ -605,7 +608,59 @@ def tolerant_pages(pages: Mapping[int, str | TolerantPage | None]) -> dict[int, 
             for number, text in pages.items()}
 
 
-def _tolerantly_on(raw: Any, page: TolerantPage) -> bool:
+#: Figure separators: a digit beside one of these, then a digit, is inside a longer figure ("234.00" of "1,234.00").
+_FIGURE_SEPARATORS = ".,"
+
+
+def _joins(neighbour: str, beyond: str, edge: str, letters_digits: int) -> bool:
+    """Whether a value whose end character is ``edge`` may end where the page's text has ``neighbour`` (then
+    ``beyond``) next to it: a space or the page's edge; a mark, unless it is a figure's separator between the value's
+    digit and another digit; a letter run into a digit or a digit into a letter ("01/15/2025To", "PhoneNo5551234567");
+    a letter run into a letter only for a value of :data:`MIN_RUN_TOGETHER_LETTERS` letters and digits or more. A digit
+    run into a digit never: that is another number."""
+    if neighbour.isspace():
+        return True
+    if not neighbour.isalnum():
+        return not (edge.isdigit() and neighbour in _FIGURE_SEPARATORS and beyond.isdigit())
+    if neighbour.isdigit() != edge.isdigit():
+        return edge.isalnum()
+    if neighbour.isdigit():
+        return False
+    return letters_digits >= MIN_RUN_TOGETHER_LETTERS
+
+
+def _glued_on(raw: Any, page: TolerantPage, min_chars: int) -> bool:
+    """Whether ``raw``, a written value of at least ``min_chars`` letters and digits, is on ``page`` as printed but
+    run into the word beside it, the space between them lost in the page's text ("SpringfieldMA",
+    "12/31/2026Policy") - so no whole-word search finds it (measured 2026-12-21, ``min_chars`` 4: 97 of the 233 key
+    values the strict check took out of v5's validation answers kept). Its own characters as written, marks and
+    spaces as they are - a value the page writes with other spaces or marks inside is not found; each end
+    checked by :func:`_joins`. A figure keeps its guard: never a piece of a longer figure. Off unless ``min_chars``
+    is given (``printed_values.glued_min_chars``)."""
+    if not isinstance(raw, str):
+        return False
+    value = " ".join(raw.casefold().split())
+    letters_digits = sum(ch.isalnum() for ch in value)
+    if not value or letters_digits < min_chars:
+        return False
+    text = page.flat
+    start = text.find(value)
+    while start >= 0:
+        end = start + len(value)
+        if (_joins(text[start - 1], text[start - 2] if start >= 2 else " ", value[0], letters_digits)
+                and _joins(text[end], text[end + 1] if end + 1 < len(text) else " ", value[-1], letters_digits)):
+            return True
+        start = text.find(value, start + 1)
+    return False
+
+
+def _tolerantly_on(raw: Any, page: TolerantPage, glued_min_chars: int | None = None) -> bool:
+    if _on_words_or_figure(raw, page):
+        return True
+    return glued_min_chars is not None and _glued_on(raw, page, glued_min_chars)
+
+
+def _on_words_or_figure(raw: Any, page: TolerantPage) -> bool:
     if isinstance(raw, MonthDate):
         # As printed, one phrase, no OCR misread forgiven: a month's letters folded to digits ("aug" read "au6")
         # are never a date.
@@ -645,7 +700,8 @@ def _tolerantly_on(raw: Any, page: TolerantPage) -> bool:
 
 
 def ground_tolerant(raw: Any, cited: Iterable[Any] | None,
-                    pages: Mapping[int, str | TolerantPage | None]) -> Grounding:
+                    pages: Mapping[int, str | TolerantPage | None], *,
+                    glued_min_chars: int | None = None) -> Grounding:
     """:func:`ground`, tolerant of what OCR does to a scan.
 
     A scan's text misreads, so on its own word a value is never "printed
@@ -661,6 +717,10 @@ def ground_tolerant(raw: Any, cited: Iterable[Any] | None,
     ("NJ", "50") as a whole token, an amount ("$5") as an amount. Unchecked: a
     ``bool`` or a yes/no (:data:`_READINGS`) - a reading, not a printed value -
     and a single character, on every page.
+
+    ``glued_min_chars``: also a value of that many letters and digits run into the word beside it
+    (:func:`_glued_on`). None - every caller but serving's printed-values check when its switch is on - keeps the
+    search as it was.
     """
     if isinstance(raw, bool):
         return Grounding(UNCHECKED)
@@ -674,5 +734,5 @@ def ground_tolerant(raw: Any, cited: Iterable[Any] | None,
     if len(blank) == len(texts):
         return Grounding(UNCHECKED)
     found = tuple(sorted(number for number, text in texts.items()
-                         if number not in blank and _tolerantly_on(raw, text)))
+                         if number not in blank and _tolerantly_on(raw, text, glued_min_chars)))
     return _placed(found, cited, blank)

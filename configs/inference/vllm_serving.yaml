@@ -213,6 +213,28 @@ printed_values:
   # <path>:not_printed_removed. flag: it is kept and flagged <path>:not_printed.
   # serving.printed_values; any other value is refused.
   mode: strict
+  # A value run into the word beside it in the page's text, the space between them
+  # lost ("SpringfieldMA", "12/31/2026Policy"), counts as printed when it holds at
+  # least this many letters and digits (common.grounding._glued_on; a digit run
+  # into a digit never: that is another number). null = off, the search as before.
+  # Measured 2026-12-21 on v5's validation answers (71 policies, image_only, as
+  # served): at 4, 97 of the 233 key values strict mode took out are kept, field
+  # match 0.8647 -> 0.8709, no line lower, 4 values not in the keys served (35
+  # caught -> 31); at 8, 0.8688. Not measurable on the stored test answers (taken
+  # out before they were stored). OFF until approved.
+  glued_min_chars: null
+
+conventions:
+  # The label rules a served answer is held to (serving.conventions.conform).
+  # premium_written_once: a premium.items entry of unit type "coverage" holding a
+  # coverage row's own premium (or, for a code on several rows, their sum) is
+  # dropped, as the labels drop it (IMPL-04 "premium written twice",
+  # contracts.label_rules.drop_premiums_written_twice). true or false; anything
+  # else is refused. Measured 2026-12-21 on v5's stored test answers: served field
+  # match 0.9213 -> 0.9231, recreational_vehicle 0.6912 -> 0.7833, but auto
+  # 0.8356 -> 0.8159 - one answer put premiums on coverage rows where its key holds
+  # them as items, and the rule dropped the items. OFF: not safe as it is.
+  premium_written_once: false
 
 schema:
   # An answer that fails the client's schema (decision 2026-11-25, review R7):

@@ -279,6 +279,53 @@ def clear_premiums_without_amount(gold: dict[str, Any]) -> list[tuple[str, str]]
             notes.append(("premium without an amount", f"coverages[{index}].premium {_printed(premium)!r} emptied"))
     return notes
 
+def _premium_amount(value: Any) -> float | None:
+    """An amount as the labels' rule reads it (``prepare_bundles._amount``, unchanged): its ``parsed``, to the cent."""
+    parsed = value.get("parsed") if isinstance(value, dict) else value
+    try:
+        return round(float(parsed), 2) if parsed is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def drop_premiums_written_twice(gold: dict[str, Any]) -> tuple[list[tuple[str, str]], dict[int, int]]:
+    """A coverage's premium written a second time as a ``premium.items`` entry, dropped IN PLACE.
+
+    The labels' rule (IMPL-04 "premium written twice", ``data_pipeline.ingestion.prepare_bundles``): an item of
+    ``unit_type`` "coverage" whose ``(coverage_code, amount)`` is a coverage row's own premium - or, for a code on
+    several rows (one per vehicle), their sum - is the same money twice; a coverage's premium has one home,
+    ``coverages[].premium``. An item whose coverage row holds no premium, or that names no coverage, is the only place
+    that premium is written, and stays. Run after :func:`derive_premium_unit_types`: an item is found by its unit type.
+
+    Returns the notes and, for the items kept, old position -> new position (empty when nothing was dropped), so a
+    caller can move what is keyed by an item's path (a served answer's spans)."""
+    premium = gold.get("premium") if isinstance(gold.get("premium"), dict) else {}
+    items = premium.get("items") if isinstance(premium, dict) else None
+    if not items:
+        return [], {}
+    by_code: dict[Any, list[float]] = {}
+    for row in gold.get("coverages") or []:
+        if isinstance(row, dict) and _premium_amount(row.get("premium")) is not None:
+            by_code.setdefault(row.get("coverage_code"), []).append(_premium_amount(row.get("premium")))
+    own = {(code, amount) for code, amounts in by_code.items() for amount in amounts}
+    own |= {(code, round(sum(amounts), 2)) for code, amounts in by_code.items() if len(amounts) > 1}
+    notes: list[tuple[str, str]] = []
+    kept: list[Any] = []
+    moved: dict[int, int] = {}
+    for index, item in enumerate(items):
+        if (isinstance(item, dict) and item.get("unit_type") == "coverage"
+                and (item.get("coverage_code"), _premium_amount(item.get("amount"))) in own):
+            notes.append(("premium written twice",
+                          f"dropped premium.items {item.get('coverage_code')} {_premium_amount(item.get('amount'))}"))
+            continue
+        moved[index] = len(kept)
+        kept.append(item)
+    if not notes:
+        return [], {}
+    premium["items"] = kept
+    return notes, moved
+
+
 #: The lists that hold a policy's units, by the premium ``unit_type`` a unit of that list is (every line schema's
 #: unit lists, 2026-12-13).
 _UNIT_LISTS = {"vehicles": "vehicle", "buildings": "building", "locations": "location", "drivers": "driver",

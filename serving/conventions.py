@@ -39,6 +39,22 @@ _MOVED = re.compile(r"(additional_fields\[\d+\]) .* -> (\S+)$")
 _EDITION_MOVED = re.compile(r"^(forms_and_endorsements\[\d+\])\.form_number ")
 
 
+_PREMIUM_ITEM = re.compile(r"premium\.items\[(\d+)\](.*)")
+
+
+def premium_written_once() -> bool:
+    """``conventions.premium_written_once`` from the serving config: whether a served answer drops a premium item
+    that repeats a coverage row's premium, as the labels do. Off when the config names none; anything but true or
+    false is refused, never read as either."""
+    from common.config import SERVING_CONFIG, ConfigError, serving_config
+
+    value = (serving_config().get("conventions") or {}).get("premium_written_once", False)
+    if not isinstance(value, bool):
+        raise ConfigError(f"conventions.premium_written_once is {value!r} in {SERVING_CONFIG.name}; "
+                          "expected true or false")
+    return value
+
+
 @dataclass
 class Conformed:
     """The answer after the rules, its spans re-keyed, and what changed."""
@@ -63,6 +79,7 @@ def conform(
         _envelopes,
         apply_label_rules,
         clear_premiums_without_amount,
+        drop_premiums_written_twice,
     )
 
     before = list(extraction.get("additional_fields") or [])
@@ -71,6 +88,12 @@ def conform(
     notes = apply_label_rules(extraction, pages, scanned=() if native else set(pages))
     # R3, as the labels hold it: a coverage premium written as a word ("Incl.") is not served (user, 2026-12-13).
     notes += clear_premiums_without_amount(extraction)
+    # A coverage's premium has one home, as the labels hold it (switch conventions.premium_written_once, off).
+    items_now: dict[int, int] | None = None
+    if premium_written_once():
+        twice, kept = drop_premiums_written_twice(extraction)
+        notes += twice
+        items_now = kept if twice else None
 
     unprinted = [detail for kind, detail in notes if kind == PRINTED_NOWHERE]
     drop = {int(m.group(1)) for path in unprinted if (m := _EXTRA.match(path))}
@@ -103,6 +126,11 @@ def conform(
             if int(m.group(1)) not in now:
                 continue
             key = f"additional_fields[{now[int(m.group(1))]}]{m.group(2)}"
+        item = _PREMIUM_ITEM.match(key) if items_now is not None else None
+        if item:
+            if int(item.group(1)) not in items_now:
+                continue                   # a dropped item's span goes with it
+            key = f"premium.items[{items_now[int(item.group(1))]}]{item.group(2)}"
         rekeyed[key] = span
     present = {path for path, _ in _envelopes(extraction)}
     flags += _recited_off_page(extraction, notes)
