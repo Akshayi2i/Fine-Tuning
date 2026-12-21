@@ -1233,6 +1233,20 @@ def train(
                 "or set continued_training.rehearsal_old_share in the config. Without one, rehearsal "
                 "stays off and this flag would train the whole run without applying it."
             )
+    if continue_from and not parent_run_id and (
+            rehearsal_weight_by_line_errors or rehearsal_old_share is not None
+            or retrain_weak_fields or retrain_weak_sections):
+        # 2026-12-21: continued by hand with no parent run, rehearsal switched
+        # itself off ("the run continues no recorded run") and the repeats read
+        # the promoted release's errors - or none, with nothing promoted - while
+        # the command asked for the parent's. The whole run trained without them.
+        raise TrainingError(
+            "a run continued by hand needs --parent-run-id for --rehearsal-old-share, "
+            "--rehearsal-weight-by-line-errors, --retrain-weak-fields and --retrain-weak-sections: "
+            "they read the run --continue-from's adapter came from (what its chain trained on, its "
+            "validation errors). Without it, rehearsal is switched off and the repeats read the promoted "
+            "release's errors, or none, so the run would train without what was asked."
+        )
     validate_all(require_pinned_revision=not dry_run)
     if not dry_run:
         assert_on_pod()
@@ -1696,6 +1710,104 @@ def assert_checkpoint_path(continue_from: str, *, must_exist: bool = False) -> N
                 "adapter_config.json there). Pass the checkpoint directory itself, e.g. "
                 ".../checkpoint-150."
             )
+
+
+def check_parent_run(parent_run_id: str, continue_from: str | None, client: BlobClient,
+                     corpus_manifest: dict[str, Any], *, out_version: str, tenant_id: str | None = None,
+                     dry_run: bool = False, needs_errors: bool = False) -> str:
+    """Refuse a ``--parent-run-id`` that is not the run whose adapter
+    ``--continue-from`` holds; return the run id, normalised.
+
+    The manual command's parent (2026-12-21). A run continued by hand named no
+    parent run, so rehearsal switched itself off and the repeats read the
+    promoted release's validation errors (or none); the manifest recorded a
+    chain later cycles could not read. Naming the parent makes all three read
+    that run - so it must BE that run, checked as the pipeline checks the one
+    it continues (``orchestration.pipeline_dag.continuation`` and
+    ``corpus_validates_on_trained``):
+
+    - ``continue_from`` is given: a parent names the weights a run starts from;
+    - it is a run id of this adapter (``policy-v5``), not a version or a path,
+      and not this run itself;
+    - its run manifest can be read, and it trained on this run's base model;
+    - what its chain of runs trained on can be read, and none of it is in this
+      corpus's validation or test split, which checkpoint selection and the
+      calibration fits read as unseen;
+    - with ``needs_errors`` (a lever that steers by them), it has a validation
+      errors record;
+    - on a real run, ``continue_from`` holds the same weights as the parent's
+      packaged adapter: its selected checkpoint, the one its validation errors
+      were measured on (``paths.validation_errors_key``). Another checkpoint of
+      that run is continued without ``--parent-run-id``, as before. A dry run
+      skips this, as it skips the directory's existence: the directory is on
+      the pod's volume.
+    """
+    import hashlib
+
+    from artifact_registry.blob_client import file_md5
+    from common.run_ids import RunIdError, parse_run_id
+    from registry_utils.query_registry import RegistryQueryError
+    from registry_utils.query_registry import get as get_manifest
+    from training.corpus_view import chain_trained_documents, load_validation_errors
+
+    if not continue_from:
+        raise TrainingError("--parent-run-id needs --continue-from: it names the run whose adapter this run "
+                            "starts from, and a run from the base continues none.")
+    try:
+        parsed = parse_run_id(parent_run_id)
+    except RunIdError:
+        parsed = None
+    if parsed is None or parsed.lineage != ADAPTER.name:
+        raise TrainingError(f"--parent-run-id got {parent_run_id!r}; it takes a run id of the {ADAPTER.name} "
+                            f"adapter, such as {ADAPTER.run_id('v5')!r} (not a version or a path).")
+    run_id = parsed.raw
+    if run_id == ADAPTER.run_id(out_version):
+        raise TrainingError(f"--parent-run-id {run_id!r} is this run itself (--out-version {out_version}).")
+    try:
+        manifest = get_manifest(run_id, client)
+    except (RegistryQueryError, KeyError, FileNotFoundError, ValueError) as exc:
+        raise TrainingError(f"the run manifest of {run_id} cannot be read ({type(exc).__name__}: {exc})") from exc
+    base = base_model_config()["model"]
+    wanted = f"{base['model_id']}@{base['revision']}"
+    if manifest.dependencies.base_model != wanted:
+        raise TrainingError(f"{run_id} trained on base {manifest.dependencies.base_model}, this run on {wanted}: "
+                            "its adapter was not trained for this base model.")
+    trained, unread = chain_trained_documents(client, run_id, tenant_id)
+    if unread:
+        raise TrainingError(f"what {run_id}'s chain of runs trained on cannot be read ({unread}), so this corpus "
+                            "cannot be checked for validation or test documents the adapter memorised.")
+    by_split = corpus_manifest.get("source_ids_by_split")
+    if not isinstance(by_split, dict):
+        raise TrainingError("the corpus manifest does not list its documents by split (source_ids_by_split), so "
+                            f"it cannot be checked for validation or test documents {run_id}'s chain trained on.")
+    seen = {split: sorted(trained & {str(s) for s in by_split.get(split) or []}) for split in ("val", "test")}
+    seen = {split: ids for split, ids in seen.items() if ids}
+    if seen:
+        shown = "; ".join(f"{split}: {len(ids)} ({', '.join(ids[:3])})" for split, ids in seen.items())
+        raise TrainingError(f"this corpus holds documents {run_id}'s chain trained on outside train ({shown}): the "
+                            "continued adapter would select its checkpoint and fit calibration on documents it "
+                            "memorised.")
+    if needs_errors:
+        errors, why = load_validation_errors(client, run_id, tenant_id)
+        if errors is None:
+            raise TrainingError(f"{run_id} has no validation errors to steer by ({why}), so the repeats and the "
+                                "line weights asked for would train nothing extra.")
+    if not dry_run:
+        local = Path(continue_from.strip().rstrip("/\\")) / "adapter_model.safetensors"
+        key = f"{paths.scoped_adapter_dir(ADAPTER.name, parsed.version)}/adapter_model.safetensors"
+        if not local.is_file():
+            raise TrainingError(f"--continue-from {continue_from!r} holds no adapter_model.safetensors.")
+        if not client.exists(key):
+            raise TrainingError(f"{run_id} has no packaged adapter at {key} to compare --continue-from with.")
+        recorded = client.md5(key)
+        same = (recorded == file_md5(local) if recorded is not None
+                else f"sha256:{hashlib.sha256(client.read_bytes(key)).hexdigest()}" == starting_weights(continue_from))
+        if not same:
+            raise TrainingError(
+                f"--continue-from {continue_from!r} holds other weights than {run_id}'s packaged adapter ({key}), "
+                "its selected checkpoint, whose validation errors the run would steer by. Continue from that "
+                f"adapter, or leave --parent-run-id out to continue from another checkpoint.")
+    return run_id
 
 
 def _number(value: Any) -> float | None:
@@ -2290,6 +2402,11 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
     parser.add_argument("--deepspeed", default=None, choices=[None, "zero2", "zero3"])
     parser.add_argument("--train-vit", action="store_true", help="the §3 escalation; LoRA-on-ViT")
     parser.add_argument("--continue-from", default=None, help="a checkpoint DIRECTORY, not a run-id")
+    parser.add_argument("--parent-run-id", default=None, metavar="RUN_ID",
+                        help="with --continue-from: the run whose packaged adapter that directory holds, e.g. "
+                             "policy-v5. Recorded as this run's parent; rehearsal and the weak-field/section "
+                             "repeats read what its chain trained on and its validation errors. Checked first: "
+                             "its manifest, base model, split and weights must match (check_parent_run)")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--tenant", default=None, help="whose corpus to read; defaults from env")
     parser.add_argument("--allow-dirty", action="store_true",
@@ -2303,9 +2420,9 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
     # config file is never changed.
     parser.add_argument("--retrain-weak-fields", type=int, default=None, metavar="N",
                         help="repeat, in every epoch, the windows holding the N fields with the "
-                             "highest validation error rate on the parent run (or, without "
-                             "--continue-from, the promoted release) - overrides "
-                             "hard_examples.top_fields for this run only")
+                             "highest validation error rate on the parent run (--parent-run-id, needed "
+                             "with --continue-from; without --continue-from, the promoted release) - "
+                             "overrides hard_examples.top_fields for this run only")
     parser.add_argument("--retrain-weak-max-repeat", type=int, default=None, metavar="N",
                         help="with --retrain-weak-fields: repeat each such window up to N times per "
                              "epoch (default: the config's hard_examples.max_repeat, else 2)")
@@ -2322,15 +2439,16 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
                              "with --retrain-weak-fields and may be combined with it - overrides "
                              "hard_examples.sections for this run only")
     parser.add_argument("--rehearsal-weight-by-line-errors", action="store_true",
-                        help="with --continue-from: scale each line's rehearsal share by its "
-                             "validation error rate on the parent run, so the lines it got most "
+                        help="with --continue-from and --parent-run-id: scale each line's rehearsal share by "
+                             "its validation error rate on the parent run, so the lines it got most "
                              "wrong rehearse more - overrides continued_training."
                              "rehearsal_weight_by_line_errors for this run only; needs a rehearsal "
                              "share (--rehearsal-old-share, or the config's "
                              "continued_training.rehearsal_old_share)")
     parser.add_argument("--rehearsal-old-share", type=float, default=None, metavar="SHARE",
-                        help="with --continue-from: the share (0-1] of old documents rehearsed each "
-                             "epoch - overrides continued_training.rehearsal_old_share for this run only")
+                        help="with --continue-from and --parent-run-id: the share (0-1] of old documents "
+                             "rehearsed each epoch - overrides continued_training.rehearsal_old_share for this "
+                             "run only")
     args = parser.parse_args(list(argv) if argv is not None else None)
     # On the pod, run detached in tmux: a closed laptop must not stop this job.
     from orchestration.detach import detach_module_if_needed
@@ -2342,12 +2460,20 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
                         datefmt="%Y-%m-%d %H:%M:%S")
     client = BlobClient()
+    corpus_manifest = client.read_json(paths.corpus_manifest(args.corpus, args.tenant))
+    parent_run_id = None
+    if args.parent_run_id:
+        steers = bool(args.retrain_weak_fields or args.retrain_weak_sections or args.rehearsal_weight_by_line_errors)
+        parent_run_id = check_parent_run(args.parent_run_id, args.continue_from, client, corpus_manifest,
+                                         out_version=args.out_version, tenant_id=args.tenant,
+                                         dry_run=args.dry_run, needs_errors=steers)
+        log.info("continuing %s from %s (checked: manifest, base model, split%s)", parent_run_id,
+                 args.continue_from, "" if args.dry_run else ", weights")
     if args.benchmark_steps is not None:
         benchmark(corpus_version=args.corpus, out_version=args.out_version, client=client,
                   steps=args.benchmark_steps, continue_from=args.continue_from,
-                  dry_run=args.dry_run, tenant_id=args.tenant)
+                  parent_run_id=parent_run_id, dry_run=args.dry_run, tenant_id=args.tenant)
         return 0
-    corpus_manifest = client.read_json(paths.corpus_manifest(args.corpus, args.tenant))
     counts = corpus_manifest.get("example_counts", {})
     train(
         corpus_version=args.corpus,
@@ -2362,6 +2488,7 @@ def main(argv: Iterable[str] | None = None) -> int:  # pragma: no cover - thin C
         train_vit=args.train_vit,
         deepspeed=args.deepspeed,
         continue_from=args.continue_from,
+        parent_run_id=parent_run_id,
         dry_run=args.dry_run,
         tenant_id=args.tenant,
         allow_dirty=args.allow_dirty,

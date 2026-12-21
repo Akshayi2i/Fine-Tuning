@@ -75,10 +75,13 @@ scratch:
 
 ```bash
 python -m training.train --corpus v6 --out-version v6b \
-    --continue-from adapters/scope/policy/v5/checkpoint-best \
+    --continue-from <a local copy of adapters/scope/policy/v5> --parent-run-id policy-v5 \
     --retrain-weak-fields 5 --retrain-weak-max-repeat 3 \
     --rehearsal-weight-by-line-errors --rehearsal-old-share 0.4
 ```
+
+(`--parent-run-id` added 2026-12-21; see "The parent run" below. The example as first
+written, with `--continue-from` alone, trained none of the levers it asked for.)
 
 ## The decision
 
@@ -99,6 +102,43 @@ contradicting its own documented precondition. Fixed by resolving the effective 
 front when neither is set. Verified with a new test
 (`test_train_refuses_weighting_with_no_share_anywhere_rather_than_silently_no_op`);
 full suite re-run green (6994 passed, 0 failed).
+
+## The parent run (2026-12-21)
+
+**Found** while planning a short continued run from v5 (whose gate flagged RV and auto):
+`main()` never passed a parent run to `train()`, so a run continued by hand had
+`parent_run_id=None`. Then, in `training/corpus_view.materialize`:
+
+- rehearsal switched itself off: "the run continues no recorded run" (`corpus_view.py:855-858`);
+- the repeats read `parent_run_id or promoted_run(...)` (`corpus_view.py:944-948`): the
+  promoted release's errors, not the parent's - and on ace-h200 nothing is promoted
+  (`promoted_release` returned `None`, checked 2026-12-21), so none at all;
+- the manifest recorded `continued_from` with no parent, a chain later cycles cannot read
+  (`orchestration/pipeline_dag.lineage_training_documents`).
+
+So every lever above trained nothing extra on a by-hand continued run, with no error.
+
+**Fixed:**
+
+- `--parent-run-id RUN_ID` (e.g. `policy-v5`), passed to `train()` and `benchmark()`.
+- `training.train.check_parent_run` checks it before anything runs, as the pipeline checks the
+  run it continues (`continuation`, `corpus_validates_on_trained`):
+  - it needs `--continue-from`;
+  - it must be a run id of this adapter, and not this run itself;
+  - its manifest must be readable, and it must have trained on this base model;
+  - its chain must be readable, with none of it in this corpus's val or test split;
+  - with a steering lever, it must have a validation-errors record;
+  - on a real run, `--continue-from` must hold the same weights as its packaged adapter. That
+    is the selected checkpoint, the one its validation errors were measured on
+    (`paths.validation_errors_key`). Checked by the blob's MD5, or by content when none is
+    recorded.
+- `train()` refuses `--rehearsal-old-share`, `--rehearsal-weight-by-line-errors`,
+  `--retrain-weak-fields` and `--retrain-weak-sections` on a run continued by hand without a
+  parent run. A fresh run's repeats still read the promoted release, as documented.
+- The pipeline's own continuation (`stage_training`) already passed its parent, and is
+  unchanged.
+
+**Tests:** `tests/test_manual_parent_run.py`.
 
 ## Options refused
 
