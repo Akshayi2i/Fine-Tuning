@@ -1,0 +1,7 @@
+model,mode,fields scored,fields wrong,omission,schema_reasoning,invented,perception
+v5,image_only,17782,1581,778,644,144,15
+v5,noisy_ocr_image,6272,526,226,246,48,6
+v5,ocr_plus_image,3555,168,75,85,8,0
+v6,image_only,17797,1471,618,662,180,11
+v6,noisy_ocr_image,6227,416,162,204,44,6
+v6,ocr_plus_image,3614,332,182,130,20,0

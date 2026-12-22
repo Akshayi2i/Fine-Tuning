@@ -1,0 +1,7 @@
+model,split,policies,"field match (served, mean per policy)",omission,schema_reasoning,invented,perception
+v5,val,71,0.9101,1626,762,83,23
+v5,test,72,0.9215,827,670,136,15
+v6,val,71,0.9151,1425,1019,110,24
+v6,test,72,0.9218,678,687,158,11
+v6_glued4,val,71,0.9232,1308,1019,109,28
+v6_glued4,test,72,0.9275,554,689,157,11

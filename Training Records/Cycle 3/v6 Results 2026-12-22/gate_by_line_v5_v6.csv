@@ -1,0 +1,17 @@
+line,v5 gate field accuracy (pooled),v6 gate field accuracy (pooled),change
+recreational_vehicle,0.6912,0.6759,-0.0153
+auto,0.8356,0.7729,-0.0627
+wc,0.8585,0.8741,0.0156
+builders_risk,0.9137,0.8997,-0.014
+personal_auto,0.9094,0.904,-0.0054
+flood,0.8796,0.9135,0.0339
+umbrella,0.9374,0.9253,-0.0121
+commercial_package,0.8888,0.9265,0.0377
+boppr,0.9317,0.9344,0.0027
+directors_officers,0.8947,0.9368,0.0421
+homeowners,0.9437,0.9438,0.0001
+bopgl,0.9476,0.9468,-0.0008
+dwelling_fire,0.96,0.9566,-0.0034
+pl,0.9538,0.9657,0.0119
+gl,0.9819,0.9725,-0.0094
+cyber,0.9827,0.9841,0.0014
